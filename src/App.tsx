@@ -26,11 +26,12 @@ import {
 } from "./lib/safetyBackup";
 import { sanitizeBarcodeInput, sanitizeBulkInput, escapeHtml } from "./lib/sanitizer";
 import { AdsterraRectangle300x250, AdsterraResponsiveBanner, AdsterraNativeBanner } from "./components/AdsterraBanners";
-import { CookieConsentBanner } from "./components/CookieConsentBanner";
-import { AdBlockerNotice } from "./components/AdBlockerNotice";
+import { SEOHead } from "./components/SEOHead";
 import type { ReferralState } from "./components/ReferralModal";
 
 // Lazy-loaded components for optimal Core Web Vitals & lightweight mobile bundle
+const CookieConsentBanner = React.lazy(() => import("./components/CookieConsentBanner").then(m => ({ default: m.CookieConsentBanner })));
+const AdBlockerNotice = React.lazy(() => import("./components/AdBlockerNotice").then(m => ({ default: m.AdBlockerNotice })));
 const EducationalGuide = React.lazy(() => import("./components/EducationalGuide").then(m => ({ default: m.EducationalGuide })));
 const StaticPages = React.lazy(() => import("./components/StaticPages").then(m => ({ default: m.StaticPages })));
 const BlogSystem = React.lazy(() => import("./components/BlogSystem").then(m => ({ default: m.BlogSystem })));
@@ -548,88 +549,6 @@ export default function App() {
     }
   }, [currentPath]);
 
-  // Synchronise document.title and meta descriptions for dynamic SEO architecture
-  useEffect(() => {
-    let title = "Free Barcode & QR Code Generator - Barcoder Pro";
-    let metaDesc = "Generate professional barcodes (Code 128, EAN, UPC) and QR codes instantly. Fast, private, and free barcode maker tool for retail, logistics, and inventory management.";
-
-    switch (currentPath) {
-      case "/code128-generator":
-        title = "Free Code 128 Barcode Generator Online - Barcoder Pro";
-        metaDesc = "Generate high-density Code 128 barcodes instantly. Free, 100% private, and download-ready in high-resolution PNG format.";
-        break;
-      case "/ean13-generator":
-        title = "Free EAN-13 Barcode Generator Online - Barcoder Pro";
-        metaDesc = "Generate compliant international EAN-13 product barcodes. Ideal for commercial retail products and Amazon packaging.";
-        break;
-      case "/upca-generator":
-      case "/upc-generator":
-        title = "Free UPC-A Retail Barcode Generator - Barcoder Pro";
-        metaDesc = "Create USA and Canada product barcodes with our instant UPC-A barcode generator. Standard high resolution outputs.";
-        break;
-      case "/upce-generator":
-        title = "Free UPC-E Barcode Generator for Retail - Barcoder Pro";
-        metaDesc = "Generate high density UPC-E product barcodes. Small sizing standard for compact retail packaging.";
-        break;
-      case "/code39-generator":
-        title = "Free Code 39 Industrial Barcode Generator - Barcoder Pro";
-        metaDesc = "Generate standard Code 39 industrial barcodes for military, logistics, and automotive tracking sectors.";
-        break;
-      case "/pdf417-generator":
-        title = "Free PDF417 Transport Barcode Generator - Barcoder Pro";
-        metaDesc = "Create 2D linear stacked PDF417 barcodes for ID cards, driver licenses, and travel tickets instantly.";
-        break;
-      case "/datamatrix-generator":
-        title = "Free DataMatrix Micro Barcode Generator - Barcoder Pro";
-        metaDesc = "Create industry-standard 2D DataMatrix matrix labels for electronics, medical devices, and manufacturing parcels.";
-        break;
-      case "/qr-code-generator":
-        title = "Free QR Code Marketing Canvas Online - Barcoder Pro";
-        metaDesc = "Generate vector-quality QR codes for marketing campaigns, URLs, Wi-Fi connections, and digital business menus.";
-        break;
-      case "/gs1-barcode-generator":
-        title = "Free GS1 Compliant Barcode Maker - Barcoder Pro";
-        metaDesc = "Generate standards compliant GS1-128 shipping and retail barcodes to streamline commerce workflows.";
-        break;
-      case "/barcode-scanner":
-        title = "Free Barcode & QR Code Scanner Online - Barcoder Pro";
-        metaDesc = "Use your smartphone camera or upload a file directly to scan and decode barcodes and QR codes instantly. 100% private.";
-        break;
-      case "/bulk-barcode-generator":
-        title = "Free Bulk Barcode & QR Code Batch Creator - Barcoder Pro";
-        metaDesc = "Enter multiple numbers or lines to bulk generate and download hundreds of custom barcodes as high density PNG images.";
-        break;
-      case "/blog/what-is-code128":
-        title = "What is Code 128 Barcode? Standard Industry Guide 2026 - Barcoder Pro";
-        metaDesc = "Learn all details about Code 128 barcode format: specifications, character subsets A/B/C, and shipping guidelines.";
-        break;
-      case "/blog/what-is-ean13":
-        title = "What is EAN-13 Barcode? Comprehensive Retail Guide - Barcoder Pro";
-        metaDesc = "Discover the anatomy of international 13-digit EAN product barcodes, checksum math formulas, and layout specs.";
-        break;
-      case "/blog/what-is-upc":
-        title = "What is UPC Barcode? Universal US Retail Standard - Barcoder Pro";
-        metaDesc = "Understand the 12-digit Universal Product Code (UPC-A) layout, differences with EAN-13, and Amazon barcode policy.";
-        break;
-      case "/blog/barcode-vs-qr-code":
-        title = "Linear Barcodes vs 2D QR Codes: Features Comparison - Barcoder Pro";
-        metaDesc = "A thorough comparison between linear 1D barcodes and 2D matrix QR codes. Find which format fits your product needs.";
-        break;
-      case "/blog/gs1-guide":
-        title = "Universal GS1 Barcode Compliance Step-by-Step Guide - Barcoder Pro";
-        metaDesc = "Learn how to obtain GS1 prefixes, allocate GTIN numbers correctly, and print compliant commercial logistics labels.";
-        break;
-    }
-
-    try {
-      document.title = title;
-      const descMeta = document.querySelector('meta[name="description"]');
-      if (descMeta) {
-        descMeta.setAttribute('content', metaDesc);
-      }
-    } catch (e) {}
-  }, [currentPath]);
-
   interface RecentItem {
     id: string;
     data: string;
@@ -867,14 +786,7 @@ export default function App() {
   const [feedbackRating, setFeedbackRating] = useState<number>(5);
   const [feedbackHoverRating, setFeedbackHoverRating] = useState<number>(0);
   const [feedbackText, setFeedbackText] = useState<string>("");
-  const [customReviews, setCustomReviews] = useState<any[]>(() => {
-    try {
-      const saved = localStorage.getItem("barcoderProCustomReviews");
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      return [];
-    }
-  });
+  const [customReviews, setCustomReviews] = useState<any[]>([]);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -896,22 +808,8 @@ export default function App() {
   const [formatError, setFormatError] = useState<boolean>(false);
 
   // Ratings states - zero mock numbers, real count from customReviews / localStorage
-  const [avgRating, setAvgRating] = useState<number>(() => {
-    try {
-      const saved = localStorage.getItem("barcoderProAvgRating");
-      return saved ? parseFloat(saved) : 5.0;
-    } catch {
-      return 5.0;
-    }
-  });
-  const [reviewCount, setReviewCount] = useState<number>(() => {
-    try {
-      const saved = localStorage.getItem("barcoderProReviewCount");
-      return saved ? parseInt(saved, 10) : 0;
-    } catch {
-      return 0;
-    }
-  });
+  const [avgRating, setAvgRating] = useState<number>(5.0);
+  const [reviewCount, setReviewCount] = useState<number>(0);
   const [selectedRating, setSelectedRating] = useState<number>(0);
   const [hoverRating, setHoverRating] = useState<number>(0);
   const [reviewMessage, setReviewMessage] = useState<string>("Tap a star to rate Barcoder Pro");
@@ -924,13 +822,7 @@ export default function App() {
   const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState<boolean>(false);
 
   // Owner Authentication Protection (sukanta.singha786@gmail.com)
-  const [isOwnerAuth, setIsOwnerAuth] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem("owner_access_sukanta") === "true";
-    } catch {
-      return false;
-    }
-  });
+  const [isOwnerAuth, setIsOwnerAuth] = useState<boolean>(false);
 
   const handlePromptOwnerLogin = () => {
     const key = window.prompt("Owner Security Shield: Enter your Owner Email (sukanta.singha786@gmail.com) or Master PIN to unlock Author Profile & HTML Sitemap:");
@@ -959,12 +851,6 @@ export default function App() {
   const [isReferralModalOpen, setIsReferralModalOpen] = useState<boolean>(false);
   const [referralState, setReferralState] = useState<ReferralState>(() => {
     const defaultCode = "BP-" + Math.random().toString(36).substring(2, 8).toUpperCase();
-    try {
-      const saved = localStorage.getItem("barcoder_referral_state");
-      if (saved) {
-        return JSON.parse(saved);
-      }
-    } catch {}
     return {
       referralCode: defaultCode,
       referralCount: 0,
@@ -982,14 +868,32 @@ export default function App() {
 
   // Dynamically calculate maximum bulk generation limit based on referrals
   const maxBulkLimit = referralState.referralCount >= 5 ? 10000 : referralState.referralCount >= 1 ? 1000 : 250;
-  const [realSearchCount, setRealSearchCount] = useState<number>(() => {
+  const [realSearchCount, setRealSearchCount] = useState<number>(0);
+
+  // Non-blocking deferred hydration for secondary storage states to accelerate FCP
+  useEffect(() => {
     try {
-      const s = localStorage.getItem("real_search_count");
-      return s ? parseInt(s, 10) : 0;
-    } catch {
-      return 0;
+      const savedReviews = localStorage.getItem("barcoderProCustomReviews");
+      if (savedReviews) setCustomReviews(JSON.parse(savedReviews));
+
+      const savedRating = localStorage.getItem("barcoderProAvgRating");
+      if (savedRating) setAvgRating(parseFloat(savedRating));
+
+      const savedCount = localStorage.getItem("barcoderProReviewCount");
+      if (savedCount) setReviewCount(parseInt(savedCount, 10));
+
+      const savedAuth = localStorage.getItem("owner_access_sukanta");
+      if (savedAuth === "true") setIsOwnerAuth(true);
+
+      const savedReferral = localStorage.getItem("barcoder_referral_state");
+      if (savedReferral) setReferralState(JSON.parse(savedReferral));
+
+      const savedSearches = localStorage.getItem("real_search_count");
+      if (savedSearches) setRealSearchCount(parseInt(savedSearches, 10));
+    } catch (e) {
+      console.warn("Deferred storage hydration:", e);
     }
-  });
+  }, []);
 
   useEffect(() => {
     try {
@@ -4524,6 +4428,9 @@ export default function App() {
     }`}>
       {/* Asynchronous Non-Blocking Script Loader (afterInteractive Strategy) */}
       <ScriptLoader />
+
+      {/* Decoupled Helmet-Pattern Dynamic SEO & Schema.org JSON-LD Manager */}
+      <SEOHead currentPath={currentPath} />
       
       {/* Header element */}
       <header className="premium-header sticky top-0 z-50 w-full" role="banner">
@@ -4597,8 +4504,10 @@ export default function App() {
         </div>
       </header>
  
-      {/* Lightweight Non-Intrusive Ad-Blocker Alert Banner */}
-      <AdBlockerNotice />
+      {/* Lightweight Non-Intrusive Ad-Blocker Alert Banner (Deferred) */}
+      <React.Suspense fallback={null}>
+        <AdBlockerNotice />
+      </React.Suspense>
 
       {/* Main page content body */}
       <main className="max-w-6xl w-full mx-auto px-3 sm:px-6 py-6 sm:py-8 flex-1" role="main">
@@ -7024,11 +6933,13 @@ export default function App() {
         </div>
       )}
 
-      {/* Enterprise Cookie Consent & Privacy Banner (Modeled precisely after screenshot) */}
-      <CookieConsentBanner 
-        onOpenPrivacy={() => setActiveDropdown("privacy")} 
-        onOpenTerms={() => setActiveDropdown("terms")} 
-      />
+      {/* Enterprise Cookie Consent & Privacy Banner (Deferred) */}
+      <React.Suspense fallback={null}>
+        <CookieConsentBanner 
+          onOpenPrivacy={() => setActiveDropdown("privacy")} 
+          onOpenTerms={() => setActiveDropdown("terms")} 
+        />
+      </React.Suspense>
 
       {/* Dynamic clipboards toasts alerts feedback indicator with responsive positioning & cut option */}
       {toastMessage && (
