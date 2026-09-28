@@ -71,7 +71,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       {
         id: "1",
         name: "BarcoderPro",
-        domain: "barcode-pro-zeta.vercel.app",
+        domain: "barcoderpro-zeta.vercel.app",
         incomeModel: "adsense_only",
         todayCustomers: realTodayCustomers,
         incomeToday: realIncomeToday,

@@ -46,16 +46,16 @@ declare global {
 // Initialized at VERY TOP of runtime
 export const SITE_CONFIG: SiteConfig = {
   siteName: "BarcoderPro", // Change per site: SecureSaaS, FluxCall, TaxPilotAI etc
-  domain: "barcode-pro-zeta.vercel.app", // Change per site
+  domain: "barcoderpro-zeta.vercel.app", // Match live Vercel domain
   incomeModel: "adsense_only", // OPTIONS: "adsense_only" OR "subscription_only" OR "hybrid" - THIS CONTROLS INCOME
-  adsenseId: "REPLACE_WITH_ENV_ADSENSE_ID", // If incomeModel adsense_only or hybrid, put real pub- ID in ENV, if subscription_only set "DISABLED"
+  adsenseId: "ca-pub-2742120971645455", // Google AdSense Publisher ID
   razorpayKey: "REPLACE_WITH_ENV_KEY", // If subscription_only or hybrid, put real rzp_ in ENV, if adsense_only set "DISABLED"
   apiEndpoint: "REPLACE_WITH_ENV_API_ENDPOINT",
-  supportEmail: "REPLACE_WITH_ENV_SUPPORT_EMAIL",
+  supportEmail: "sukanta.singha786@gmail.com",
   grievanceName: "Sukanta Singha",
   grievanceAddress: "Berhampore Town, WB 742101, IN",
   isolationPrefix: "barcoderpro_v1_", // MUST unique per site: freebarcode_v1_, fluxcall_v1_ etc
-  ownerWhatsApp: "REPLACE_WITH_ENV_OWNER_WHATSAPP",
+  ownerWhatsApp: "+91-XXXXXXXXXX",
   ownerEmail: "sukanta.singha786@gmail.com",
   plans: { 
     free_7: { limit: 5, days: 7 }, 

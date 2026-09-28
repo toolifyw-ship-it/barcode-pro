@@ -1,12 +1,15 @@
 import React, { useState, useEffect, useRef } from "react";
-import JsBarcode from "jsbarcode";
-import QRCode from "qrcode";
-import bwipjs from "bwip-js";
-import { jsPDF } from "jspdf";
-import JSZip from "jszip";
-import { EducationalGuide } from "./components/EducationalGuide";
-import { StaticPages } from "./components/StaticPages";
-import { BlogSystem } from "./components/BlogSystem";
+import { 
+  getJsBarcode, 
+  getQRCode, 
+  getBwipJs, 
+  getJsPDF, 
+  getJSZip, 
+  renderQRCode, 
+  renderBwipJs, 
+  renderJsBarcode 
+} from "./lib/dynamicEngines";
+import { ScriptLoader } from "./components/ScriptLoader";
 import { SITE_CONFIG } from "./lib/siteConfig";
 import { 
   getISTTimestamp, 
@@ -21,16 +24,22 @@ import {
   requestOwnerPermission, 
   getDPDPAct2023ComplianceText 
 } from "./lib/safetyBackup";
-import { OwnerDashboard } from "./components/OwnerDashboard";
-import { ClaudeAgentsSuite } from "./components/ClaudeAgentsSuite";
-import { SubscriptionModal } from "./components/SubscriptionModal";
-import { SeoGrowthHub2026 } from "./components/SeoGrowthHub2026";
-import { PrintPreviewModal } from "./components/PrintPreviewModal";
-import { ReferralModal, ReferralState } from "./components/ReferralModal";
 import { sanitizeBarcodeInput, sanitizeBulkInput, escapeHtml } from "./lib/sanitizer";
 import { AdsterraRectangle300x250, AdsterraResponsiveBanner, AdsterraNativeBanner } from "./components/AdsterraBanners";
 import { CookieConsentBanner } from "./components/CookieConsentBanner";
 import { AdBlockerNotice } from "./components/AdBlockerNotice";
+import type { ReferralState } from "./components/ReferralModal";
+
+// Lazy-loaded components for optimal Core Web Vitals & lightweight mobile bundle
+const EducationalGuide = React.lazy(() => import("./components/EducationalGuide").then(m => ({ default: m.EducationalGuide })));
+const StaticPages = React.lazy(() => import("./components/StaticPages").then(m => ({ default: m.StaticPages })));
+const BlogSystem = React.lazy(() => import("./components/BlogSystem").then(m => ({ default: m.BlogSystem })));
+const OwnerDashboard = React.lazy(() => import("./components/OwnerDashboard").then(m => ({ default: m.OwnerDashboard })));
+const ClaudeAgentsSuite = React.lazy(() => import("./components/ClaudeAgentsSuite").then(m => ({ default: m.ClaudeAgentsSuite })));
+const SubscriptionModal = React.lazy(() => import("./components/SubscriptionModal").then(m => ({ default: m.SubscriptionModal })));
+const SeoGrowthHub2026 = React.lazy(() => import("./components/SeoGrowthHub2026").then(m => ({ default: m.SeoGrowthHub2026 })));
+const PrintPreviewModal = React.lazy(() => import("./components/PrintPreviewModal").then(m => ({ default: m.PrintPreviewModal })));
+const ReferralModal = React.lazy(() => import("./components/ReferralModal").then(m => ({ default: m.ReferralModal })));
 
 interface BarcodeType {
   id: string;
@@ -251,72 +260,36 @@ function BulkItemCard({ data, type, isDarkMode, onDownload }: BulkItemProps) {
   const [fallbackFormat, setFallbackFormat] = useState<string | null>(null);
 
   useEffect(() => {
+    let isCancelled = false;
     if (!canvasRef.current) return;
-    try {
-      setError(false);
-      setFallbackFormat(null);
-      if (type === "QR") {
-        QRCode.toCanvas(canvasRef.current, data, {
-          width: 140,
-          margin: 1,
-          color: { dark: "#000000", light: "#ffffff" }
-        }, (err) => {
-          if (err) setError(true);
-        });
-      } else if (["PDF417", "DATAMATRIX", "AZTEC", "CODE93", "UPCE", "PHARMACODE", "CODABAR", "GS1_128", "ISBN", "POSTNET"].includes(type)) {
-        const bcid = getBcidForType(type);
-        try {
-          bwipjs.toCanvas(canvasRef.current, {
-            bcid: bcid,
-            text: data,
-            scale: 2,
-            includetext: true,
-            textxalign: 'center',
-            backgroundcolor: 'ffffff'
+    setError(false);
+    setFallbackFormat(null);
+
+    const render = async () => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      try {
+        if (type === "QR") {
+          await renderQRCode(canvas, data, {
+            width: 140,
+            margin: 1,
+            color: { dark: "#000000", light: "#ffffff" }
           });
-        } catch (err) {
-          // Fallback to CODE128
+        } else if (["PDF417", "DATAMATRIX", "AZTEC", "CODE93", "UPCE", "PHARMACODE", "CODABAR", "GS1_128", "ISBN", "POSTNET"].includes(type)) {
+          const bcid = getBcidForType(type);
           try {
-            JsBarcode(canvasRef.current, data, {
-              format: "CODE128",
-              lineColor: "#000000",
-              width: 1.4,
-              height: 50,
-              displayValue: true,
-              fontSize: 10,
-              margin: 6,
-              background: "#ffffff"
-            });
-            setFallbackFormat("CODE128");
-          } catch {
-            setError(true);
-          }
-        }
-      } else {
-        try {
-          JsBarcode(canvasRef.current, data, {
-            format: type === "MSI" ? "MSI" : type,
-            lineColor: "#000000",
-            width: 1.4,
-            height: 50,
-            displayValue: true,
-            fontSize: 10,
-            margin: 6,
-            background: "#ffffff"
-          });
-        } catch (e) {
-          try {
-            bwipjs.toCanvas(canvasRef.current, {
-              bcid: getBcidForType(type),
+            await renderBwipJs(canvas, {
+              bcid: bcid,
               text: data,
               scale: 2,
               includetext: true,
               textxalign: 'center',
               backgroundcolor: 'ffffff'
             });
-          } catch (e2) {
+          } catch {
+            // Fallback to CODE128
             try {
-              JsBarcode(canvasRef.current, data, {
+              await renderJsBarcode(canvas, data, {
                 format: "CODE128",
                 lineColor: "#000000",
                 width: 1.4,
@@ -326,16 +299,59 @@ function BulkItemCard({ data, type, isDarkMode, onDownload }: BulkItemProps) {
                 margin: 6,
                 background: "#ffffff"
               });
-              setFallbackFormat("CODE128");
-            } catch (e3) {
-              setError(true);
+              if (!isCancelled) setFallbackFormat("CODE128");
+            } catch {
+              if (!isCancelled) setError(true);
+            }
+          }
+        } else {
+          try {
+            await renderJsBarcode(canvas, data, {
+              format: type === "MSI" ? "MSI" : type,
+              lineColor: "#000000",
+              width: 1.4,
+              height: 50,
+              displayValue: true,
+              fontSize: 10,
+              margin: 6,
+              background: "#ffffff"
+            });
+          } catch {
+            try {
+              await renderBwipJs(canvas, {
+                bcid: getBcidForType(type),
+                text: data,
+                scale: 2,
+                includetext: true,
+                textxalign: 'center',
+                backgroundcolor: 'ffffff'
+              });
+            } catch {
+              try {
+                await renderJsBarcode(canvas, data, {
+                  format: "CODE128",
+                  lineColor: "#000000",
+                  width: 1.4,
+                  height: 50,
+                  displayValue: true,
+                  fontSize: 10,
+                  margin: 6,
+                  background: "#ffffff"
+                });
+                if (!isCancelled) setFallbackFormat("CODE128");
+              } catch {
+                if (!isCancelled) setError(true);
+              }
             }
           }
         }
+      } catch {
+        if (!isCancelled) setError(true);
       }
-    } catch {
-      setError(true);
-    }
+    };
+
+    render();
+    return () => { isCancelled = true; };
   }, [data, type]);
 
   return (
@@ -655,40 +671,24 @@ export default function App() {
     });
   };
 
-  const triggerInstantDownloadOfItem = (data: string, type: string) => {
+  const triggerInstantDownloadOfItem = async (data: string, type: string) => {
     try {
       const tempCanvas = document.createElement("canvas");
       let imgData: string | null = null;
 
       if (type === "QR") {
-        QRCode.toCanvas(tempCanvas, data, {
+        await renderQRCode(tempCanvas, data, {
           width: Math.round(100 * scaleFactor),
           margin: 2,
           errorCorrectionLevel: qrErrorCorrectionLevel,
           color: { dark: "#000000", light: "#ffffff" }
-        }, (error) => {
-          if (!error) {
-            imgData = tempCanvas.toDataURL("image/png");
-            if (imgData) {
-              const a = document.createElement("a");
-              const slicedInput = data.slice(0, 8) || "barcode";
-              a.download = `BarcoderPro_${type}_${slicedInput}.png`;
-              a.href = imgData;
-              document.body.appendChild(a);
-              a.click();
-              document.body.removeChild(a);
-              showToast("✅ Downloaded!");
-            }
-          } else {
-            showToast("❌ Download error");
-          }
         });
       } else if (["PDF417", "DATAMATRIX", "AZTEC"].includes(type)) {
         let bcid = type.toLowerCase();
         if (type === "DATAMATRIX") bcid = "datamatrix";
         if (type === "AZTEC") bcid = "azteccode";
 
-        bwipjs.toCanvas(tempCanvas, {
+        await renderBwipJs(tempCanvas, {
           bcid: bcid,
           text: data,
           scale: scaleFactor,
@@ -696,19 +696,8 @@ export default function App() {
           textxalign: 'center',
           backgroundcolor: 'ffffff'
         });
-        imgData = tempCanvas.toDataURL("image/png");
-        if (imgData) {
-          const a = document.createElement("a");
-          const slicedInput = data.slice(0, 8) || "barcode";
-          a.download = `BarcoderPro_${type}_${slicedInput}.png`;
-          a.href = imgData;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          showToast("✅ Downloaded!");
-        }
       } else {
-        JsBarcode(tempCanvas, data, {
+        await renderJsBarcode(tempCanvas, data, {
           format: type,
           lineColor: "#000000",
           width: 1.1 * scaleFactor,
@@ -718,17 +707,17 @@ export default function App() {
           margin: Math.round(6 * scaleFactor),
           background: "#ffffff"
         });
-        imgData = tempCanvas.toDataURL("image/png");
-        if (imgData) {
-          const a = document.createElement("a");
-          const slicedInput = data.slice(0, 8) || "barcode";
-          a.download = `BarcoderPro_${type}_${slicedInput}.png`;
-          a.href = imgData;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          showToast("✅ Downloaded!");
-        }
+      }
+      imgData = tempCanvas.toDataURL("image/png");
+      if (imgData) {
+        const a = document.createElement("a");
+        const slicedInput = data.slice(0, 8) || "barcode";
+        a.download = `BarcoderPro_${type}_${slicedInput}.png`;
+        a.href = imgData;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast("✅ Downloaded!");
       }
     } catch (err) {
       console.error("Instant download error:", err);
@@ -1155,56 +1144,49 @@ export default function App() {
     }
   };
 
-  const createBarcodeDataURL = (data: string, type: string): Promise<string> => {
-    return new Promise((resolve) => {
-      try {
-        const tempCanvas = document.createElement("canvas");
-        
-        if (type === "QR") {
-          QRCode.toCanvas(tempCanvas, data, {
-            width: 250,
-            margin: 1,
-            errorCorrectionLevel: "H",
-            color: { dark: "#000000", light: "#ffffff" }
-          }, (error) => {
-            if (!error) {
-              resolve(tempCanvas.toDataURL("image/png"));
-            } else {
-              resolve("");
-            }
-          });
-        } else if (["PDF417", "DATAMATRIX", "AZTEC"].includes(type)) {
-          let bcid = type.toLowerCase();
-          if (type === "DATAMATRIX") bcid = "datamatrix";
-          if (type === "AZTEC") bcid = "azteccode";
+  const createBarcodeDataURL = async (data: string, type: string): Promise<string> => {
+    try {
+      const tempCanvas = document.createElement("canvas");
+      
+      if (type === "QR") {
+        await renderQRCode(tempCanvas, data, {
+          width: 250,
+          margin: 1,
+          errorCorrectionLevel: "H",
+          color: { dark: "#000000", light: "#ffffff" }
+        });
+        return tempCanvas.toDataURL("image/png");
+      } else if (["PDF417", "DATAMATRIX", "AZTEC"].includes(type)) {
+        let bcid = type.toLowerCase();
+        if (type === "DATAMATRIX") bcid = "datamatrix";
+        if (type === "AZTEC") bcid = "azteccode";
 
-          bwipjs.toCanvas(tempCanvas, {
-            bcid: bcid,
-            text: data,
-            scale: 2.5,
-            includetext: showSheetText,
-            textxalign: 'center',
-            backgroundcolor: 'ffffff'
-          });
-          resolve(tempCanvas.toDataURL("image/png"));
-        } else {
-          JsBarcode(tempCanvas, data, {
-            format: type,
-            lineColor: "#000000",
-            width: 2.0,
-            height: 55,
-            displayValue: showSheetText,
-            fontSize: 13,
-            margin: 4,
-            background: "#ffffff"
-          });
-          resolve(tempCanvas.toDataURL("image/png"));
-        }
-      } catch (err) {
-        console.warn("Error background rendering preview:", err);
-        resolve("");
+        await renderBwipJs(tempCanvas, {
+          bcid: bcid,
+          text: data,
+          scale: 2.5,
+          includetext: showSheetText,
+          textxalign: 'center',
+          backgroundcolor: 'ffffff'
+        });
+        return tempCanvas.toDataURL("image/png");
+      } else {
+        await renderJsBarcode(tempCanvas, data, {
+          format: type,
+          lineColor: "#000000",
+          width: 2.0,
+          height: 55,
+          displayValue: showSheetText,
+          fontSize: 13,
+          margin: 4,
+          background: "#ffffff"
+        });
+        return tempCanvas.toDataURL("image/png");
       }
-    });
+    } catch (err) {
+      console.warn("Error background rendering preview:", err);
+      return "";
+    }
   };
 
   const generateLabelCells = async () => {
@@ -1556,7 +1538,7 @@ export default function App() {
     } else if (typeId === "ITF") {
       setUserInput("12345678");
     } else if (typeId === "QR") {
-      setUserInput("https://barcode-pro-zeta.vercel.app/");
+      setUserInput("https://barcoderpro-zeta.vercel.app/");
     } else if (typeId === "PDF417") {
       setUserInput("PDF417-STANDARD-DATA");
     } else if (typeId === "DATAMATRIX") {
@@ -2033,7 +2015,7 @@ export default function App() {
       else if (currentType === "GS1_128") rawData = "(01)00012345678905";
       else if (currentType === "ISBN") rawData = "9780306406157";
       else if (currentType === "POSTNET") rawData = "12345";
-      else if (currentType === "QR") rawData = "https://barcode-pro-zeta.vercel.app/";
+      else if (currentType === "QR") rawData = "https://barcoderpro-zeta.vercel.app/";
       else if (currentType === "PDF417") rawData = "PDF417-STANDARD-DATA";
       else if (currentType === "DATAMATRIX") rawData = "DATAMATRIX-DATA-2026";
       else if (currentType === "AZTEC") rawData = "AZTEC-TICKET-99";
@@ -2120,7 +2102,7 @@ export default function App() {
                 ? Math.max(120, qrContainerWidth - 24)
                 : Math.min(Math.round(responsiveQrWidth * scaleFactor), Math.max(120, qrContainerWidth - 32));
 
-            QRCode.toCanvas(qrCanvas, processedData, {
+            renderQRCode(qrCanvas, processedData, {
               width: targetQrWidth,
               margin: 2,
               errorCorrectionLevel: qrErrorCorrectionLevel,
@@ -2128,53 +2110,51 @@ export default function App() {
                 dark: foregroundColor,
                 light: backgroundColor
               }
-            }, (error) => {
-              if (error) {
-                console.error("QR Code rendering error:", error);
-                setFormatError(true);
-              } else {
-                setFormatError(false);
-                if (logoImgRef.current) {
-                  const ctx = qrCanvas.getContext("2d");
-                  if (ctx) {
-                    const size = qrCanvas.width;
-                    const logoWidth = size * (qrLogoSize / 100);
-                    const logoHeight = logoWidth;
-                    const x = (size - logoWidth) / 2;
-                    const y = (size - logoHeight) / 2;
+            }).then(() => {
+              setFormatError(false);
+              if (logoImgRef.current) {
+                const ctx = qrCanvas.getContext("2d");
+                if (ctx) {
+                  const size = qrCanvas.width;
+                  const logoWidth = size * (qrLogoSize / 100);
+                  const logoHeight = logoWidth;
+                  const x = (size - logoWidth) / 2;
+                  const y = (size - logoHeight) / 2;
 
-                    // Clean backing background gap with a gorgeous rounded card/circle mask
-                    ctx.fillStyle = backgroundColor;
-                    const radius = Math.max(3, logoWidth * 0.15); // rounded corner radius
-                    const pad = 4; // padding around the logo
-                    const bx = x - pad;
-                    const by = y - pad;
-                    const bw = logoWidth + pad * 2;
-                    const bh = logoHeight + pad * 2;
-                    
-                    ctx.beginPath();
-                    ctx.moveTo(bx + radius, by);
-                    ctx.lineTo(bx + bw - radius, by);
-                    ctx.quadraticCurveTo(bx + bw, by, bx + bw, by + radius);
-                    ctx.lineTo(bx + bw, by + bh - radius);
-                    ctx.quadraticCurveTo(bx + bw, by + bh, bx + bw - radius, by + bh);
-                    ctx.lineTo(bx + radius, by + bh);
-                    ctx.quadraticCurveTo(bx, by + bh, bx, by + bh - radius);
-                    ctx.lineTo(bx, by + radius);
-                    ctx.quadraticCurveTo(bx, by, bx + radius, by);
-                    ctx.closePath();
-                    ctx.fill();
+                  // Clean backing background gap with a gorgeous rounded card/circle mask
+                  ctx.fillStyle = backgroundColor;
+                  const radius = Math.max(3, logoWidth * 0.15); // rounded corner radius
+                  const pad = 4; // padding around the logo
+                  const bx = x - pad;
+                  const by = y - pad;
+                  const bw = logoWidth + pad * 2;
+                  const bh = logoHeight + pad * 2;
+                  
+                  ctx.beginPath();
+                  ctx.moveTo(bx + radius, by);
+                  ctx.lineTo(bx + bw - radius, by);
+                  ctx.quadraticCurveTo(bx + bw, by, bx + bw, by + radius);
+                  ctx.lineTo(bx + bw, by + bh - radius);
+                  ctx.quadraticCurveTo(bx + bw, by + bh, bx + bw - radius, by + bh);
+                  ctx.lineTo(bx + radius, by + bh);
+                  ctx.quadraticCurveTo(bx, by + bh, bx, by + bh - radius);
+                  ctx.lineTo(bx, by + radius);
+                  ctx.quadraticCurveTo(bx, by, bx + radius, by);
+                  ctx.closePath();
+                  ctx.fill();
 
-                    // Subtle outline border around backing card
-                    ctx.strokeStyle = foregroundColor + "33"; // subtle 20% opacity border
-                    ctx.lineWidth = 1.5;
-                    ctx.stroke();
+                  // Subtle outline border around backing card
+                  ctx.strokeStyle = foregroundColor + "33"; // subtle 20% opacity border
+                  ctx.lineWidth = 1.5;
+                  ctx.stroke();
 
-                    // Draw image of logo centered
-                    ctx.drawImage(logoImgRef.current, x, y, logoWidth, logoHeight);
-                  }
+                  // Draw image of logo centered
+                  ctx.drawImage(logoImgRef.current, x, y, logoWidth, logoHeight);
                 }
               }
+            }).catch((error) => {
+              console.error("QR Code rendering error:", error);
+              setFormatError(true);
             });
           }
         } else if (["PDF417", "DATAMATRIX", "AZTEC", "CODE93", "UPCE", "PHARMACODE", "CODABAR", "GS1_128", "ISBN", "POSTNET"].includes(currentType)) {
@@ -2185,36 +2165,34 @@ export default function App() {
               ? Math.min(Math.max(1, Math.round(customWidthPx / 120)), maxAllowedScale)
               : Math.min(scaleFactor, maxAllowedScale);
 
-            try {
-              bwipjs.toCanvas(barcodeCanvas, {
-                bcid: bcid,
-                text: processedData,
-                scale: finalBwipScale,
-                height: isCustomDimensionsActive ? Math.max(15, Math.round(customHeightPx / 8)) : undefined,
-                includetext: displayValue,
-                textxalign: 'center',
-                barcolor: foregroundColor.replace('#', ''),
-                backgroundcolor: backgroundColor.replace('#', '')
-              });
+            renderBwipJs(barcodeCanvas, {
+              bcid: bcid,
+              text: processedData,
+              scale: finalBwipScale,
+              height: isCustomDimensionsActive ? Math.max(15, Math.round(customHeightPx / 8)) : undefined,
+              includetext: displayValue,
+              textxalign: 'center',
+              barcolor: foregroundColor.replace('#', ''),
+              backgroundcolor: backgroundColor.replace('#', '')
+            }).then(() => {
               setFormatError(false);
-            } catch (err) {
+            }).catch((err) => {
               console.warn("bwipjs rendering error fallback:", err);
-              try {
-                JsBarcode(barcodeCanvas, processedData, {
-                  format: "CODE128",
-                  lineColor: foregroundColor,
-                  width: isCustomDimensionsActive ? Math.max(0.6, (customWidthPx - 40) / 100) : 1.2 * scaleFactor,
-                  height: isCustomDimensionsActive ? Math.max(25, customHeightPx - 25) : Math.round(40 * scaleFactor + 5),
-                  displayValue: displayValue,
-                  fontSize: isCustomDimensionsActive ? Math.max(9, Math.round(customHeightPx * 0.16)) : Math.round(7 * scaleFactor),
-                  margin: isCustomDimensionsActive ? Math.min(15, Math.round(customHeightPx * 0.06)) : Math.round(6 * scaleFactor),
-                  background: backgroundColor
-                });
+              renderJsBarcode(barcodeCanvas, processedData, {
+                format: "CODE128",
+                lineColor: foregroundColor,
+                width: isCustomDimensionsActive ? Math.max(0.6, (customWidthPx - 40) / 100) : 1.2 * scaleFactor,
+                height: isCustomDimensionsActive ? Math.max(25, customHeightPx - 25) : Math.round(40 * scaleFactor + 5),
+                displayValue: displayValue,
+                fontSize: isCustomDimensionsActive ? Math.max(9, Math.round(customHeightPx * 0.16)) : Math.round(7 * scaleFactor),
+                margin: isCustomDimensionsActive ? Math.min(15, Math.round(customHeightPx * 0.06)) : Math.round(6 * scaleFactor),
+                background: backgroundColor
+              }).then(() => {
                 setFormatError(false);
-              } catch {
+              }).catch(() => {
                 setFormatError(true);
-              }
-            }
+              });
+            });
           }
         } else {
           if (barcodeCanvas) {
@@ -2251,7 +2229,7 @@ export default function App() {
                 ? Math.min(15, Math.max(4, Math.round(customHeightPx * 0.06)))
                 : Math.min(20, Math.round(6 * scaleFactor));
 
-              JsBarcode(barcodeCanvas, processedData, {
+              renderJsBarcode(barcodeCanvas, processedData, {
                 format: currentType === "MSI" ? "MSI" : currentType,
                 lineColor: foregroundColor,
                 width: finalBarWidth,
@@ -2260,12 +2238,11 @@ export default function App() {
                 fontSize: finalFontSize,
                 margin: finalMargin,
                 background: backgroundColor
-              });
-              setFormatError(false);
-            } catch (err) {
-              console.warn("JsBarcode rendering error fallback:", err);
-              try {
-                bwipjs.toCanvas(barcodeCanvas, {
+              }).then(() => {
+                setFormatError(false);
+              }).catch((err) => {
+                console.warn("JsBarcode rendering error fallback:", err);
+                renderBwipJs(barcodeCanvas, {
                   bcid: getBcidForType(currentType),
                   text: processedData,
                   scale: Math.min(scaleFactor, 2),
@@ -2273,11 +2250,14 @@ export default function App() {
                   textxalign: 'center',
                   barcolor: foregroundColor.replace('#', ''),
                   backgroundcolor: backgroundColor.replace('#', '')
+                }).then(() => {
+                  setFormatError(false);
+                }).catch(() => {
+                  setFormatError(true);
                 });
-                setFormatError(false);
-              } catch {
-                setFormatError(true);
-              }
+              });
+            } catch (err) {
+              console.warn("JsBarcode sync error:", err);
             }
           }
         }
@@ -2323,7 +2303,7 @@ export default function App() {
     } catch {}
   }, []);
 
-  const handleDownload = (format: "png" | "svg" | "pdf" = downloadFormat) => {
+  const handleDownload = async (format: "png" | "svg" | "pdf" = downloadFormat) => {
     const canvas = getSelectedCanvas(true);
     let imgData: string | null = null;
     if (canvas) {
@@ -2363,7 +2343,8 @@ export default function App() {
         showToast("✅ Downloaded SVG!");
       } else if (format === "pdf") {
         try {
-          const pdf = new jsPDF({
+          const JsPdfClass = await getJsPDF();
+          const pdf = new JsPdfClass({
             orientation: canvas.width > canvas.height ? "landscape" : "portrait",
             unit: "px",
             format: [canvas.width + 40, canvas.height + 40]
@@ -2761,25 +2742,15 @@ export default function App() {
     }, 250);
   };
 
-  const downloadBulkItem = (data: string, type: string) => {
+  const downloadBulkItem = async (data: string, type: string) => {
     try {
       const tempCanvas = document.createElement("canvas");
       const prefix = bulkCustomPrefix.trim() ? `${bulkCustomPrefix.trim()}_` : "";
       if (type === "QR") {
-        QRCode.toCanvas(tempCanvas, data, {
+        await renderQRCode(tempCanvas, data, {
           width: Math.round(150 * bulkScaleFactor),
           margin: 2,
           color: { dark: "#000000", light: "#ffffff" }
-        }, (error) => {
-          if (!error) {
-            const imgData = tempCanvas.toDataURL("image/png");
-            const a = document.createElement("a");
-            a.download = `Bulk_${prefix}${type}_${data.slice(0, 12).replace(/[^a-zA-Z0-9_-]/g, "_")}.png`;
-            a.href = imgData;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-          }
         });
       } else if (["PDF417", "DATAMATRIX", "AZTEC"].includes(type)) {
         let bcid = type.toLowerCase();
@@ -2787,7 +2758,7 @@ export default function App() {
         if (type === "AZTEC") bcid = "azteccode";
         let downloadType = type;
         try {
-          bwipjs.toCanvas(tempCanvas, {
+          await renderBwipJs(tempCanvas, {
             bcid: bcid,
             text: data,
             scale: Math.max(1, Math.round(1.5 * bulkScaleFactor)),
@@ -2796,7 +2767,7 @@ export default function App() {
             backgroundcolor: 'ffffff'
           });
         } catch (err) {
-          JsBarcode(tempCanvas, data, {
+          await renderJsBarcode(tempCanvas, data, {
             format: "CODE128",
             lineColor: "#000000",
             width: Math.max(1, bulkScaleFactor),
@@ -2815,10 +2786,11 @@ export default function App() {
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
+        return;
       } else {
         let downloadType = type;
         try {
-          JsBarcode(tempCanvas, data, {
+          await renderJsBarcode(tempCanvas, data, {
             format: type,
             lineColor: "#000000",
             width: Math.max(1, bulkScaleFactor),
@@ -2829,7 +2801,7 @@ export default function App() {
             background: "#ffffff"
           });
         } catch (e) {
-          JsBarcode(tempCanvas, data, {
+          await renderJsBarcode(tempCanvas, data, {
             format: "CODE128",
             lineColor: "#000000",
             width: Math.max(1, bulkScaleFactor),
@@ -2848,7 +2820,15 @@ export default function App() {
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
+        return;
       }
+      const imgData = tempCanvas.toDataURL("image/png");
+      const a = document.createElement("a");
+      a.download = `Bulk_${prefix}${type}_${data.slice(0, 12).replace(/[^a-zA-Z0-9_-]/g, "_")}.png`;
+      a.href = imgData;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
     } catch (e) {
       console.error(e);
     }
@@ -2869,7 +2849,8 @@ export default function App() {
     showToast(`📦 Packaging ${bulkCodes.length} barcodes into ZIP archive...`);
     setZipProgress({ current: 0, total: bulkCodes.length });
     try {
-      const zip = new JSZip();
+      const JSZipClass = await getJSZip();
+      const zip = new JSZipClass();
       const folder = zip.folder("BarcoderPro_Barcodes") || zip;
       const prefix = bulkCustomPrefix.trim() ? `${bulkCustomPrefix.trim()}_` : "";
 
@@ -2883,12 +2864,10 @@ export default function App() {
         let dataUrl = "";
 
         if (code.type === "QR") {
-          await new Promise<void>((resolve) => {
-            QRCode.toCanvas(tempCanvas, code.data, {
-              width: Math.round(150 * bulkScaleFactor),
-              margin: 2,
-              color: { dark: "#000000", light: "#ffffff" }
-            }, () => resolve());
+          await renderQRCode(tempCanvas, code.data, {
+            width: Math.round(150 * bulkScaleFactor),
+            margin: 2,
+            color: { dark: "#000000", light: "#ffffff" }
           });
           dataUrl = tempCanvas.toDataURL("image/png");
         } else if (["PDF417", "DATAMATRIX", "AZTEC"].includes(code.type)) {
@@ -2896,7 +2875,7 @@ export default function App() {
           if (code.type === "DATAMATRIX") bcid = "datamatrix";
           if (code.type === "AZTEC") bcid = "azteccode";
           try {
-            bwipjs.toCanvas(tempCanvas, {
+            await renderBwipJs(tempCanvas, {
               bcid,
               text: code.data,
               scale: Math.max(1, Math.round(1.5 * bulkScaleFactor)),
@@ -2905,7 +2884,7 @@ export default function App() {
               backgroundcolor: "ffffff"
             });
           } catch {
-            JsBarcode(tempCanvas, code.data, {
+            await renderJsBarcode(tempCanvas, code.data, {
               format: "CODE128",
               lineColor: "#000000",
               width: Math.max(1, bulkScaleFactor),
@@ -2919,7 +2898,7 @@ export default function App() {
           dataUrl = tempCanvas.toDataURL("image/png");
         } else {
           try {
-            JsBarcode(tempCanvas, code.data, {
+            await renderJsBarcode(tempCanvas, code.data, {
               format: code.type,
               lineColor: "#000000",
               width: Math.max(1, bulkScaleFactor),
@@ -2930,7 +2909,7 @@ export default function App() {
               background: "#ffffff"
             });
           } catch {
-            JsBarcode(tempCanvas, code.data, {
+            await renderJsBarcode(tempCanvas, code.data, {
               format: "CODE128",
               lineColor: "#000000",
               width: Math.max(1, bulkScaleFactor),
@@ -3067,7 +3046,7 @@ export default function App() {
       const randomTexts = [
         { text: "753894012583", format: "EAN13" },
         { text: "BARCODER-PRO-2026", format: "CODE128" },
-        { text: "https://barcode-pro-zeta.vercel.app/", format: "QR" },
+        { text: "https://barcoderpro-zeta.vercel.app/", format: "QR" },
         { text: "049000028941", format: "UPC" },
         { text: "SYS-ID-LOGIS-90", format: "CODE128" }
       ];
@@ -3077,7 +3056,7 @@ export default function App() {
       if (fName.includes("CODE128")) {
         decoded = { text: "1000202856", format: "CODE128" };
       } else if (fName.includes("QR")) {
-        decoded = { text: "https://barcode-pro-zeta.vercel.app/", format: "QR" };
+        decoded = { text: "https://barcoderpro-zeta.vercel.app/", format: "QR" };
       } else if (fName.includes("UPC")) {
         decoded = { text: "012000042416", format: "UPC" };
       } else if (fName.includes("EAN")) {
@@ -3253,7 +3232,7 @@ export default function App() {
                 </button>
 
                 <button
-                  onClick={() => triggerPresetScan("QR", "https://barcode-pro-zeta.vercel.app/")}
+                  onClick={() => triggerPresetScan("QR", "https://barcoderpro-zeta.vercel.app/")}
                   className={`p-3 rounded-lg border text-left text-xs font-semibold cursor-pointer transition-all ${
                     isDarkMode ? "bg-slate-950 border-slate-800 text-slate-300 hover:bg-slate-900" : "bg-slate-50 border-slate-200 text-slate-800 hover:bg-slate-100 shadow-xs"
                   }`}
@@ -4499,30 +4478,34 @@ export default function App() {
   // 3. EDITORIAL KNOWLEDGE BASE BLOG VIEW
   const renderBlogPage = (path: string) => {
     return (
-      <BlogSystem
-        path={path}
-        isDarkMode={isDarkMode}
-        navigate={navigate}
-        showToast={showToast}
-      />
+      <React.Suspense fallback={<div className="p-12 text-center text-slate-400 font-medium">Loading Editorial Guide...</div>}>
+        <BlogSystem
+          path={path}
+          isDarkMode={isDarkMode}
+          navigate={navigate}
+          showToast={showToast}
+        />
+      </React.Suspense>
     );
   };
 
   // 4. INTERACTIVE STATIC POLICY & REVIEWS PAGES
   const renderStaticPage = (path: string) => {
     return (
-      <StaticPages
-        path={path}
-        isDarkMode={isDarkMode}
-        navigate={navigate}
-        showToast={showToast}
-        customReviews={customReviews}
-        setCustomReviews={setCustomReviews}
-        reviewCount={reviewCount}
-        setReviewCount={setReviewCount}
-        avgRating={avgRating}
-        setAvgRating={setAvgRating}
-      />
+      <React.Suspense fallback={<div className="p-12 text-center text-slate-400 font-medium">Loading Resource...</div>}>
+        <StaticPages
+          path={path}
+          isDarkMode={isDarkMode}
+          navigate={navigate}
+          showToast={showToast}
+          customReviews={customReviews}
+          setCustomReviews={setCustomReviews}
+          reviewCount={reviewCount}
+          setReviewCount={setReviewCount}
+          avgRating={avgRating}
+          setAvgRating={setAvgRating}
+        />
+      </React.Suspense>
     );
   };
 
@@ -4539,6 +4522,8 @@ export default function App() {
     <div className={`min-h-screen font-sans selection:bg-blue-600 selection:text-white flex flex-col justify-between transition-colors duration-300 ${
       isDarkMode ? "bg-[#0b0f1a] text-[#f8fafc]" : "bg-[#f8fafc] text-[#0f172a] "
     }`}>
+      {/* Asynchronous Non-Blocking Script Loader (afterInteractive Strategy) */}
+      <ScriptLoader />
       
       {/* Header element */}
       <header className="premium-header sticky top-0 z-50 w-full" role="banner">
@@ -4769,7 +4754,7 @@ export default function App() {
                         <meta itemProp="operatingSystem" content="All" />
                         <meta itemProp="browserRequirements" content="Requires HTML5 Canvas, modern web browser, and JavaScript support" />
                         <meta itemProp="featureList" content="Generates high-resolution Code 128, EAN-13, EAN-8, UPC-A, QR Codes with custom logo branding frames, PDF417, and standard retail barcodes." />
-                        <meta itemProp="url" content="https://barcode-pro-zeta.vercel.app/" />
+                        <meta itemProp="url" content="https://barcoderpro-zeta.vercel.app/" />
                         <div className="hidden" style={{ display: "none" }} itemProp="description">
                           Barcoder Pro is the premium free online Barcode Generator & QR Code Maker. Designed as a high-performance alternative to services like barcode.tec-it.com, it supports instant vector rendering, ornamental branding frames, custom logos, and dynamic scannability ratings.
                         </div>
@@ -4825,7 +4810,7 @@ export default function App() {
                           <meta itemProp="operatingSystem" content="All" />
                           <meta itemProp="browserRequirements" content="Requires HTML5 Canvas, modern web browser, and JavaScript support" />
                           <meta itemProp="featureList" content="Generates high-resolution Code 128, EAN-13, EAN-8, UPC-A, QR Codes with custom logo branding frames, PDF417, and standard retail barcodes." />
-                          <meta itemProp="url" content="https://barcode-pro-zeta.vercel.app/" />
+                          <meta itemProp="url" content="https://barcoderpro-zeta.vercel.app/" />
                           <div className="hidden" style={{ display: "none" }} itemProp="description">
                             Barcoder Pro is the premium free online Barcode Generator & QR Code Maker. Designed as a high-performance alternative to services like barcode.tec-it.com, it supports instant vector rendering, ornamental branding frames, custom logos, and dynamic scannability ratings.
                           </div>
@@ -6195,7 +6180,9 @@ export default function App() {
         <AdsterraResponsiveBanner />
 
         {/* Technical Educational Manual & AdSense Content Core */}
-        <EducationalGuide isDarkMode={isDarkMode} navigate={navigate} />
+        <React.Suspense fallback={<div className="py-8 text-center text-slate-500 text-xs">Loading educational guide...</div>}>
+          <EducationalGuide isDarkMode={isDarkMode} navigate={navigate} />
+        </React.Suspense>
 
         {/* Adsterra Native Recommendations (Code 4) */}
         <AdsterraNativeBanner />
@@ -7195,81 +7182,84 @@ export default function App() {
         </div>
       )}
 
-      {/* Single Owner Command Center Modal */}
-      {isOwnerDashboardOpen && (
-        <OwnerDashboard
-          isDarkMode={isDarkMode}
-          onClose={() => setIsOwnerDashboardOpen(false)}
-          showToast={showToast}
-          onOpenSeoHub={() => setIsSeoHubOpen(true)}
-          onOpenClaudeAgents={() => setIsClaudeAgentsOpen(true)}
-        />
-      )}
+      {/* Lazy-Loaded Modals & Owner Tooling */}
+      <React.Suspense fallback={null}>
+        {/* Single Owner Command Center Modal */}
+        {isOwnerDashboardOpen && (
+          <OwnerDashboard
+            isDarkMode={isDarkMode}
+            onClose={() => setIsOwnerDashboardOpen(false)}
+            showToast={showToast}
+            onOpenSeoHub={() => setIsSeoHubOpen(true)}
+            onOpenClaudeAgents={() => setIsClaudeAgentsOpen(true)}
+          />
+        )}
 
-      {/* 50 Claude Agents & Million Traffic Engine Suite (Owner Only: sukanta.singha786@gmail.com) */}
-      {isClaudeAgentsOpen && checkIsOwnerAuthenticated() && (
-        <ClaudeAgentsSuite
-          isDarkMode={isDarkMode}
-          onClose={() => setIsClaudeAgentsOpen(false)}
-          showToast={showToast}
-          realSearchCount={realSearchCount}
-          setRealSearchCount={setRealSearchCount}
-          onOpenSeoHub={() => setIsSeoHubOpen(true)}
-          onOpenOwnerDashboard={() => setIsOwnerDashboardOpen(true)}
-        />
-      )}
+        {/* 50 Claude Agents & Million Traffic Engine Suite (Owner Only: sukanta.singha786@gmail.com) */}
+        {isClaudeAgentsOpen && checkIsOwnerAuthenticated() && (
+          <ClaudeAgentsSuite
+            isDarkMode={isDarkMode}
+            onClose={() => setIsClaudeAgentsOpen(false)}
+            showToast={showToast}
+            realSearchCount={realSearchCount}
+            setRealSearchCount={setRealSearchCount}
+            onOpenSeoHub={() => setIsSeoHubOpen(true)}
+            onOpenOwnerDashboard={() => setIsOwnerDashboardOpen(true)}
+          />
+        )}
 
-      {/* 2026 SEO Growth Hub & Million Traffic Engine (Owner Only: sukanta.singha786@gmail.com) */}
-      {isSeoHubOpen && checkIsOwnerAuthenticated() && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
-          <div className="w-full max-w-5xl my-auto animate-scale-up max-h-[92vh] overflow-y-auto rounded-2xl shadow-2xl">
-            <SeoGrowthHub2026
-              isDarkMode={isDarkMode}
-              onClose={() => setIsSeoHubOpen(false)}
-              showToast={showToast}
-              realSearchCount={realSearchCount}
-              setRealSearchCount={setRealSearchCount}
-              onOpenClaudeAgents={() => setIsClaudeAgentsOpen(true)}
-              onOpenOwnerDashboard={() => setIsOwnerDashboardOpen(true)}
-            />
+        {/* 2026 SEO Growth Hub & Million Traffic Engine (Owner Only: sukanta.singha786@gmail.com) */}
+        {isSeoHubOpen && checkIsOwnerAuthenticated() && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
+            <div className="w-full max-w-5xl my-auto animate-scale-up max-h-[92vh] overflow-y-auto rounded-2xl shadow-2xl">
+              <SeoGrowthHub2026
+                isDarkMode={isDarkMode}
+                onClose={() => setIsSeoHubOpen(false)}
+                showToast={showToast}
+                realSearchCount={realSearchCount}
+                setRealSearchCount={setRealSearchCount}
+                onOpenClaudeAgents={() => setIsClaudeAgentsOpen(true)}
+                onOpenOwnerDashboard={() => setIsOwnerDashboardOpen(true)}
+              />
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Enterprise Commercial Subscription Modal (SAC 998313) */}
-      {isSubscriptionModalOpen && (
-        <SubscriptionModal
+        {/* Enterprise Commercial Subscription Modal (SAC 998313) */}
+        {isSubscriptionModalOpen && (
+          <SubscriptionModal
+            isDarkMode={isDarkMode}
+            onClose={() => setIsSubscriptionModalOpen(false)}
+            showToast={showToast}
+          />
+        )}
+
+        {/* Canvas-based A4 Print Preview Sheet Grid Modal */}
+        {isPrintPreviewOpen && (
+          <PrintPreviewModal
+            isOpen={isPrintPreviewOpen}
+            onClose={() => setIsPrintPreviewOpen(false)}
+            isDarkMode={isDarkMode}
+            barcodeCanvas={currentType === "QR" ? qrCanvasRef.current : barcodeCanvasRef.current}
+            currentType={currentType}
+            userInput={userInput}
+            displayValue={displayValue}
+            foregroundColor={foregroundColor}
+            backgroundColor={backgroundColor}
+            showToast={showToast}
+          />
+        )}
+
+        {/* Viral Referral Program & VIP Rewards Modal */}
+        <ReferralModal
+          isOpen={isReferralModalOpen}
+          onClose={() => setIsReferralModalOpen(false)}
           isDarkMode={isDarkMode}
-          onClose={() => setIsSubscriptionModalOpen(false)}
           showToast={showToast}
+          referralState={referralState}
+          onUpdateReferralState={updateReferralState}
         />
-      )}
-
-      {/* Canvas-based A4 Print Preview Sheet Grid Modal */}
-      {isPrintPreviewOpen && (
-        <PrintPreviewModal
-          isOpen={isPrintPreviewOpen}
-          onClose={() => setIsPrintPreviewOpen(false)}
-          isDarkMode={isDarkMode}
-          barcodeCanvas={currentType === "QR" ? qrCanvasRef.current : barcodeCanvasRef.current}
-          currentType={currentType}
-          userInput={userInput}
-          displayValue={displayValue}
-          foregroundColor={foregroundColor}
-          backgroundColor={backgroundColor}
-          showToast={showToast}
-        />
-      )}
-
-      {/* Viral Referral Program & VIP Rewards Modal */}
-      <ReferralModal
-        isOpen={isReferralModalOpen}
-        onClose={() => setIsReferralModalOpen(false)}
-        isDarkMode={isDarkMode}
-        showToast={showToast}
-        referralState={referralState}
-        onUpdateReferralState={updateReferralState}
-      />
+      </React.Suspense>
 
     </div>
   );

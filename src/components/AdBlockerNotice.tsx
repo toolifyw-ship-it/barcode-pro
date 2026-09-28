@@ -132,7 +132,7 @@ export const AdBlockerNotice: React.FC = () => {
       {/* Quick Whitelist Instructions Dropdown */}
       {showInstructions && (
         <div className="max-w-3xl mx-auto mt-2 p-3 bg-slate-950/80 border border-slate-800 rounded-xl text-[11px] text-slate-300 leading-relaxed">
-          <p className="font-bold text-white mb-1">How to whitelist barcode-pro-zeta.vercel.app in 5 seconds:</p>
+          <p className="font-bold text-white mb-1">How to whitelist barcoderpro-zeta.vercel.app in 5 seconds:</p>
           <ol className="list-decimal list-inside space-y-1 text-slate-400">
             <li>Click your AdBlock / uBlock / Brave Shields extension icon in your browser toolbar.</li>
             <li>Click the power icon or toggle switch to <strong>&quot;Disable on this site&quot;</strong>.</li>

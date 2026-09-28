@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import jsPDF from "jspdf";
+import { getJsPDF } from "../lib/dynamicEngines";
 
 export interface PrintPreviewModalProps {
   isOpen: boolean;
@@ -283,13 +283,14 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
     }
   };
 
-  // Download printable A4 PDF using jsPDF
-  const handleDownloadPdf = () => {
+  // Download printable A4 PDF using dynamically loaded jsPDF
+  const handleDownloadPdf = async () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     setIsExporting(true);
     try {
       const dataUrl = canvas.toDataURL("image/png");
+      const jsPDF = await getJsPDF();
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",

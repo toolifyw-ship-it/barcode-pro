@@ -1,6 +1,5 @@
 import React from "react";
-import JsBarcode from "jsbarcode";
-import QRCode from "qrcode";
+import { renderQRCode, renderJsBarcode } from "../lib/dynamicEngines";
 
 interface BlogSystemProps {
   path: string;
@@ -214,7 +213,7 @@ export const BlogSystem: React.FC<BlogSystemProps> = ({ path, isDarkMode, naviga
       <p class="mb-4">2D codes like QR Code and DataMatrix store up to 4,296 characters vertically and horizontally. Feature Reed-Solomon error correction to remain scannable even if up to 30% damaged.</p>
     `;
     widgetFormat = "QR";
-    widgetPlaceholder = "https://barcode-pro-zeta.vercel.app/";
+    widgetPlaceholder = "https://barcoderpro-zeta.vercel.app/";
   } else if (path.includes("ean13-vs-code128")) {
     blogTitle = "EAN-13 vs. Code 128: Choosing the Right Barcode for Your Business";
     blogSubtitle = "Key differences in character capacity, scanner compatibility, and point-of-sale checkout requirements.";
@@ -279,18 +278,17 @@ export const BlogSystem: React.FC<BlogSystemProps> = ({ path, isDarkMode, naviga
     widgetPlaceholder = "GS1-INDI-8902";
   }
 
-  const handleWidgetDownload = (inputVal: string) => {
+  const handleWidgetDownload = async (inputVal: string) => {
     try {
       const tempCanvas = document.createElement("canvas");
       if (widgetFormat === "QR") {
-        QRCode.toCanvas(tempCanvas, inputVal, { width: 300 }, () => {
-          const a = document.createElement("a");
-          a.download = `Blog_BarcoderPro_Widget.png`;
-          a.href = tempCanvas.toDataURL("image/png");
-          a.click();
-        });
+        await renderQRCode(tempCanvas, inputVal, { width: 300 });
+        const a = document.createElement("a");
+        a.download = `Blog_BarcoderPro_Widget.png`;
+        a.href = tempCanvas.toDataURL("image/png");
+        a.click();
       } else {
-        JsBarcode(tempCanvas, inputVal, { format: widgetFormat, lineColor: "#000000", width: 2, height: 80 });
+        await renderJsBarcode(tempCanvas, inputVal, { format: widgetFormat, lineColor: "#000000", width: 2, height: 80 });
         const a = document.createElement("a");
         a.download = `Blog_BarcoderPro_Widget.png`;
         a.href = tempCanvas.toDataURL("image/png");

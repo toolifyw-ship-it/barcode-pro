@@ -15,7 +15,7 @@ interface AdProps {
  * Isolated Dynamic Adsterra Slot
  * Uses programmatically written same-origin iframes rather than about:srcdoc.
  * This ensures:
- * 1. window.location and document.referrer preserve the real approved domain (barcode-pro-zeta.vercel.app)
+ * 1. window.location and document.referrer preserve the real approved domain (barcoderpro-zeta.vercel.app)
  * 2. atOptions is isolated to this iframe window, preventing collisions with other ads
  * 3. Base target="_blank" handles all click-throughs in new tabs
  * 4. Graceful loading & adblock detection state
@@ -146,14 +146,15 @@ export const AdsterraAdSlot: React.FC<{
 
 /**
  * 300x250 Medium Rectangle Banner (Code 1)
+ * Guaranteed Zero-CLS with strict aspect-ratio: 300/250
  */
 export const AdsterraRectangle300x250: React.FC<AdProps> = ({ className = "" }) => {
   return (
-    <div className={`flex flex-col items-center justify-center my-3 w-full max-w-full overflow-hidden ${className}`}>
-      <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1">
+    <div className={`ad-slot-wrapper my-3 ${className}`}>
+      <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1 select-none">
         Sponsored Advertisement
       </span>
-      <div className="w-[300px] max-w-full h-[250px] bg-slate-900/40 border border-slate-800/60 rounded-xl overflow-hidden shadow-sm flex items-center justify-center">
+      <div className="ad-rectangle-responsive bg-slate-900/40 border border-slate-800/60 rounded-xl overflow-hidden shadow-sm flex items-center justify-center">
         <AdsterraAdSlot
           adKey="5dcf231b67f4d5d4326eb80afbaf7f80"
           width={300}
@@ -167,19 +168,19 @@ export const AdsterraRectangle300x250: React.FC<AdProps> = ({ className = "" }) 
 
 /**
  * Responsive Header/Footer Banner
- * Automatically serves:
- * - 320x50 on mobile and portrait tablets (< 768px) (Code 2)
- * - 728x90 on landscape tablets, laptops & desktops (≥ 768px) (Code 3)
+ * Guaranteed Zero-CLS with strict aspect-ratio:
+ * - 320x50 (aspect-ratio: 320/50) on mobile and portrait tablets (< 768px) (Code 2)
+ * - 728x90 (aspect-ratio: 728/90) on landscape tablets, laptops & desktops (≥ 768px) (Code 3)
  */
 export const AdsterraResponsiveBanner: React.FC<AdProps> = ({ className = "" }) => {
   return (
-    <div className={`flex flex-col items-center justify-center my-4 w-full max-w-full overflow-hidden px-2 ${className}`}>
-      <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1">
+    <div className={`ad-slot-wrapper my-4 px-2 ${className}`}>
+      <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1 select-none">
         Sponsored Advertisement
       </span>
 
-      {/* Mobile & Small Tablet View (< 768px: 320x50, zero overflow) */}
-      <div className="block md:hidden w-[320px] max-w-full h-[50px] bg-slate-900/40 border border-slate-800/60 rounded-lg overflow-hidden shadow-xs">
+      {/* Mobile & Small Tablet View (< 768px: 320x50, zero CLS) */}
+      <div className="block md:hidden ad-mobile-responsive bg-slate-900/40 border border-slate-800/60 rounded-lg overflow-hidden shadow-xs">
         <AdsterraAdSlot
           adKey="348725a6605e3b48ff87a73a267311e2"
           width={320}
@@ -188,8 +189,8 @@ export const AdsterraResponsiveBanner: React.FC<AdProps> = ({ className = "" }) 
         />
       </div>
 
-      {/* Tablet Landscape, Laptop & Desktop View (≥ 768px: 728x90) */}
-      <div className="hidden md:flex justify-center items-center w-[728px] max-w-full h-[90px] bg-slate-900/40 border border-slate-800/60 rounded-xl overflow-hidden shadow-xs">
+      {/* Tablet Landscape, Laptop & Desktop View (≥ 768px: 728x90, zero CLS) */}
+      <div className="hidden md:flex justify-center items-center ad-banner-responsive bg-slate-900/40 border border-slate-800/60 rounded-xl overflow-hidden shadow-xs">
         <AdsterraAdSlot
           adKey="c123a9382995bc40acd2e0aeb9965d63"
           width={728}
@@ -223,15 +224,15 @@ export const AdsterraNativeBanner: React.FC<AdProps> = ({ className = "" }) => {
   }, []);
 
   return (
-    <div className={`flex flex-col items-center justify-center my-4 w-full px-2 ${className}`}>
-      <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1">
+    <div className={`ad-slot-wrapper my-4 px-2 ${className}`}>
+      <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1 select-none">
         Sponsored Recommendations
       </span>
       <div 
         ref={containerRef} 
         className="w-full max-w-4xl min-h-[100px] bg-slate-900/20 border border-slate-800/40 rounded-xl p-3 flex flex-col items-center justify-center"
       >
-        <div id="container-7e837b037212e65acf251eda0a3a4f79"></div>
+        <div id="container-7e837b037212e65acf251eda0a3a4f79" className="w-full min-h-[80px]"></div>
       </div>
     </div>
   );
