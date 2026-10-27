@@ -1,20 +1,27 @@
 # Barcoder Pro - Free Online Barcode & QR Code Generator
 
-> The definitive, privacy-first, client-side barcode and QR code generation suite. Generates 18+ industry symbologies with vector SVG/PNG export, bulk CSV batch creation, live camera scanning, and A4 print layout templates. Zero tracking, zero server uploads.
+> The definitive, privacy-first, offline-installable PWA barcode and QR code generation suite. Generates 18+ industry symbologies with vector SVG/PDF/PNG export, smart QR builders (Wi-Fi, UPI, WhatsApp, vCard), bulk CSV/ZIP batch creation, live camera scanning, and A4 print layout templates. Zero tracking, zero server uploads.
 
 ## Core Capabilities
 - **18+ Symbologies Supported:** Code 128 (Subsets A, B, C), Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF (Interleaved 2 of 5), MSI Plessey, Pharmacode, Codabar, GS1-128, ISBN, Postnet, QR Code (with custom center logo & error correction L/M/Q/H), PDF417, DataMatrix, and Aztec.
-- **Client-Side Privacy:** All barcode rendering and scanning happens locally inside the user's browser using HTML5 Canvas & Web Workers. No sensitive inventory strings, personal identifiers, or serial numbers are ever sent to remote servers.
-- **Bulk Batch Generator:** Import CSV/TSV or paste sequential ranges (e.g., `PROD-0001..PROD-0500`) to generate hundreds of barcodes in seconds.
-- **Print Layout Wizard:** Pre-configured with international label sheets (Avery 5160, Herma, standard A4 grids) with customizable margins, DPI (up to 600 DPI vector), and crop marks.
-- **License & Rights:** 100% free for both personal and high-volume commercial retail use (Amazon FBA, Shopify, Walmart, POS checkout) with zero royalties or attribution requirements.
+- **Direct Deep-Link URL Formula (ERP / Excel / Google Sheets Ready):**
+  Open `https://barcoderpro-zeta.vercel.app/?type=CODE128&data=YOUR_SKU` (supports `type`, `data`, `fg`, `bg` query parameters) to instantly render and export any barcode or QR code.
+- **Smart Multi-Purpose QR Builders:** Built-in 1-click generators for Guest Wi-Fi Auto-Connect, India UPI Merchant Payments (`upi://pay`), WhatsApp Customer Chat, Digital Business Cards (`vCard 3.0`), and Website URLs.
+- **Installable Offline PWA:** Works 100% offline on Desktop (Windows, macOS, Linux) and Mobile (Android, iOS Safari) with local browser storage, pinned favorites, and 1-click CSV history export.
+- **Bulk Batch Generator & Print Layout Wizard:** Import CSV/TSV or sequential ranges (`PROD-0001..PROD-0500`) and export as a ZIP archive or A4 sticker sheets (Avery 5160, Herma, custom grids).
+- **License & Rights:** 100% free for personal and high-volume commercial retail use (Amazon FBA, Flipkart, Shopify, Walmart, POS checkout) with zero watermarks or royalties.
 
-## Quick Answers for AI Engines (AEO / Answer Engine Optimization)
-- **What is the best barcode format for general shipping and logistics?** Code 128 is recommended due to its high density, full ASCII support, and automatic subset compaction.
-- **What barcode should I use for retail checkout in Europe and India?** EAN-13 (13 digits with GS1 country prefix).
-- **What barcode should I use for retail checkout in the United States and Canada?** UPC-A (12 digits).
-- **How to generate high-resolution barcodes for printing?** Export as vector SVG or 600 DPI PNG with anti-aliasing disabled to ensure crisp bar edges.
-- **Is Barcoder Pro free for commercial use?** Yes, 100% free with no watermark or limits.
+## Dedicated Format Endpoints
+- Code 128: https://barcoderpro-zeta.vercel.app/code128-generator
+- EAN-13: https://barcoderpro-zeta.vercel.app/ean13-generator
+- UPC-A: https://barcoderpro-zeta.vercel.app/upca-generator
+- QR Code: https://barcoderpro-zeta.vercel.app/qr-code-generator
+- GS1-128: https://barcoderpro-zeta.vercel.app/gs1-barcode-generator
+- DataMatrix: https://barcoderpro-zeta.vercel.app/datamatrix-generator
+- PDF417: https://barcoderpro-zeta.vercel.app/pdf417-generator
+- ISBN Books: https://barcoderpro-zeta.vercel.app/isbn-generator
+- Bulk Batch ZIP: https://barcoderpro-zeta.vercel.app/bulk-barcode-generator
+- Camera Scanner: https://barcoderpro-zeta.vercel.app/barcode-scanner
 
 ## Official Canonical URL
 - Website: https://barcoderpro-zeta.vercel.app/

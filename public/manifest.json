@@ -1,16 +1,31 @@
 {
-  "name": "Barcoder Pro",
+  "id": "/",
+  "name": "Barcoder Pro - Free Barcode & QR Code Generator",
   "short_name": "BarcoderPro",
-  "description": "Free Online Barcode & QR Code Generator",
+  "description": "Generate 18+ commercial barcodes and QR codes instantly offline or online with zero tracking.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0b0f1a",
   "theme_color": "#0b0f1a",
   "icons": [
     {
-      "src": "favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

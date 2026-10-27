@@ -1,0 +1,340 @@
+import React, { useState } from 'react';
+
+export type TemplateMode = 'raw' | 'url' | 'wifi' | 'upi' | 'whatsapp' | 'vcard';
+
+interface SmartPayloadTemplatesProps {
+  isDarkMode: boolean;
+  onApplyPayload: (payload: string, targetType?: string) => void;
+}
+
+export const SmartPayloadTemplates: React.FC<SmartPayloadTemplatesProps> = ({
+  isDarkMode,
+  onApplyPayload,
+}) => {
+  const [mode, setMode] = useState<TemplateMode>('raw');
+
+  // Wi-Fi state
+  const [wifiSsid, setWifiSsid] = useState<string>('');
+  const [wifiPass, setWifiPass] = useState<string>('');
+  const [wifiEnc, setWifiEnc] = useState<'WPA' | 'WEP' | 'nopass'>('WPA');
+
+  // UPI state
+  const [upiId, setUpiId] = useState<string>('');
+  const [upiName, setUpiName] = useState<string>('');
+  const [upiAmount, setUpiAmount] = useState<string>('');
+
+  // WhatsApp state
+  const [waPhone, setWaPhone] = useState<string>('');
+  const [waMessage, setWaMessage] = useState<string>('');
+
+  // vCard state
+  const [vcName, setVcName] = useState<string>('');
+  const [vcPhone, setVcPhone] = useState<string>('');
+  const [vcEmail, setVcEmail] = useState<string>('');
+  const [vcOrg, setVcOrg] = useState<string>('');
+
+  // Website URL state
+  const [webUrl, setWebUrl] = useState<string>('https://');
+
+  const escapeWifi = (val: string) => val.replace(/([\\;,:"])/g, '\\$1');
+
+  const updateWifi = (ssid: string, pass: string, enc: 'WPA' | 'WEP' | 'nopass') => {
+    if (!ssid.trim()) return;
+    const payload = `WIFI:T:${enc};S:${escapeWifi(ssid.trim())};P:${enc === 'nopass' ? '' : escapeWifi(pass)};;`;
+    onApplyPayload(payload, 'QR');
+  };
+
+  const updateUpi = (pa: string, pn: string, am: string) => {
+    if (!pa.trim()) return;
+    const params = new URLSearchParams();
+    params.set('pa', pa.trim());
+    if (pn.trim()) params.set('pn', pn.trim());
+    if (am.trim() && !isNaN(Number(am)) && Number(am) > 0) {
+      params.set('am', Number(am).toFixed(2));
+    }
+    params.set('cu', 'INR');
+    onApplyPayload(`upi://pay?${params.toString()}`, 'QR');
+  };
+
+  const updateWhatsapp = (phone: string, msg: string) => {
+    const cleanDigits = phone.replace(/[^\d]/g, '');
+    if (!cleanDigits) return;
+    const query = msg.trim() ? `?text=${encodeURIComponent(msg.trim())}` : '';
+    onApplyPayload(`https://wa.me/${cleanDigits}${query}`, 'QR');
+  };
+
+  const updateVcard = (name: string, phone: string, email: string, org: string) => {
+    if (!name.trim() && !phone.trim() && !email.trim()) return;
+    const lines = [
+      'BEGIN:VCARD',
+      'VERSION:3.0',
+      `FN:${name.trim() || 'Business Contact'}`,
+    ];
+    if (org.trim()) lines.push(`ORG:${org.trim()}`);
+    if (phone.trim()) lines.push(`TEL:${phone.trim()}`);
+    if (email.trim()) lines.push(`EMAIL:${email.trim()}`);
+    lines.push('END:VCARD');
+    onApplyPayload(lines.join('\n'), 'QR');
+  };
+
+  const inputClass = `w-full min-w-0 px-3 py-2 rounded-lg border text-xs outline-none transition-colors ${
+    isDarkMode
+      ? 'bg-slate-950/80 border-slate-700 text-white placeholder-slate-500 focus:border-blue-500'
+      : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-blue-500'
+  }`;
+
+  const tabs: { id: TemplateMode; label: string }[] = [
+    { id: 'raw', label: 'SKU / Text' },
+    { id: 'url', label: 'Website URL' },
+    { id: 'wifi', label: 'Wi-Fi QR' },
+    { id: 'upi', label: 'UPI Pay QR' },
+    { id: 'whatsapp', label: 'WhatsApp QR' },
+    { id: 'vcard', label: 'vCard Contact' },
+  ];
+
+  return (
+    <div className="w-full max-w-full min-w-0 mb-3 space-y-2.5">
+      {/* Segmented Smart Template Selector - Contained with flex-wrap so zero horizontal scroll drift */}
+      <div
+        className={`flex flex-wrap items-center gap-1 p-1 rounded-xl border max-w-full ${
+          isDarkMode ? 'bg-slate-900/70 border-slate-800' : 'bg-slate-100 border-slate-200'
+        }`}
+        role="tablist"
+        aria-label="Quick Barcode & QR Payload Templates"
+      >
+        {tabs.map((tab) => {
+          const active = mode === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                setMode(tab.id);
+                if (tab.id === 'url' && webUrl.length > 8) {
+                  onApplyPayload(webUrl, 'QR');
+                }
+              }}
+              className={`px-2.5 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                active
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : isDarkMode
+                    ? 'text-slate-400 hover:text-white hover:bg-slate-800/70'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Contextual Builder Fields */}
+      {mode === 'url' && (
+        <div
+          className={`p-3 rounded-xl border space-y-2 max-w-full min-w-0 ${
+            isDarkMode ? 'bg-slate-900/50 border-slate-800' : 'bg-slate-50 border-slate-200'
+          }`}
+        >
+          <label className="block text-[10px] font-bold text-blue-500">
+            Instant Website / Landing Page QR Builder
+          </label>
+          <input
+            type="url"
+            value={webUrl}
+            onChange={(e) => {
+              setWebUrl(e.target.value);
+              if (e.target.value.trim()) onApplyPayload(e.target.value.trim(), 'QR');
+            }}
+            placeholder="https://yourstore.com"
+            className={inputClass}
+          />
+        </div>
+      )}
+
+      {mode === 'wifi' && (
+        <div
+          className={`p-3 rounded-xl border space-y-2.5 max-w-full min-w-0 ${
+            isDarkMode ? 'bg-slate-900/50 border-slate-800' : 'bg-slate-50 border-slate-200'
+          }`}
+        >
+          <div className="text-[10px] font-bold text-blue-500">
+            Guest Wi-Fi Auto-Connect QR (No Typing Password)
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input
+              type="text"
+              value={wifiSsid}
+              onChange={(e) => {
+                setWifiSsid(e.target.value);
+                updateWifi(e.target.value, wifiPass, wifiEnc);
+              }}
+              placeholder="Wi-Fi Network Name (SSID)"
+              className={inputClass}
+            />
+            <input
+              type="text"
+              value={wifiPass}
+              disabled={wifiEnc === 'nopass'}
+              onChange={(e) => {
+                setWifiPass(e.target.value);
+                updateWifi(wifiSsid, e.target.value, wifiEnc);
+              }}
+              placeholder={wifiEnc === 'nopass' ? 'Open Network' : 'Wi-Fi Password'}
+              className={inputClass}
+            />
+            <select
+              value={wifiEnc}
+              onChange={(e) => {
+                const nextEnc = e.target.value as 'WPA' | 'WEP' | 'nopass';
+                setWifiEnc(nextEnc);
+                updateWifi(wifiSsid, wifiPass, nextEnc);
+              }}
+              className={inputClass}
+              aria-label="Wi-Fi Security Type"
+            >
+              <option value="WPA">WPA / WPA2 / WPA3</option>
+              <option value="WEP">WEP</option>
+              <option value="nopass">None (Open)</option>
+            </select>
+          </div>
+        </div>
+      )}
+
+      {mode === 'upi' && (
+        <div
+          className={`p-3 rounded-xl border space-y-2.5 max-w-full min-w-0 ${
+            isDarkMode ? 'bg-slate-900/50 border-slate-800' : 'bg-slate-50 border-slate-200'
+          }`}
+        >
+          <div className="text-[10px] font-bold text-emerald-500">
+            Instant UPI Merchant Payment QR (GPay • PhonePe • Paytm • BHIM)
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input
+              type="text"
+              value={upiId}
+              onChange={(e) => {
+                setUpiId(e.target.value);
+                updateUpi(e.target.value, upiName, upiAmount);
+              }}
+              placeholder="UPI ID (e.g. shop@okaxis)"
+              className={inputClass}
+            />
+            <input
+              type="text"
+              value={upiName}
+              onChange={(e) => {
+                setUpiName(e.target.value);
+                updateUpi(upiId, e.target.value, upiAmount);
+              }}
+              placeholder="Merchant / Payee Name"
+              className={inputClass}
+            />
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={upiAmount}
+              onChange={(e) => {
+                setUpiAmount(e.target.value);
+                updateUpi(upiId, upiName, e.target.value);
+              }}
+              placeholder="Amount ₹ (Optional)"
+              className={inputClass}
+            />
+          </div>
+        </div>
+      )}
+
+      {mode === 'whatsapp' && (
+        <div
+          className={`p-3 rounded-xl border space-y-2.5 max-w-full min-w-0 ${
+            isDarkMode ? 'bg-slate-900/50 border-slate-800' : 'bg-slate-50 border-slate-200'
+          }`}
+        >
+          <div className="text-[10px] font-bold text-emerald-500">
+            WhatsApp Direct Customer Chat QR
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input
+              type="tel"
+              value={waPhone}
+              onChange={(e) => {
+                setWaPhone(e.target.value);
+                updateWhatsapp(e.target.value, waMessage);
+              }}
+              placeholder="Phone w/ Country Code (e.g. 919876543210)"
+              className={inputClass}
+            />
+            <input
+              type="text"
+              value={waMessage}
+              onChange={(e) => {
+                setWaMessage(e.target.value);
+                updateWhatsapp(waPhone, e.target.value);
+              }}
+              placeholder="Pre-filled Greeting Message (Optional)"
+              className={inputClass}
+            />
+          </div>
+        </div>
+      )}
+
+      {mode === 'vcard' && (
+        <div
+          className={`p-3 rounded-xl border space-y-2.5 max-w-full min-w-0 ${
+            isDarkMode ? 'bg-slate-900/50 border-slate-800' : 'bg-slate-50 border-slate-200'
+          }`}
+        >
+          <div className="text-[10px] font-bold text-blue-500">
+            Digital Business Card (vCard 3.0 Save-to-Contacts QR)
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input
+              type="text"
+              value={vcName}
+              onChange={(e) => {
+                setVcName(e.target.value);
+                updateVcard(e.target.value, vcPhone, vcEmail, vcOrg);
+              }}
+              placeholder="Full Name"
+              className={inputClass}
+            />
+            <input
+              type="tel"
+              value={vcPhone}
+              onChange={(e) => {
+                setVcPhone(e.target.value);
+                updateVcard(vcName, e.target.value, vcEmail, vcOrg);
+              }}
+              placeholder="Mobile / Office Phone"
+              className={inputClass}
+            />
+            <input
+              type="email"
+              value={vcEmail}
+              onChange={(e) => {
+                setVcEmail(e.target.value);
+                updateVcard(vcName, vcPhone, e.target.value, vcOrg);
+              }}
+              placeholder="Email Address"
+              className={inputClass}
+            />
+            <input
+              type="text"
+              value={vcOrg}
+              onChange={(e) => {
+                setVcOrg(e.target.value);
+                updateVcard(vcName, vcPhone, vcEmail, e.target.value);
+              }}
+              placeholder="Company / Store Name"
+              className={inputClass}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

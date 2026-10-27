@@ -12,6 +12,8 @@ const nextConfig = {
             value: [
               "default-src 'self'",
               "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://pagead2.googlesyndication.com https://www.googletagmanager.com https://adservice.google.com https://googleads.g.doubleclick.net https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://*.profitableratecpmnetwork.com https://*.highrevenueformat.com https://*.alwingulla.com https://*.profitablecpmrate.com https://*.tsyndicate.com blob:",
+              "worker-src 'self' blob:",
+              "manifest-src 'self'",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https:",
               "font-src 'self' https://fonts.gstatic.com data: https:",
               "img-src 'self' data: blob: https:",

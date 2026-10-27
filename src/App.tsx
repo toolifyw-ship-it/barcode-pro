@@ -27,7 +27,10 @@ import {
 import { sanitizeBarcodeInput, sanitizeBulkInput, escapeHtml } from "./lib/sanitizer";
 import { AdsterraRectangle300x250, AdsterraResponsiveBanner, AdsterraNativeBanner } from "./components/AdsterraBanners";
 import { SEOHead } from "./components/SEOHead";
+import { PWAInstallButton, OfflineReadyIndicator } from "./components/PWAInstallButton";
+import { SmartPayloadTemplates } from "./components/SmartPayloadTemplates";
 import type { ReferralState } from "./components/ReferralModal";
+import type { SavedBarcodeProject, ProjectCategory } from "./components/ProjectsDashboard";
 
 // Lazy-loaded components for optimal Core Web Vitals & lightweight mobile bundle
 const CookieConsentBanner = React.lazy(() => import("./components/CookieConsentBanner").then(m => ({ default: m.CookieConsentBanner })));
@@ -41,6 +44,7 @@ const SubscriptionModal = React.lazy(() => import("./components/SubscriptionModa
 const SeoGrowthHub2026 = React.lazy(() => import("./components/SeoGrowthHub2026").then(m => ({ default: m.SeoGrowthHub2026 })));
 const PrintPreviewModal = React.lazy(() => import("./components/PrintPreviewModal").then(m => ({ default: m.PrintPreviewModal })));
 const ReferralModal = React.lazy(() => import("./components/ReferralModal").then(m => ({ default: m.ReferralModal })));
+const ProjectsDashboard = React.lazy(() => import("./components/ProjectsDashboard").then(m => ({ default: m.ProjectsDashboard })));
 
 interface BarcodeType {
   id: string;
@@ -72,6 +76,49 @@ const BARCODE_TYPES: BarcodeType[] = [
   { id: "DATAMATRIX", name: "DataMatrix (2D Micro Electronics & Medical)" },
   { id: "AZTEC", name: "Aztec Code (2D Airline & Transit Tickets)" }
 ];
+
+const FORMAT_ROUTE_MAP: Record<string, string> = {
+  CODE128: "/code128-generator",
+  CODE39: "/code39-generator",
+  CODE93: "/code93-generator",
+  EAN13: "/ean13-generator",
+  EAN8: "/ean8-generator",
+  UPC: "/upca-generator",
+  UPCE: "/upce-generator",
+  ITF: "/itf-generator",
+  MSI: "/msi-generator",
+  PHARMACODE: "/pharmacode-generator",
+  CODABAR: "/codabar-generator",
+  GS1_128: "/gs1-barcode-generator",
+  ISBN: "/isbn-generator",
+  POSTNET: "/postnet-generator",
+  QR: "/qr-code-generator",
+  PDF417: "/pdf417-generator",
+  DATAMATRIX: "/datamatrix-generator",
+  AZTEC: "/aztec-generator",
+};
+
+const PATH_TO_FORMAT_MAP: Record<string, string> = {
+  "/code128-generator": "CODE128",
+  "/code39-generator": "CODE39",
+  "/code93-generator": "CODE93",
+  "/ean13-generator": "EAN13",
+  "/ean8-generator": "EAN8",
+  "/upca-generator": "UPC",
+  "/upc-generator": "UPC",
+  "/upce-generator": "UPCE",
+  "/itf-generator": "ITF",
+  "/msi-generator": "MSI",
+  "/pharmacode-generator": "PHARMACODE",
+  "/codabar-generator": "CODABAR",
+  "/gs1-barcode-generator": "GS1_128",
+  "/isbn-generator": "ISBN",
+  "/postnet-generator": "POSTNET",
+  "/qr-code-generator": "QR",
+  "/pdf417-generator": "PDF417",
+  "/datamatrix-generator": "DATAMATRIX",
+  "/aztec-generator": "AZTEC",
+};
 
 const REAL_DATA: Record<string, { title: string; content: string }> = {
   about: { 
@@ -242,6 +289,7 @@ interface BulkItemProps {
   type: string;
   isDarkMode: boolean;
   onDownload: () => void;
+  onOpenStudio?: () => void;
 }
 
 function getBcidForType(type: string): string {
@@ -255,7 +303,7 @@ function getBcidForType(type: string): string {
   return type.toLowerCase();
 }
 
-function BulkItemCard({ data, type, isDarkMode, onDownload }: BulkItemProps) {
+function BulkItemCard({ data, type, isDarkMode, onDownload, onOpenStudio }: BulkItemProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [error, setError] = useState<boolean>(false);
   const [fallbackFormat, setFallbackFormat] = useState<string | null>(null);
@@ -356,32 +404,57 @@ function BulkItemCard({ data, type, isDarkMode, onDownload }: BulkItemProps) {
   }, [data, type]);
 
   return (
-    <div className={`p-4 border rounded-xl flex flex-col items-center justify-between transition-all duration-300 ${
-      isDarkMode ? "bg-slate-900/60 border-slate-800 hover:border-slate-700" : "bg-white border-slate-200 hover:border-slate-300 shadow-sm"
+    <div className={`h-full min-w-0 max-w-full overflow-hidden p-3.5 sm:p-4 border rounded-2xl flex flex-col justify-between transition-all duration-200 ${
+      isDarkMode ? "bg-slate-900/60 border-slate-800 hover:border-slate-700" : "bg-white border-slate-200 hover:border-slate-300 shadow-xs"
     }`}>
-      <div className="bg-white p-2 rounded-lg flex items-center justify-center min-h-[105px] w-full relative">
-        {error ? (
-          <p className="text-[10px] text-rose-500 font-bold">Unsupported input</p>
-        ) : (
-          <canvas ref={canvasRef} className="max-w-full h-auto"></canvas>
-        )}
-        {fallbackFormat && (
-          <span className="absolute top-1 right-1 px-1.5 py-0.5 bg-yellow-500 text-slate-950 font-bold rounded text-[8px] uppercase tracking-wider shadow-xs animate-pulse">
-            Auto CODE128
+      <div className="w-full min-w-0">
+        <div className="bg-white p-2.5 rounded-xl border border-slate-200/70 flex items-center justify-center h-[120px] w-full relative overflow-hidden">
+          {error ? (
+            <p className="text-[11px] text-rose-500 font-bold text-center px-2">Unsupported input</p>
+          ) : (
+            <canvas ref={canvasRef} className="max-w-full max-h-[100px] w-auto h-auto object-contain block mx-auto"></canvas>
+          )}
+          {fallbackFormat && (
+            <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 bg-amber-400 text-slate-950 font-bold rounded text-[8px] uppercase tracking-wider shadow-xs">
+              Auto CODE128
+            </span>
+          )}
+        </div>
+        <div className="mt-3 w-full min-w-0 flex items-center justify-between gap-2">
+          <p className={`text-xs font-mono font-semibold truncate min-w-0 ${isDarkMode ? "text-slate-200" : "text-slate-800"}`} title={data}>
+            {data}
+          </p>
+          <span className="text-[9px] font-extrabold text-blue-500 bg-blue-500/10 px-1.5 py-0.5 rounded uppercase shrink-0">
+            {fallbackFormat ? `${type}→128` : type}
           </span>
-        )}
+        </div>
       </div>
-      <div className="mt-3 w-full text-center">
-        <p className={`text-[10px] font-mono truncate max-w-full ${isDarkMode ? "text-slate-400" : "text-slate-655"}`}>{data}</p>
-        <p className="text-[9px] font-bold text-blue-500 uppercase mt-0.5">
-          {fallbackFormat ? `${type} ➔ ${fallbackFormat}` : type}
-        </p>
+
+      <div className="mt-auto pt-3 w-full flex items-center gap-2">
         <button 
+          type="button"
           onClick={onDownload}
-          className="mt-2 w-full py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[10px] font-bold cursor-pointer transition-colors"
+          className="flex-1 min-h-[38px] py-2 px-3 bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white rounded-xl text-xs font-bold cursor-pointer transition-all flex items-center justify-center gap-1.5"
+          aria-label={`Download ${data} PNG`}
         >
-          Download PNG
+          <span>⬇</span>
+          <span className="truncate">Download PNG</span>
         </button>
+        {onOpenStudio && (
+          <button
+            type="button"
+            onClick={onOpenStudio}
+            className={`min-h-[38px] w-9 shrink-0 rounded-xl border flex items-center justify-center text-xs font-bold cursor-pointer transition-colors ${
+              isDarkMode
+                ? "bg-slate-950 border-slate-800 text-slate-300 hover:text-white hover:border-slate-600"
+                : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+            }`}
+            title="Open & customize in Single Studio"
+            aria-label={`Customize ${data} in Studio`}
+          >
+            ↗
+          </button>
+        )}
       </div>
     </div>
   );
@@ -481,6 +554,7 @@ export default function App() {
   const isBlogPath = (p: string) => p === "/blog" || p === "/blog/" || p.startsWith("/blog/");
   const isScannerPath = (p: string) => p === "/barcode-scanner";
   const isBulkPath = (p: string) => p === "/bulk-barcode-generator";
+  const isProjectsPath = (p: string) => p === "/saved-projects" || p === "/favorites";
 
   const [userInput, setUserInput] = useState<string>("1000202856");
 
@@ -526,26 +600,14 @@ export default function App() {
   const [bulkFilterQuery, setBulkFilterQuery] = useState<string>("");
   const [zipProgress, setZipProgress] = useState<{ current: number; total: number } | null>(null);
 
-  // Sync format pre-selection from indexable paths
+  // Sync format pre-selection from all 18 indexable programmatic paths
   useEffect(() => {
-    if (currentPath === "/code128-generator") {
-      setCurrentType("CODE128");
-    } else if (currentPath === "/ean13-generator") {
-      setCurrentType("EAN13");
-    } else if (currentPath === "/upca-generator" || currentPath === "/upc-generator") {
-      setCurrentType("UPC");
-    } else if (currentPath === "/upce-generator") {
-      setCurrentType("UPC"); // Falls back to standard UPC system
-    } else if (currentPath === "/code39-generator") {
-      setCurrentType("CODE39");
-    } else if (currentPath === "/pdf417-generator") {
-      setCurrentType("PDF417");
-    } else if (currentPath === "/datamatrix-generator") {
-      setCurrentType("DATAMATRIX");
-    } else if (currentPath === "/qr-code-generator") {
-      setCurrentType("QR");
-    } else if (currentPath === "/gs1-barcode-generator") {
-      setCurrentType("CODE128"); // GS1 barcodes use high-density Code 128
+    const cleanPath = currentPath.length > 1 && currentPath.endsWith("/")
+      ? currentPath.slice(0, -1)
+      : currentPath;
+    const mappedFormat = PATH_TO_FORMAT_MAP[cleanPath];
+    if (mappedFormat) {
+      setCurrentType(mappedFormat);
     }
   }, [currentPath]);
 
@@ -554,6 +616,7 @@ export default function App() {
     data: string;
     type: string;
     timestamp: number;
+    pinned?: boolean;
   }
 
   const [recentItems, setRecentItems] = useState<RecentItem[]>([]);
@@ -574,19 +637,38 @@ export default function App() {
     const trimmedData = data.trim();
     if (!trimmedData) return;
     setRecentItems(prev => {
-      // Remove any duplicate entries of same type & data to place the latest on top
+      const existingMatch = prev.find(item => item.data === trimmedData && item.type === type);
       const filtered = prev.filter(item => !(item.data === trimmedData && item.type === type));
       const newItem: RecentItem = {
-        id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        id: existingMatch?.id || `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
         data: trimmedData,
         type,
-        timestamp: Date.now()
+        timestamp: Date.now(),
+        pinned: existingMatch?.pinned || false,
       };
-      const updated = [newItem, ...filtered].slice(0, 5);
+      const pinnedList = [newItem, ...filtered].filter(i => i.pinned);
+      const unpinnedList = [newItem, ...filtered].filter(i => !i.pinned);
+      const updated = [...pinnedList, ...unpinnedList].slice(0, 20);
       try {
         localStorage.setItem("barcoderProRecentList", JSON.stringify(updated));
       } catch (e) {}
       return updated;
+    });
+  };
+
+  const togglePinHistoryItem = (id: string) => {
+    setRecentItems(prev => {
+      const toggled = prev.map(item =>
+        item.id === id ? { ...item, pinned: !item.pinned } : item
+      );
+      const sorted = [
+        ...toggled.filter(i => i.pinned),
+        ...toggled.filter(i => !i.pinned),
+      ];
+      try {
+        localStorage.setItem("barcoderProRecentList", JSON.stringify(sorted));
+      } catch (e) {}
+      return sorted;
     });
   };
 
@@ -900,6 +982,276 @@ export default function App() {
       localStorage.setItem("real_search_count", realSearchCount.toString());
     } catch {}
   }, [realSearchCount]);
+
+  // Deep-Link URL Query Parameter Hydration (?type=CODE128&data=SKU123&fg=000000&bg=ffffff)
+  // + Returning User Last-Workspace Auto-Persistence
+  const workspaceHydratedRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const rawType = (params.get("type") || params.get("format") || "").trim().toUpperCase();
+      const rawData = params.get("data") || params.get("code") || params.get("text");
+      const rawFg = params.get("fg");
+      const rawBg = params.get("bg");
+
+      const normalizedType =
+        rawType === "UPCA" ? "UPC" : rawType === "GS1-128" ? "GS1_128" : rawType;
+      const validType = BARCODE_TYPES.some(t => t.id === normalizedType)
+        ? normalizedType
+        : null;
+
+      if (validType || rawData) {
+        const cleanPath = currentPath.length > 1 && currentPath.endsWith("/")
+          ? currentPath.slice(0, -1)
+          : currentPath;
+        const activeFormat = validType || PATH_TO_FORMAT_MAP[cleanPath] || "CODE128";
+        if (validType) {
+          setCurrentType(validType);
+          setIsAutoDetectEnabled(false);
+        }
+        if (rawData && rawData.trim()) {
+          const { sanitized } = sanitizeBarcodeInput(rawData.trim(), activeFormat);
+          if (sanitized) {
+            setUserInput(sanitized);
+          }
+        }
+        if (rawFg && /^#?[0-9a-fA-F]{6}$/.test(rawFg.trim())) {
+          setForegroundColor(`#${rawFg.trim().replace("#", "")}`);
+        }
+        if (rawBg && /^#?[0-9a-fA-F]{6}$/.test(rawBg.trim())) {
+          setBackgroundColor(`#${rawBg.trim().replace("#", "")}`);
+        }
+        workspaceHydratedRef.current = true;
+        return;
+      }
+
+      // Otherwise restore returning merchant's last active workspace
+      const savedWorkspace = localStorage.getItem("barcoderProLastWorkspace");
+      if (savedWorkspace) {
+        const parsed = JSON.parse(savedWorkspace);
+        if (parsed && typeof parsed === "object") {
+          const cleanPath = currentPath.length > 1 && currentPath.endsWith("/")
+            ? currentPath.slice(0, -1)
+            : currentPath;
+          const routeSpecificFormat = PATH_TO_FORMAT_MAP[cleanPath];
+          const restoredType =
+            routeSpecificFormat ||
+            (BARCODE_TYPES.some(t => t.id === parsed.currentType) ? parsed.currentType : "CODE128");
+
+          if (!routeSpecificFormat && restoredType) {
+            setCurrentType(restoredType);
+          }
+          if (typeof parsed.userInput === "string" && parsed.userInput.trim()) {
+            const { sanitized } = sanitizeBarcodeInput(parsed.userInput, restoredType);
+            if (sanitized) {
+              setUserInput(sanitized);
+            }
+          }
+          if (typeof parsed.foregroundColor === "string" && /^#[0-9a-fA-F]{6}$/.test(parsed.foregroundColor)) {
+            setForegroundColor(parsed.foregroundColor);
+          }
+          if (typeof parsed.backgroundColor === "string" && /^#[0-9a-fA-F]{6}$/.test(parsed.backgroundColor)) {
+            setBackgroundColor(parsed.backgroundColor);
+          }
+        }
+      }
+    } catch (err) {
+      console.warn("Workspace restore skipped:", err);
+    } finally {
+      workspaceHydratedRef.current = true;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!workspaceHydratedRef.current) return;
+    try {
+      localStorage.setItem(
+        "barcoderProLastWorkspace",
+        JSON.stringify({
+          userInput,
+          currentType,
+          foregroundColor,
+          backgroundColor,
+          updatedAt: Date.now(),
+        })
+      );
+    } catch {}
+  }, [userInput, currentType, foregroundColor, backgroundColor]);
+
+  // --- SAVED PROJECTS & FAVORITES VAULT STATE ---
+  const [savedProjects, setSavedProjects] = useState<SavedBarcodeProject[]>([]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("barcoderProSavedProjects");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          setSavedProjects(parsed);
+        }
+      }
+    } catch (err) {
+      console.warn("Could not load saved projects:", err);
+    }
+  }, []);
+
+  const persistSavedProjects = (nextList: SavedBarcodeProject[]) => {
+    setSavedProjects(nextList);
+    try {
+      localStorage.setItem("barcoderProSavedProjects", JSON.stringify(nextList));
+    } catch {}
+  };
+
+  const handleSaveProject = (
+    name: string,
+    category: ProjectCategory,
+    markFavorite: boolean
+  ) => {
+    const cleanData = userInput.trim() || "1000202856";
+    const now = Date.now();
+    const newProj: SavedBarcodeProject = {
+      id: `proj-${now}-${Math.random().toString(36).slice(2, 8)}`,
+      name: name.trim() || `${currentType} • ${cleanData.slice(0, 18)}`,
+      category,
+      data: cleanData,
+      type: currentType,
+      foregroundColor,
+      backgroundColor,
+      scaleFactor,
+      displayValue,
+      qrErrorCorrectionLevel,
+      qrFrameStyle,
+      qrFrameText,
+      isFavorite: markFavorite,
+      createdAt: now,
+      updatedAt: now,
+    };
+    persistSavedProjects([newProj, ...savedProjects].slice(0, 100));
+    showToast(`💾 Saved "${newProj.name}" to Projects Vault!`);
+  };
+
+  const handleQuickSaveActiveProject = () => {
+    const cleanData = userInput.trim() || "1000202856";
+    const defaultCategory: ProjectCategory =
+      currentType === "QR"
+        ? cleanData.startsWith("upi://") || cleanData.startsWith("WIFI:")
+          ? "Payment & Wi-Fi"
+          : "QR Campaign"
+        : ["GS1_128", "ITF", "CODE39", "CODE93"].includes(currentType)
+          ? "Warehouse & Logistics"
+          : "Retail SKU";
+    handleSaveProject(`${currentType} — ${cleanData.slice(0, 20)}`, defaultCategory, true);
+  };
+
+  const handleLoadSavedProject = (project: SavedBarcodeProject) => {
+    setIsAutoDetectEnabled(false);
+    setCurrentType(project.type);
+    setUserInput(project.data);
+    setForegroundColor(project.foregroundColor || "#000000");
+    setBackgroundColor(project.backgroundColor || "#ffffff");
+    setScaleFactor(project.scaleFactor || 2);
+    setDisplayValue(project.displayValue ?? true);
+    if (project.qrErrorCorrectionLevel) {
+      setQrErrorCorrectionLevel(project.qrErrorCorrectionLevel);
+    }
+    if (project.qrFrameStyle) {
+      setQrFrameStyle(project.qrFrameStyle as any);
+    }
+    if (project.qrFrameText) {
+      setQrFrameText(project.qrFrameText);
+    }
+    const targetRoute = FORMAT_ROUTE_MAP[project.type] || "/";
+    navigate(targetRoute);
+    showToast(`📂 Loaded project: ${project.name}`);
+  };
+
+  const handleToggleFavoriteProject = (id: string) => {
+    const updated = savedProjects.map((p) =>
+      p.id === id ? { ...p, isFavorite: !p.isFavorite, updatedAt: Date.now() } : p
+    );
+    persistSavedProjects(updated);
+  };
+
+  const handleRenameSavedProject = (
+    id: string,
+    nextName: string,
+    nextCategory: ProjectCategory
+  ) => {
+    const updated = savedProjects.map((p) =>
+      p.id === id
+        ? { ...p, name: nextName, category: nextCategory, updatedAt: Date.now() }
+        : p
+    );
+    persistSavedProjects(updated);
+    showToast("✏️ Project updated!");
+  };
+
+  const handleDeleteSavedProject = (id: string) => {
+    const updated = savedProjects.filter((p) => p.id !== id);
+    persistSavedProjects(updated);
+    showToast("🗑️ Project removed from vault");
+  };
+
+  const handleImportSavedProjects = (imported: SavedBarcodeProject[]) => {
+    const existingIds = new Set(savedProjects.map((p) => p.id));
+    const merged = [
+      ...imported.filter((p) => !existingIds.has(p.id)),
+      ...savedProjects,
+    ].slice(0, 100);
+    persistSavedProjects(merged);
+    showToast(`✅ Imported ${imported.length} saved project(s)!`);
+  };
+
+  const handleShareDirectLink = async () => {
+    const cleanData = userInput.trim() || "1000202856";
+    const targetRoute = FORMAT_ROUTE_MAP[currentType] || "/";
+    const params = new URLSearchParams();
+    params.set("type", currentType);
+    params.set("data", cleanData);
+    if (foregroundColor !== "#000000") {
+      params.set("fg", foregroundColor.replace("#", ""));
+    }
+    if (backgroundColor !== "#ffffff") {
+      params.set("bg", backgroundColor.replace("#", ""));
+    }
+    const shareUrl = `${window.location.origin}${targetRoute}?${params.toString()}`;
+    try {
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast("🔗 Direct Barcode Link copied! Paste anywhere or in Excel / Google Sheets.");
+      } else {
+        showToast(`🔗 Link ready: ${shareUrl}`);
+      }
+    } catch {
+      showToast("🔗 Unable to copy automatically — please copy from address bar.");
+    }
+  };
+
+  const handleExportHistoryCsv = () => {
+    if (recentItems.length === 0) return;
+    const escapeCsvCell = (val: string) => `"${val.replace(/"/g, '""').replace(/\r?\n/g, " ")}"`;
+    const header = "Barcode_Data,Symbology_Format,Pinned_Favorite,Generated_ISO_Time";
+    const rows = recentItems.map(item =>
+      [
+        escapeCsvCell(item.data),
+        escapeCsvCell(item.type),
+        item.pinned ? "YES" : "NO",
+        escapeCsvCell(new Date(item.timestamp).toISOString()),
+      ].join(",")
+    );
+    const csvContent = "\uFEFF" + [header, ...rows].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `BarcoderPro_History_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast("📊 Exported history to CSV!");
+  };
 
   // Strict Single Owner Gate & Authentication States (sukanta.singha786@gmail.com only)
   const [isOwnerGateOpen, setIsOwnerGateOpen] = useState<boolean>(false);
@@ -3399,24 +3751,25 @@ export default function App() {
         </div>
 
         {/* Input area configuration widget */}
-        <div className={`p-5 sm:p-6 rounded-2rem border transition-all duration-300 ${
+        <div className={`p-4 sm:p-6 rounded-2rem border transition-all duration-300 min-w-0 max-w-full overflow-hidden ${
           isDarkMode ? "bg-slate-900/40 border-slate-800" : "bg-white border-slate-200 shadow-sm"
         }`}>
           {/* Mode Switcher Tabs */}
-          <div className="flex items-center justify-between border-b pb-4 mb-5 flex-wrap gap-3">
-            <div className="flex items-center gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800">
+          <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4 mb-5 flex-wrap gap-3 min-w-0 max-w-full">
+            <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 max-w-full">
               <button
                 id="bulk-mode-range-tab"
                 type="button"
                 onClick={() => setBulkInputMode("range")}
-                className={`px-4 py-2 rounded-lg text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-3 sm:px-4 py-2 rounded-lg text-[11px] sm:text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
                   bulkInputMode === "range"
                     ? "bg-blue-600 text-white shadow-md shadow-blue-500/20"
                     : isDarkMode ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                <span>⚡</span> Sequential Range (Start to Last)
-                <span className="ml-1 px-1.5 py-0.2 bg-emerald-500 text-white rounded-full text-[9px] font-bold">
+                <span>⚡</span>
+                <span>Sequential Range</span>
+                <span className="hidden xs:inline ml-0.5 px-1.5 py-0.5 bg-emerald-500 text-white rounded-full text-[9px] font-bold">
                   100-200 1-Click
                 </span>
               </button>
@@ -3424,17 +3777,18 @@ export default function App() {
                 id="bulk-mode-manual-tab"
                 type="button"
                 onClick={() => setBulkInputMode("manual")}
-                className={`px-4 py-2 rounded-lg text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-3 sm:px-4 py-2 rounded-lg text-[11px] sm:text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
                   bulkInputMode === "manual"
                     ? "bg-blue-600 text-white shadow-md shadow-blue-500/20"
                     : isDarkMode ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                <span>📝</span> Custom Text / Paste List
+                <span>📝</span>
+                <span>Custom Text / Paste List</span>
               </button>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 max-w-full">
               <input
                 type="file"
                 ref={csvFileInputRef}
@@ -3446,13 +3800,12 @@ export default function App() {
                 }}
                 accept=".csv,.tsv,.txt,text/csv,text/plain"
                 className="hidden"
-                style={{ display: "none" }}
               />
 
               <button
                 type="button"
                 onClick={() => csvFileInputRef.current?.click()}
-                className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 uppercase tracking-wider flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/30 hover:bg-emerald-500/10 cursor-pointer transition-colors shadow-xs active:scale-95"
+                className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 uppercase tracking-wider flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/30 hover:bg-emerald-500/10 cursor-pointer transition-colors shadow-xs active:scale-95 whitespace-nowrap"
                 title="Upload CSV / TSV file of barcodes and automatically populate list"
               >
                 <span>📁</span> Upload CSV
@@ -3461,7 +3814,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setIsReferralModalOpen(true)}
-                className="text-xs font-extrabold text-amber-600 dark:text-amber-400 hover:text-amber-500 uppercase tracking-wider flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-500/30 hover:bg-amber-500/10 cursor-pointer transition-colors shadow-xs active:scale-95"
+                className="text-xs font-extrabold text-amber-600 dark:text-amber-400 hover:text-amber-500 uppercase tracking-wider flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-500/30 hover:bg-amber-500/10 cursor-pointer transition-colors shadow-xs active:scale-95 whitespace-nowrap"
                 title={`Unlock 1,000 to 10,000 bulk barcode quota via Referral Program. Current batch allowance: ${maxBulkLimit} codes.`}
               >
                 <span>🎁</span> Refer & Earn ({maxBulkLimit})
@@ -3470,7 +3823,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setIsBulkSettingsModalOpen(true)}
-                className="text-xs font-bold text-blue-500 hover:text-blue-400 uppercase tracking-wider flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-500/20 hover:bg-blue-500/10 cursor-pointer transition-colors"
+                className="text-xs font-bold text-blue-500 hover:text-blue-400 uppercase tracking-wider flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-500/20 hover:bg-blue-500/10 cursor-pointer transition-colors whitespace-nowrap"
                 title="Configure Bulk Generator settings"
               >
                 <span>⚙️</span> Batch Settings
@@ -3478,9 +3831,9 @@ export default function App() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start min-w-0 max-w-full">
             {/* Main configuration column */}
-            <div className="md:col-span-8 space-y-4">
+            <div className="md:col-span-8 space-y-4 min-w-0 max-w-full">
               {bulkInputMode === "range" ? (
                 <div className="space-y-4 animate-fade">
                   {/* Quick Preset Templates */}
@@ -4125,7 +4478,7 @@ export default function App() {
                 )}
               </div>
 
-              <div className="flex items-center gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className={`text-[11px] font-bold ${isDarkMode ? "text-slate-400" : "text-slate-600"}`}>
                   Showing {filteredCodes.length === 0 ? 0 : (bulkPage - 1) * effectivePerPage + 1} -{" "}
                   {Math.min(bulkPage * effectivePerPage, filteredCodes.length)} of {filteredCodes.length} barcodes
@@ -4169,7 +4522,7 @@ export default function App() {
                     setBulkPerPage(bulkPerPage === 0 ? 40 : 0);
                     setBulkPage(1);
                   }}
-                  className={`px-2.5 py-1 rounded-md text-[10px] font-bold border transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-md text-[10px] font-bold border transition-colors cursor-pointer whitespace-nowrap ${
                     bulkPerPage === 0
                       ? "bg-blue-600 text-white border-blue-600"
                       : isDarkMode ? "border-slate-700 text-slate-400 hover:text-white" : "border-slate-300 text-slate-600 hover:bg-slate-100"
@@ -4180,8 +4533,8 @@ export default function App() {
               </div>
             </div>
 
-            {/* Layout representation grid */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {/* Progressive Responsive Bulk Cards Grid (1 col mobile -> 2 col sm -> 3 col lg -> 4 col xl, zero overflow) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 w-full max-w-full min-w-0 items-stretch">
               {displayedCodes.map((code) => (
                 <BulkItemCard
                   key={code.id}
@@ -4189,6 +4542,13 @@ export default function App() {
                   type={code.type}
                   isDarkMode={isDarkMode}
                   onDownload={() => downloadBulkItem(code.data, code.type)}
+                  onOpenStudio={() => {
+                    setIsAutoDetectEnabled(false);
+                    setCurrentType(code.type);
+                    setUserInput(code.data);
+                    navigate(FORMAT_ROUTE_MAP[code.type] || "/");
+                    showToast(`🔄 Loaded "${code.data}" in Studio!`);
+                  }}
                 />
               ))}
             </div>
@@ -4374,8 +4734,45 @@ export default function App() {
         )}
 
         {/* Responsive Ad Placement on Bulk Generator Page */}
-        <AdsterraResponsiveBanner className="mt-8" />
+        <AdsterraResponsiveBanner className="mt-8" onNavigateInternal={navigate} />
       </div>
+    );
+  };
+
+  // 2B. SAVED PROJECTS & FAVORITES VAULT VIEW
+  const renderProjectsPage = () => {
+    return (
+      <React.Suspense fallback={<div className="p-12 text-center text-slate-400 font-medium">Loading Saved Projects Vault...</div>}>
+        <ProjectsDashboard
+          isDarkMode={isDarkMode}
+          projects={savedProjects}
+          currentDraft={{
+            data: userInput.trim() || "1000202856",
+            type: currentType,
+            foregroundColor,
+            backgroundColor,
+            scaleFactor,
+            displayValue,
+            qrErrorCorrectionLevel,
+            qrFrameStyle,
+            qrFrameText,
+          }}
+          onSaveProject={handleSaveProject}
+          onLoadProject={handleLoadSavedProject}
+          onToggleFavorite={handleToggleFavoriteProject}
+          onRenameProject={handleRenameSavedProject}
+          onDeleteProject={handleDeleteSavedProject}
+          onSendToBulk={(items) => {
+            const lines = items.map((i) => i.data).join("\n");
+            setBulkInputMode("manual");
+            setBulkInputText(lines);
+            navigate("/bulk-barcode-generator");
+            showToast(`📥 Loaded ${items.length} project(s) into Bulk Batch Creator!`);
+          }}
+          onImportProjects={handleImportSavedProjects}
+          showToast={showToast}
+        />
+      </React.Suspense>
     );
   };
 
@@ -4423,7 +4820,7 @@ export default function App() {
   };
 
   return (
-    <div className={`min-h-screen font-sans selection:bg-blue-600 selection:text-white flex flex-col justify-between transition-colors duration-300 ${
+    <div className={`min-h-screen w-full max-w-[100vw] overflow-x-clip font-sans selection:bg-blue-600 selection:text-white flex flex-col justify-between transition-colors duration-300 ${
       isDarkMode ? "bg-[#0b0f1a] text-[#f8fafc]" : "bg-[#f8fafc] text-[#0f172a] "
     }`}>
       {/* Asynchronous Non-Blocking Script Loader (afterInteractive Strategy) */}
@@ -4431,11 +4828,14 @@ export default function App() {
 
       {/* Decoupled Helmet-Pattern Dynamic SEO & Schema.org JSON-LD Manager */}
       <SEOHead currentPath={currentPath} />
+
+      {/* Offline PWA Local Engine Status Indicator */}
+      <OfflineReadyIndicator />
       
       {/* Header element */}
-      <header className="premium-header sticky top-0 z-50 w-full" role="banner">
-        <div className="max-w-6xl mx-auto flex items-center justify-between px-3 sm:px-6 py-2 sm:py-3 animate-fade-in">
-            <div className="flex items-center gap-2.5 sm:gap-3">
+      <header className="premium-header sticky top-0 z-50 w-full max-w-full" role="banner">
+        <div className="max-w-6xl w-full mx-auto flex items-center justify-between gap-2 px-3 sm:px-6 py-2 sm:py-3 animate-fade-in">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                 <div 
                   onClick={handleLogoTap} 
                   className="shield-logo shadow-md shrink-0 animate-pulse cursor-pointer select-none" 
@@ -4443,31 +4843,15 @@ export default function App() {
                 >
                   B
                 </div>
-                <div>
-                    <h1 className="text-[#0f172a] font-display font-black text-lg sm:text-2xl tracking-tight leading-none uppercase">BarcoderPro</h1>
-                    <p className="text-[8px] sm:text-[9px] text-slate-800 font-bold uppercase tracking-wider mt-0.5">Free & Privacy-First Barcode Maker</p>
+                <div className="min-w-0">
+                    <h1 className="text-[#0f172a] font-display font-black text-base sm:text-2xl tracking-tight leading-none uppercase truncate">BarcoderPro</h1>
+                    <p className="text-[8px] sm:text-[9px] text-slate-800 font-bold uppercase tracking-wider mt-0.5 truncate">Free & Privacy-First Barcode Maker</p>
                 </div>
             </div>
             
-            {/* Day / Night dynamic switcher, Bookmark & Referral controls - Clean compact design */}
+            {/* Day / Night dynamic switcher, PWA Install / Bookmark & Referral controls - Clean compact design */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (navigator.clipboard) {
-                      navigator.clipboard.writeText(window.location.origin);
-                      showToast("⭐ URL Copied! Press Ctrl+D (or ⌘+D on Mac) to bookmark Barcoder Pro");
-                    } else {
-                      showToast("⭐ Press Ctrl+D (or ⌘+D on Mac) to bookmark Barcoder Pro");
-                    }
-                  }}
-                  className="hidden md:flex items-center gap-1 px-2.5 py-1 rounded-full border transition-all text-[10px] sm:text-[11px] font-bold select-none cursor-pointer whitespace-nowrap min-h-[32px] sm:min-h-[34px] shadow-sm bg-slate-800/80 hover:bg-slate-700 text-amber-300 border-amber-500/30 active:scale-95"
-                  title="Bookmark Barcoder Pro for instant daily access (Ctrl+D)"
-                  aria-label="Bookmark Barcoder Pro"
-                >
-                  <span>⭐</span>
-                  <span>Bookmark</span>
-                </button>
+                <PWAInstallButton onShowToast={showToast} />
 
                 <button
                   type="button"
@@ -4510,10 +4894,10 @@ export default function App() {
       </React.Suspense>
 
       {/* Main page content body */}
-      <main className="max-w-6xl w-full mx-auto px-3 sm:px-6 py-6 sm:py-8 flex-1" role="main">
+      <main className="max-w-6xl w-full min-w-0 mx-auto px-3 sm:px-6 py-6 sm:py-8 flex-1" role="main">
         
         {/* Dynamic Responsive Sub-header Switcher */}
-        <div className="flex justify-center items-center gap-2 mb-6 select-none flex-wrap px-1">
+        <div className="flex justify-center items-center gap-2 mb-6 select-none flex-wrap px-1 max-w-full">
             <button 
               onClick={() => navigate("/")} 
               className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-[10px] sm:text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
@@ -4544,12 +4928,31 @@ export default function App() {
             >
               📸 Scanner Lens
             </button>
+            <button 
+              onClick={() => navigate("/saved-projects")} 
+              className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-[10px] sm:text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                isProjectsPath(currentPath)
+                  ? "bg-blue-600 text-white shadow-lg shadow-blue-500/20 scale-[1.02]" 
+                  : isDarkMode ? "bg-slate-900/60 text-amber-300 hover:bg-slate-800" : "bg-slate-200 text-slate-800 hover:bg-slate-300"
+              }`}
+            >
+              <span>⭐ Saved Projects</span>
+              {savedProjects.length > 0 && (
+                <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-black ${
+                  isProjectsPath(currentPath) ? "bg-white/25 text-white" : "bg-amber-500/20 text-amber-400"
+                }`}>
+                  {savedProjects.length}
+                </span>
+              )}
+            </button>
         </div>
 
         {isScannerPath(currentPath) ? (
           renderScannerPage()
         ) : isBulkPath(currentPath) ? (
           renderBulkGeneratorPage()
+        ) : isProjectsPath(currentPath) ? (
+          renderProjectsPage()
         ) : isStaticPath(currentPath) ? (
           renderStaticPage(currentPath)
         ) : isBlogPath(currentPath) ? (
@@ -4566,47 +4969,44 @@ export default function App() {
             </div>
 
             {/* Quick Link selection shortcuts */}
-            <div className="programmatic-links mb-6">
+            <div className="programmatic-links mb-6 max-w-full">
                 <button onClick={() => navigate("/code128-generator")} className={getProgrammaticButtonClass("CODE128")} aria-label="Code 128 Generator">Code 128</button>
                 <button onClick={() => navigate("/qr-code-generator")} className={getProgrammaticButtonClass("QR")} aria-label="QR Code Generator">QR Code</button>
                 <button onClick={() => navigate("/ean13-generator")} className={getProgrammaticButtonClass("EAN13")} aria-label="EAN-13 Generator">EAN-13</button>
                 <button onClick={() => navigate("/upca-generator")} className={getProgrammaticButtonClass("UPC")} aria-label="UPC Generator">UPC-A</button>
+                <button onClick={() => navigate("/gs1-barcode-generator")} className={getProgrammaticButtonClass("GS1_128")} aria-label="GS1-128 Generator">GS1-128</button>
                 <button onClick={() => navigate("/pdf417-generator")} className={getProgrammaticButtonClass("PDF417")} aria-label="PDF417 Generator">PDF417</button>
                 <button onClick={() => navigate("/datamatrix-generator")} className={getProgrammaticButtonClass("DATAMATRIX")} aria-label="DataMatrix Generator">Data Matrix</button>
                 <button onClick={() => navigate("/code39-generator")} className={getProgrammaticButtonClass("CODE39")} aria-label="Code 39 Generator">Code 39</button>
             </div>
 
         {/* Fully Responsive Layout Grid with Left Sidebar */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start w-full max-w-full min-w-0">
             
             {/* LEFT SIDEBAR: Barcode Symbologies (3 columns on lg viewports) */}
-            <div className="lg:col-span-3 lg:sticky lg:top-6 space-y-4">
-              <div className={`p-4 rounded-2rem border transition-all duration-300 ${
+            <div className="lg:col-span-3 lg:sticky lg:top-6 space-y-4 min-w-0 max-w-full">
+              <div className={`p-4 rounded-2rem border transition-all duration-300 max-w-full overflow-hidden ${
                 isDarkMode ? "bg-slate-900/60 border-slate-850" : "bg-white border-slate-200 shadow-xs"
               }`}>
                 <div className="px-2 py-2 mb-3 border-b border-dashed border-slate-800 flex items-center justify-between">
                   <span className={`text-[11px] font-black uppercase tracking-wider ${isDarkMode ? "text-slate-400" : "text-slate-500"}`}>Symbology Formats</span>
-                  <span className="text-[10px] bg-blue-500/10 text-blue-500 px-2 py-0.5 rounded-full font-bold uppercase tracking-widest">Active</span>
+                  <span className="text-[10px] bg-blue-500/10 text-blue-500 px-2 py-0.5 rounded-full font-bold uppercase tracking-widest">18 Active</span>
                 </div>
-                <div className="space-y-1.5 flex flex-row lg:flex-col overflow-x-auto lg:overflow-x-visible pb-2 lg:pb-0 scrollbar-none gap-2 lg:gap-0">
+                <div className="space-y-1.5 flex flex-row lg:flex-col overflow-x-auto lg:overflow-x-visible pb-2 lg:pb-0 scrollbar-none gap-2 lg:gap-0 max-w-full">
                   {BARCODE_TYPES.map((type) => {
                     const isActive = currentType === type.id;
                     return (
                       <button
                         key={type.id}
                         onClick={() => {
-                          if (type.id === "CODE128") navigate("/code128-generator");
-                          else if (type.id === "EAN13") navigate("/ean13-generator");
-                          else if (type.id === "UPC") navigate("/upca-generator");
-                          else if (type.id === "CODE39") navigate("/code39-generator");
-                          else if (type.id === "PDF417") navigate("/pdf417-generator");
-                          else if (type.id === "DATAMATRIX") navigate("/datamatrix-generator");
-                          else if (type.id === "QR") navigate("/qr-code-generator");
-                          else {
+                          const targetRoute = FORMAT_ROUTE_MAP[type.id];
+                          if (targetRoute) {
+                            navigate(targetRoute);
+                          } else {
                             setCurrentType(type.id);
                           }
                         }}
-                        className={`w-full text-left px-3.5 py-3 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer flex items-center justify-between gap-3 shrink-0 lg:shrink-1 whitespace-nowrap lg:whitespace-normal border ${
+                        className={`w-auto lg:w-full text-left px-3.5 py-3 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer flex items-center justify-between gap-3 shrink-0 lg:shrink whitespace-nowrap lg:whitespace-normal border ${
                           isActive
                             ? "bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/10"
                             : isDarkMode
@@ -4615,16 +5015,16 @@ export default function App() {
                         }`}
                         aria-label={`Switch to ${type.name}`}
                       >
-                        <div className="flex items-center gap-2 truncate">
+                        <div className="flex items-center gap-2 min-w-0 truncate">
                           <span className="text-[14px] shrink-0">{type.id === "QR" ? "📱" : "📊"}</span>
                           <span className="truncate">{type.name.split(" (")[0]}</span>
                         </div>
-                        <span className={`text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded ${
+                        <span className={`text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded shrink-0 ${
                           isActive 
                             ? "bg-white/20 text-white" 
                             : isDarkMode ? "bg-slate-900 text-slate-500" : "bg-slate-200 text-slate-500"
                         }`}>
-                          {type.id === "QR" || type.id === "DATAMATRIX" || type.id === "AZTEC" ? "2D" : "1D"}
+                          {type.id === "QR" || type.id === "PDF417" || type.id === "DATAMATRIX" || type.id === "AZTEC" ? "2D" : "1D"}
                         </span>
                       </button>
                     );
@@ -4634,13 +5034,13 @@ export default function App() {
             </div>
 
             {/* MAIN CONTENT CONTAINER: Console (7 columns) + Panel (5 columns) wrapped inside 9 columns */}
-            <div className="lg:col-span-9 grid grid-cols-1 xl:grid-cols-12 gap-6 sm:gap-8 items-start">
+            <div className="lg:col-span-9 grid grid-cols-1 xl:grid-cols-12 gap-6 sm:gap-8 items-start min-w-0 max-w-full">
             
             {/* COLUMN LEFT: Live Barcode Generator Console (takes 7 columns on large desktop viewports) */}
-            <div className="xl:col-span-7 space-y-6">
+            <div className="xl:col-span-7 space-y-6 min-w-0 max-w-full">
                 
                 {/* Premium live barcode output controller */}
-                <div className={`p-4 sm:p-6 shadow-xl sm:shadow-2xl rounded-2rem relative border transition-all duration-300 ${
+                <div className={`p-4 sm:p-6 shadow-xl sm:shadow-2xl rounded-2rem relative border transition-all duration-300 min-w-0 max-w-full overflow-hidden ${
                   isDarkMode 
                     ? "bg-[#0f172a]/75 backdrop-blur-md border-slate-800" 
                     : "bg-white border-slate-200"
@@ -5009,6 +5409,19 @@ export default function App() {
                                   )}
                                 </button>
                             </div>
+                            {/* Multi-Purpose Smart Payload Builders (Wi-Fi, UPI Payment, WhatsApp, vCard, Website) */}
+                            <SmartPayloadTemplates
+                              isDarkMode={isDarkMode}
+                              onApplyPayload={(payload, targetType) => {
+                                const fmt = targetType || currentType;
+                                if (targetType && targetType !== currentType) {
+                                  setCurrentType(targetType);
+                                }
+                                const { sanitized } = sanitizeBarcodeInput(payload, fmt);
+                                setUserInput(sanitized);
+                              }}
+                            />
+
                             <input 
                               type="text" 
                               id="userInput" 
@@ -5721,37 +6134,82 @@ export default function App() {
                             >
                               <span>🖨️</span> A4 Label Sticker Sheets
                             </button>
+                            <button
+                              onClick={handleQuickSaveActiveProject}
+                              className={`py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all border cursor-pointer active:scale-[0.99] ${
+                                isDarkMode
+                                  ? "bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/30 text-amber-300"
+                                  : "bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-800"
+                              }`}
+                              type="button"
+                              title="Save full barcode configuration (SKU, colors, scale, QR settings) into Saved Projects Vault"
+                              aria-label="Save current configuration to Projects Vault"
+                            >
+                              <span>💾</span>
+                              <span className="truncate">Save to Projects Vault</span>
+                            </button>
+                            <button
+                              onClick={handleShareDirectLink}
+                              className={`py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all border cursor-pointer active:scale-[0.99] ${
+                                isDarkMode
+                                  ? "bg-slate-900/70 hover:bg-slate-800 border-slate-700 text-blue-400"
+                                  : "bg-slate-100 hover:bg-slate-200 border-slate-300 text-blue-700"
+                              }`}
+                              type="button"
+                              title="Copy a direct shareable link for this exact SKU & Barcode Format (works in Excel & Google Sheets)"
+                              aria-label="Copy Shareable Direct Barcode Link"
+                            >
+                              <span>🔗</span>
+                              <span className="truncate">Copy Shareable Direct Link</span>
+                            </button>
                         </div>
                     </div>
                 </div>
 
                 {/* Recently Generated History List section */}
-                <section className={`p-5 border rounded-2xl transition-all duration-300 mt-4 ${
+                <section className={`p-4 sm:p-5 border rounded-2xl transition-all duration-300 mt-4 min-w-0 max-w-full overflow-hidden ${
                   isDarkMode ? "bg-slate-900/40 border-slate-800" : "bg-white border-slate-200 shadow-sm"
                 }`} aria-labelledby="recent-heading">
-                    <div className="flex justify-between items-center mb-3">
+                    <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
                         <h2 id="recent-heading" className={`text-sm font-bold flex items-center gap-1.5 uppercase tracking-wider ${isDarkMode ? "text-slate-300" : "text-slate-700"}`}>
                             <span>⏱️</span> Recently Generated
                         </h2>
                         {recentItems.length > 0 && (
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                            <button
+                              type="button"
+                              onClick={handleExportHistoryCsv}
+                              className="px-2.5 py-1 bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/30 text-emerald-500 text-[10px] font-extrabold uppercase tracking-wider rounded-lg cursor-pointer transition-all flex items-center gap-1 active:scale-95 whitespace-nowrap"
+                              title="Download saved barcode history as CSV spreadsheet"
+                            >
+                              <span>📊</span> Export CSV
+                            </button>
                             <button
                               type="button"
                               onClick={() => handleBulkAddHistoryToQueue()}
-                              className="px-2.5 py-1 bg-blue-600/15 hover:bg-blue-600/25 border border-blue-500/30 text-blue-500 text-[10px] font-extrabold uppercase tracking-wider rounded-lg cursor-pointer transition-all flex items-center gap-1 active:scale-95"
+                              className="px-2.5 py-1 bg-blue-600/15 hover:bg-blue-600/25 border border-blue-500/30 text-blue-500 text-[10px] font-extrabold uppercase tracking-wider rounded-lg cursor-pointer transition-all flex items-center gap-1 active:scale-95 whitespace-nowrap"
                               title="Push all saved history items directly into Bulk Batch Generator input field"
                             >
-                              <span>📥</span> Bulk Add to Queue
+                              <span>📥</span> Bulk Add
                             </button>
                             <button 
                               onClick={() => {
-                                setRecentItems([]);
-                                try {
-                                  localStorage.removeItem("barcoderProRecentList");
-                                } catch (e) {}
-                                showToast("🧹 History cleared!");
+                                const pinnedOnly = recentItems.filter(i => i.pinned);
+                                if (pinnedOnly.length > 0 && pinnedOnly.length < recentItems.length) {
+                                  setRecentItems(pinnedOnly);
+                                  try {
+                                    localStorage.setItem("barcoderProRecentList", JSON.stringify(pinnedOnly));
+                                  } catch (e) {}
+                                  showToast("🧹 Unpinned history cleared (⭐ Pinned items preserved)!");
+                                } else {
+                                  setRecentItems([]);
+                                  try {
+                                    localStorage.removeItem("barcoderProRecentList");
+                                  } catch (e) {}
+                                  showToast("🧹 History cleared!");
+                                }
                               }} 
-                              className="text-[10px] font-extrabold text-rose-500 hover:text-rose-400 uppercase tracking-widest cursor-pointer"
+                              className="text-[10px] font-extrabold text-rose-500 hover:text-rose-400 uppercase tracking-widest cursor-pointer whitespace-nowrap"
                             >
                               Clear All
                             </button>
@@ -5780,7 +6238,7 @@ export default function App() {
                         isDarkMode ? "border-slate-800/80 text-slate-500" : "border-slate-200 text-slate-400"
                       }`}>
                         <p className="text-xs font-semibold">No recent history yet.</p>
-                        <p className="text-[10px] mt-1 opacity-75">Click Generate, Download, Copy, or Print to save here.</p>
+                        <p className="text-[10px] mt-1 opacity-75">Click Generate, Download, Copy, or Print to save here. Star (★) frequent SKUs to pin them forever.</p>
                       </div>
                     ) : (
                       <div className="space-y-2.5">
@@ -5801,10 +6259,14 @@ export default function App() {
                               return (
                                 <div 
                                   key={item.id} 
-                                  className={`flex items-center justify-between p-3 border rounded-xl group transition-all duration-200 ${
-                                    isDarkMode 
-                                      ? "bg-slate-950/40 border-slate-850 hover:border-blue-500/30 hover:bg-slate-950/70" 
-                                      : "bg-slate-50/50 border-slate-150 hover:border-blue-500/30 hover:bg-slate-50"
+                                  className={`flex items-center justify-between p-3 border rounded-xl group transition-all duration-200 min-w-0 ${
+                                    item.pinned
+                                      ? isDarkMode
+                                        ? "bg-amber-500/5 border-amber-500/30 hover:bg-amber-500/10"
+                                        : "bg-amber-50/60 border-amber-300/60 hover:bg-amber-50"
+                                      : isDarkMode 
+                                        ? "bg-slate-950/40 border-slate-850 hover:border-blue-500/30 hover:bg-slate-950/70" 
+                                        : "bg-slate-50/50 border-slate-150 hover:border-blue-500/30 hover:bg-slate-50"
                                   }`}
                                 >
                                   {/* Clickable info to re-load */}
@@ -5835,14 +6297,33 @@ export default function App() {
                                           <p className={`text-xs font-bold truncate ${isDarkMode ? "text-slate-200" : "text-slate-800"}`}>
                                             {item.data}
                                           </p>
-                                          <p className={`text-[10px] font-bold opacity-60 ${isDarkMode ? "text-slate-400" : "text-slate-500"}`}>
-                                            {typeLabel}
+                                          <p className={`text-[10px] font-bold opacity-60 truncate ${isDarkMode ? "text-slate-400" : "text-slate-500"}`}>
+                                            {typeLabel}{item.pinned ? " • Pinned" : ""}
                                           </p>
                                       </div>
                                   </button>
 
                                   {/* Inline Quick Action buttons */}
-                                  <div className="flex items-center gap-1.5 shrink-0">
+                                  <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                                      <button
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          togglePinHistoryItem(item.id);
+                                          showToast(item.pinned ? "☆ Unpinned SKU" : "⭐ Pinned SKU to top of history!");
+                                        }}
+                                        className={`p-1.5 rounded-lg transition-colors cursor-pointer text-xs leading-none ${
+                                          item.pinned
+                                            ? "bg-amber-500/20 border border-amber-500/40 text-amber-400"
+                                            : isDarkMode
+                                              ? "bg-slate-900 border border-slate-850 hover:bg-amber-500/10 text-slate-400 hover:text-amber-400"
+                                              : "bg-white border border-slate-200 hover:bg-amber-50 text-slate-400 hover:text-amber-500"
+                                        }`}
+                                        title={item.pinned ? "Unpin favorite SKU" : "Pin favorite SKU so Clear All never deletes it"}
+                                        aria-label={item.pinned ? "Unpin item" : "Pin item"}
+                                      >
+                                        {item.pinned ? "★" : "☆"}
+                                      </button>
+
                                       <button
                                         onClick={(e) => {
                                           e.stopPropagation();
@@ -5912,7 +6393,7 @@ export default function App() {
             </div>
 
             {/* COLUMN RIGHT: Informational panel with Trust Badges, Interactive Review, and SEO expandable details */}
-            <div className="xl:col-span-5 space-y-6">
+            <div className="xl:col-span-5 space-y-6 min-w-0 max-w-full">
 
                 {/* Dynamic Trust markers list */}
                 <section className={`p-5 border rounded-2xl transition-all duration-300 ${
@@ -5991,7 +6472,7 @@ export default function App() {
                 </section>
 
                 {/* Adsterra 300x250 Medium Rectangle (Code 1) */}
-                <AdsterraRectangle300x250 />
+                <AdsterraRectangle300x250 onNavigateInternal={navigate} />
 
                 {/* Expandable SEO Details panel */}
                 <div className="seo-collapsible">
@@ -6086,7 +6567,7 @@ export default function App() {
         </section>
 
         {/* Adsterra Responsive Banner (Code 2 Mobile 320x50, Code 3 Desktop 728x90) */}
-        <AdsterraResponsiveBanner />
+        <AdsterraResponsiveBanner onNavigateInternal={navigate} />
 
         {/* Technical Educational Manual & AdSense Content Core */}
         <React.Suspense fallback={<div className="py-8 text-center text-slate-500 text-xs">Loading educational guide...</div>}>
@@ -6094,10 +6575,10 @@ export default function App() {
         </React.Suspense>
 
         {/* Adsterra Native Recommendations (Code 4) */}
-        <AdsterraNativeBanner />
+        <AdsterraNativeBanner onNavigateInternal={navigate} />
 
         {/* Affiliate SEO Global Network marquee links */}
-        <div className={`mt-10 overflow-hidden border-y py-5 rounded-xl transition-all duration-300 ${
+        <div className={`mt-10 w-full max-w-full overflow-hidden border-y py-5 rounded-xl transition-all duration-300 ${
           isDarkMode 
             ? "bg-slate-950 border-slate-800 shadow-inner" 
             : "bg-slate-105 border-slate-300 shadow-sm"
@@ -6132,7 +6613,7 @@ export default function App() {
       </main>
 
       {/* Professional Modern Website Footer */}
-      <footer className={`border-t pt-12 pb-8 px-4 sm:px-8 mt-16 transition-colors duration-300 ${
+      <footer className={`w-full max-w-full overflow-hidden border-t pt-12 pb-8 px-4 sm:px-8 mt-16 transition-colors duration-300 ${
         isDarkMode 
           ? "bg-slate-950/90 border-slate-800 text-slate-300" 
           : "bg-slate-900 border-slate-800 text-slate-200"
@@ -6142,43 +6623,48 @@ export default function App() {
           <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-8 pb-10 border-b border-slate-800/80">
             
             {/* Column 1: Brand & Mission */}
-            <div className="space-y-4 md:col-span-1 lg:col-span-1">
+            <div className="space-y-4 md:col-span-1 lg:col-span-1 min-w-0">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-blue-600 flex items-center justify-center font-black text-white text-base shadow-md shadow-blue-500/20">
+                <div className="w-8 h-8 rounded-xl bg-blue-600 flex items-center justify-center font-black text-white text-base shadow-md shadow-blue-500/20 shrink-0">
                   B
                 </div>
-                <span className="text-lg font-black tracking-tight text-white uppercase">BARCODER PRO</span>
+                <span className="text-lg font-black tracking-tight text-white uppercase truncate">BARCODER PRO</span>
               </div>
               <p className="text-xs text-slate-400 leading-relaxed">
                 Free, privacy-first barcode & QR code engine for retail, logistics, e-commerce, and industrial asset management. High-res vector exports, local browser processing, and zero tracking.
               </p>
-              <div className="flex items-center gap-2 text-[11px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-lg w-fit">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                100% Client-Side Private Engine
+              <div className="flex items-center gap-2 text-[11px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-lg w-fit max-w-full">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                <span className="truncate">100% Client-Side Private Engine</span>
               </div>
             </div>
 
             {/* Column 2: Generator Tools Suite */}
-            <div className="space-y-3">
+            <div className="space-y-3 min-w-0">
               <h4 className="text-xs font-extrabold uppercase tracking-widest text-blue-400">Barcode Suite</h4>
               <ul className="space-y-2 text-xs font-medium text-slate-400">
                 <li>
-                  <button onClick={() => { navigate("/"); setCurrentType("CODE128"); setIsAutoDetectEnabled(false); }} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <button onClick={() => { navigate("/code128-generator"); setIsAutoDetectEnabled(false); }} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
                     Code 128 Barcode Generator
                   </button>
                 </li>
                 <li>
-                  <button onClick={() => { navigate("/"); setCurrentType("EAN13"); setIsAutoDetectEnabled(false); }} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <button onClick={() => { navigate("/ean13-generator"); setIsAutoDetectEnabled(false); }} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
                     EAN-13 Product Barcodes
                   </button>
                 </li>
                 <li>
-                  <button onClick={() => { navigate("/"); setCurrentType("UPC"); setIsAutoDetectEnabled(false); }} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <button onClick={() => { navigate("/upca-generator"); setIsAutoDetectEnabled(false); }} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
                     UPC-A Retail Symbology
                   </button>
                 </li>
                 <li>
-                  <button onClick={() => { navigate("/"); setCurrentType("QR"); setIsAutoDetectEnabled(false); }} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <button onClick={() => { navigate("/gs1-barcode-generator"); setIsAutoDetectEnabled(false); }} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                    GS1-128 Supply Chain Barcodes
+                  </button>
+                </li>
+                <li>
+                  <button onClick={() => { navigate("/qr-code-generator"); setIsAutoDetectEnabled(false); }} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
                     Custom QR Code Maker
                   </button>
                 </li>

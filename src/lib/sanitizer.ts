@@ -13,6 +13,10 @@ const ALLOWED_URL_SCHEMES = new Set([
   "sms:",
   "geo:",
   "wifi:",
+  "upi:",
+  "whatsapp:",
+  "otpauth:",
+  "begin:",
   "facetime:",
   "market:",
 ]);

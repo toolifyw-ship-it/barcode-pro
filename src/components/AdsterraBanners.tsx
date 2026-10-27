@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { Layers, Bookmark, ScanLine, ArrowUpRight } from "lucide-react";
 
 // Adsterra Ads Configuration
 // 1. 300x250 Rectangle: key '5dcf231b67f4d5d4326eb80afbaf7f80'
@@ -9,50 +10,252 @@ import React, { useEffect, useRef, useState } from "react";
 
 interface AdProps {
   className?: string;
+  onNavigateInternal?: (path: string) => void;
 }
 
 /**
- * Isolated Dynamic Adsterra Slot
- * Uses programmatically written same-origin iframes rather than about:srcdoc.
- * This ensures:
- * 1. window.location and document.referrer preserve the real approved domain (barcoderpro-zeta.vercel.app)
- * 2. atOptions is isolated to this iframe window, preventing collisions with other ads
- * 3. Base target="_blank" handles all click-throughs in new tabs
- * 4. Graceful loading & adblock detection state
+ * Hook that triggers once a container enters within 260px of the viewport.
+ * Improves ad viewability scores & CPM fill rates while keeping initial FCP/TBT fast.
+ */
+function useNearViewport<T extends HTMLElement>(rootMargin = "260px") {
+  const ref = useRef<T | null>(null);
+  const [isNear, setIsNear] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (isNear) return;
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setIsNear(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsNear(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [isNear, rootMargin]);
+
+  return { ref, isNear };
+}
+
+/**
+ * Clean, Professional House Utility / Partner Fallback Card
+ * Rendered inside the exact reserved slot dimensions when an ad-blocker blocks third-party scripts
+ * or when an ad network returns an unfilled impression—maintaining 100% fill aesthetics & zero CLS.
+ */
+const HouseFallbackSlot: React.FC<{
+  variant: "rectangle" | "leaderboard" | "mobile" | "native";
+  onNavigateInternal?: (path: string) => void;
+}> = ({ variant, onNavigateInternal }) => {
+  const go = (path: string) => {
+    if (onNavigateInternal) {
+      onNavigateInternal(path);
+    } else {
+      window.history.pushState({}, "", path);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  if (variant === "mobile") {
+    return (
+      <button
+        type="button"
+        onClick={() => go("/bulk-barcode-generator")}
+        className="w-full h-[50px] px-3 bg-slate-900/95 hover:bg-slate-900 border border-slate-800 rounded-lg flex items-center justify-between gap-2 text-left cursor-pointer transition-colors"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <Layers className="w-4 h-4 text-blue-400 shrink-0" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold text-white truncate">
+              Bulk Batch Creator — Up to 250 Codes Free
+            </p>
+            <p className="text-[9px] text-slate-400 truncate">
+              1-Click Sequential SKU &amp; ZIP Export
+            </p>
+          </div>
+        </div>
+        <ArrowUpRight className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+      </button>
+    );
+  }
+
+  if (variant === "leaderboard") {
+    return (
+      <div className="w-full h-[90px] px-5 bg-slate-900/95 border border-slate-800 rounded-xl flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-11 h-11 rounded-xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center shrink-0">
+            <Layers className="w-5 h-5 text-blue-400" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-500/15 text-blue-400">
+                Barcoder Pro Studio
+              </span>
+              <span className="text-xs font-bold text-white truncate">
+                Generate 250+ Sequential Retail &amp; Warehouse Labels in One ZIP
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-400 truncate mt-1">
+              Auto Modulo-10 checksums for EAN-13 &amp; UPC-A, CSV spreadsheet import, and saved project templates.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => go("/saved-projects")}
+            className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer transition-colors whitespace-nowrap"
+          >
+            Saved Projects
+          </button>
+          <button
+            type="button"
+            onClick={() => go("/bulk-barcode-generator")}
+            className="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
+          >
+            <span>Open Bulk Creator</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === "native") {
+    return (
+      <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <button
+          type="button"
+          onClick={() => go("/bulk-barcode-generator")}
+          className="p-3.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 border border-slate-800 text-left transition-colors cursor-pointer flex items-start gap-3 min-w-0"
+        >
+          <Layers className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" />
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-white truncate">Batch Barcode ZIP Engine</p>
+            <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-2">
+              Create 100–250 sequential SKU, EAN-13, or QR graphics in seconds.
+            </p>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => go("/saved-projects")}
+          className="p-3.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 border border-slate-800 text-left transition-colors cursor-pointer flex items-start gap-3 min-w-0"
+        >
+          <Bookmark className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-white truncate">Saved Projects &amp; Favorites</p>
+            <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-2">
+              Store brand colors, QR templates, and recurring retail SKUs locally.
+            </p>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => go("/barcode-scanner")}
+          className="p-3.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 border border-slate-800 text-left transition-colors cursor-pointer flex items-start gap-3 min-w-0"
+        >
+          <ScanLine className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-white truncate">Instant Web Camera Scanner</p>
+            <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-2">
+              Verify printed labels directly from your phone or laptop webcam.
+            </p>
+          </div>
+        </button>
+      </div>
+    );
+  }
+
+  // Default: 300x250 rectangle fallback
+  return (
+    <div className="w-full h-[250px] p-5 bg-slate-900/95 border border-slate-800 rounded-xl flex flex-col justify-between text-left">
+      <div className="space-y-2">
+        <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-blue-500/15 text-blue-400">
+          Pro Merchant Workflow
+        </span>
+        <h4 className="text-sm font-extrabold text-white leading-snug">
+          Save Recurring SKUs &amp; Print Bulk Sticker Sheets Free
+        </h4>
+        <p className="text-[11px] text-slate-400 leading-relaxed">
+          Bookmark your custom barcode colors in <strong>Saved Projects</strong> or batch-export up to 250 high-DPI labels in one click.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 pt-2">
+        <button
+          type="button"
+          onClick={() => go("/saved-projects")}
+          className="py-2 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold cursor-pointer transition-colors text-center"
+        >
+          Saved Vault
+        </button>
+        <button
+          type="button"
+          onClick={() => go("/bulk-barcode-generator")}
+          className="py-2 px-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold cursor-pointer transition-colors text-center"
+        >
+          Bulk Studio ↗
+        </button>
+      </div>
+    </div>
+  );
+};
+
+/**
+ * Isolated Viewport-Lazy Adsterra Slot with Automatic Unfilled / Ad-Block Fallback
  */
 export const AdsterraAdSlot: React.FC<{
   adKey: string;
   width: number;
   height: number;
   title: string;
+  fallbackVariant: "rectangle" | "leaderboard" | "mobile";
   className?: string;
-}> = ({ adKey, width, height, title, className = "" }) => {
+  onNavigateInternal?: (path: string) => void;
+}> = ({
+  adKey,
+  width,
+  height,
+  title,
+  fallbackVariant,
+  className = "",
+  onNavigateInternal,
+}) => {
+  const { ref: wrapperRef, isNear } = useNearViewport<HTMLDivElement>("260px");
   const containerRef = useRef<HTMLDivElement>(null);
-  const [isAdBlockDetected, setIsAdBlockDetected] = useState(false);
+  const [showFallback, setShowFallback] = useState<boolean>(false);
 
   useEffect(() => {
+    if (!isNear || showFallback) return;
     const container = containerRef.current;
     if (!container) return;
 
-    // Reset container contents
     container.innerHTML = "";
 
-    // Create same-origin iframe
     const iframe = document.createElement("iframe");
     iframe.title = title;
     iframe.width = `${width}`;
     iframe.height = `${height}`;
-    iframe.style.border = "none";
-    iframe.style.overflow = "hidden";
-    iframe.style.maxWidth = "100%";
-    iframe.style.width = `${width}px`;
-    iframe.style.height = `${height}px`;
+    iframe.className = "border-0 overflow-hidden max-w-full block mx-auto";
     iframe.setAttribute("scrolling", "no");
     iframe.setAttribute("frameborder", "0");
 
     container.appendChild(iframe);
 
-    // Write content directly to document so it inherits parent origin & referrer
+    let filled = false;
+
     try {
       const doc = iframe.contentDocument || iframe.contentWindow?.document;
       if (doc) {
@@ -90,6 +293,7 @@ export const AdsterraAdSlot: React.FC<{
               <script 
                 type="text/javascript" 
                 src="https://www.highrevenueformat.com/${adKey}/invoke.js"
+                onload="window.parent.postMessage({ type: 'ADSTERRA_LOADED', key: '${adKey}' }, '*');"
                 onerror="window.parent.postMessage({ type: 'ADSTERRA_BLOCKED', key: '${adKey}' }, '*');"
               ></script>
             </body>
@@ -97,48 +301,83 @@ export const AdsterraAdSlot: React.FC<{
         `);
         doc.close();
       }
-    } catch (err) {
-      console.warn("Adsterra iframe initialization notice:", err);
+    } catch {
+      setShowFallback(true);
     }
 
-    // Listen for adblock detection signal
     const handleMessage = (event: MessageEvent) => {
-      if (event.data?.type === "ADSTERRA_BLOCKED" && event.data?.key === adKey) {
-        setIsAdBlockDetected(true);
+      if (event.data?.key !== adKey) return;
+      if (event.data?.type === "ADSTERRA_BLOCKED") {
+        setShowFallback(true);
+      } else if (event.data?.type === "ADSTERRA_LOADED") {
+        filled = true;
       }
     };
     window.addEventListener("message", handleMessage);
 
+    // Graceful no-fill timeout: if script did not load creative after 5.5s, swap in zero-CLS fallback card
+    const fallbackTimer = setTimeout(() => {
+      try {
+        const doc = iframe.contentDocument || iframe.contentWindow?.document;
+        const hasCreative =
+          filled &&
+          Boolean(
+            doc &&
+              doc.body &&
+              (doc.body.querySelector("iframe, img, a, ins, canvas") ||
+                doc.body.children.length > 2)
+          );
+        if (!hasCreative) {
+          setShowFallback(true);
+        }
+      } catch {
+        // Cross-origin frame navigated cleanly -> creative filled
+      }
+    }, 5500);
+
     return () => {
+      clearTimeout(fallbackTimer);
       window.removeEventListener("message", handleMessage);
       if (container) {
         container.innerHTML = "";
       }
     };
-  }, [adKey, width, height, title]);
+  }, [isNear, showFallback, adKey, width, height, title]);
+
+  const sizeClass =
+    fallbackVariant === "rectangle"
+      ? "w-full max-w-[300px] min-h-[250px]"
+      : fallbackVariant === "leaderboard"
+        ? "w-full max-w-[728px] min-h-[90px]"
+        : "w-full max-w-[320px] min-h-[50px]";
 
   return (
-    <div className={`relative flex items-center justify-center overflow-hidden max-w-full ad-skeleton-wrapper ${className}`} style={{ minWidth: `${Math.min(width, 320)}px`, minHeight: `${height}px` }}>
-      {/* Background skeleton label during fetching */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-0 select-none">
-        <span className="text-[10px] font-bold text-slate-500/80 uppercase tracking-widest">
-          {title}
-        </span>
-        <span className="text-[9px] text-slate-600/70 mt-0.5">
-          {width} × {height}
-        </span>
-      </div>
-
-      <div 
-        ref={containerRef} 
-        className="relative z-10 flex items-center justify-center max-w-full"
-        style={{ width: `${width}px`, height: `${height}px`, maxWidth: "100%" }}
-      />
-      {isAdBlockDetected && (
-        <div className="absolute inset-0 z-20 bg-slate-900/90 border border-slate-700/60 rounded-xl flex flex-col items-center justify-center p-3 text-center pointer-events-none">
-          <span className="text-[11px] font-bold text-amber-400 mb-1">🛡️ Ad Blocker Detected</span>
-          <span className="text-[10px] text-slate-400">Please consider whitelisting to support free tools</span>
-        </div>
+    <div
+      ref={wrapperRef}
+      className={`relative flex items-center justify-center overflow-hidden ${sizeClass} ${
+        showFallback ? "" : "ad-skeleton-wrapper"
+      } ${className}`}
+    >
+      {showFallback ? (
+        <HouseFallbackSlot
+          variant={fallbackVariant}
+          onNavigateInternal={onNavigateInternal}
+        />
+      ) : (
+        <>
+          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-0 select-none">
+            <span className="text-[10px] font-bold text-slate-500/80 uppercase tracking-widest">
+              {title}
+            </span>
+            <span className="text-[9px] text-slate-600/70 mt-0.5">
+              {width} × {height}
+            </span>
+          </div>
+          <div
+            ref={containerRef}
+            className="relative z-10 flex items-center justify-center w-full max-w-full overflow-hidden"
+          />
+        </>
       )}
     </div>
   );
@@ -146,20 +385,24 @@ export const AdsterraAdSlot: React.FC<{
 
 /**
  * 300x250 Medium Rectangle Banner (Code 1)
- * Guaranteed Zero-CLS with strict aspect-ratio: 300/250
  */
-export const AdsterraRectangle300x250: React.FC<AdProps> = ({ className = "" }) => {
+export const AdsterraRectangle300x250: React.FC<AdProps> = ({
+  className = "",
+  onNavigateInternal,
+}) => {
   return (
-    <div className={`ad-slot-wrapper my-3 ${className}`}>
+    <div className={`ad-slot-wrapper my-3 max-w-full ${className}`}>
       <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1 select-none">
-        Sponsored Advertisement
+        Sponsored Partner Slot
       </span>
-      <div className="ad-rectangle-responsive bg-slate-900/40 border border-slate-800/60 rounded-xl overflow-hidden shadow-sm flex items-center justify-center">
+      <div className="ad-rectangle-responsive bg-slate-900/40 border border-slate-800/60 rounded-xl overflow-hidden shadow-xs flex items-center justify-center max-w-full">
         <AdsterraAdSlot
           adKey="5dcf231b67f4d5d4326eb80afbaf7f80"
           width={300}
           height={250}
-          title="Sponsored Ad 300x250"
+          title="Sponsored 300x250"
+          fallbackVariant="rectangle"
+          onNavigateInternal={onNavigateInternal}
         />
       </div>
     </div>
@@ -167,25 +410,27 @@ export const AdsterraRectangle300x250: React.FC<AdProps> = ({ className = "" }) 
 };
 
 /**
- * Responsive Header/Footer Banner
- * Guaranteed Zero-CLS with strict aspect-ratio:
- * - 320x50 (aspect-ratio: 320/50) on mobile and portrait tablets (< 768px) (Code 2)
- * - 728x90 (aspect-ratio: 728/90) on landscape tablets, laptops & desktops (≥ 768px) (Code 3)
+ * Responsive Header/Footer Banner (320x50 Mobile / 728x90 Desktop)
  */
-export const AdsterraResponsiveBanner: React.FC<AdProps> = ({ className = "" }) => {
+export const AdsterraResponsiveBanner: React.FC<AdProps> = ({
+  className = "",
+  onNavigateInternal,
+}) => {
   return (
-    <div className={`ad-slot-wrapper my-4 px-2 ${className}`}>
+    <div className={`ad-slot-wrapper my-4 px-2 max-w-full ${className}`}>
       <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1 select-none">
-        Sponsored Advertisement
+        Sponsored Partner Slot
       </span>
 
-      {/* Mobile & Small Tablet View (< 768px: 320x50, zero CLS) */}
-      <div className="block md:hidden ad-mobile-responsive bg-slate-900/40 border border-slate-800/60 rounded-lg overflow-hidden shadow-xs">
+      {/* Mobile & Small Tablet View (< 768px: 320x50, zero CLS, safe on 320px screens) */}
+      <div className="flex md:hidden justify-center items-center w-full max-w-[320px] min-h-[50px] bg-slate-900/40 border border-slate-800/60 rounded-lg overflow-hidden shadow-xs">
         <AdsterraAdSlot
           adKey="348725a6605e3b48ff87a73a267311e2"
           width={320}
           height={50}
-          title="Sponsored Ad 320x50"
+          title="Sponsored 320x50"
+          fallbackVariant="mobile"
+          onNavigateInternal={onNavigateInternal}
         />
       </div>
 
@@ -195,7 +440,9 @@ export const AdsterraResponsiveBanner: React.FC<AdProps> = ({ className = "" }) 
           adKey="c123a9382995bc40acd2e0aeb9965d63"
           width={728}
           height={90}
-          title="Sponsored Ad 728x90"
+          title="Sponsored 728x90"
+          fallbackVariant="leaderboard"
+          onNavigateInternal={onNavigateInternal}
         />
       </div>
     </div>
@@ -203,36 +450,61 @@ export const AdsterraResponsiveBanner: React.FC<AdProps> = ({ className = "" }) 
 };
 
 /**
- * Native Adsterra Banner (Code 4)
- * pl31448935.profitableratecpmnetwork.com/7e837b037212e65acf251eda0a3a4f79/invoke.js
+ * Native Adsterra Banner (Code 4) with Viewport Lazy Load & Fallback Recommendations
  */
-export const AdsterraNativeBanner: React.FC<AdProps> = ({ className = "" }) => {
+export const AdsterraNativeBanner: React.FC<AdProps> = ({
+  className = "",
+  onNavigateInternal,
+}) => {
+  const { ref: wrapperRef, isNear } = useNearViewport<HTMLDivElement>("260px");
   const containerRef = useRef<HTMLDivElement>(null);
+  const [showFallback, setShowFallback] = useState<boolean>(false);
 
   useEffect(() => {
-    if (!containerRef.current) return;
+    if (!isNear || showFallback) return;
+    const host = containerRef.current;
+    if (!host) return;
 
-    // Check if script already injected
-    const existingScript = containerRef.current.querySelector("script");
+    const existingScript = host.querySelector("script");
     if (!existingScript) {
       const script = document.createElement("script");
       script.async = true;
       script.setAttribute("data-cfasync", "false");
-      script.src = "https://pl31448935.profitableratecpmnetwork.com/7e837b037212e65acf251eda0a3a4f79/invoke.js";
-      containerRef.current.appendChild(script);
+      script.src =
+        "https://pl31448935.profitableratecpmnetwork.com/7e837b037212e65acf251eda0a3a4f79/invoke.js";
+      script.onerror = () => {
+        setShowFallback(true);
+      };
+      host.appendChild(script);
     }
-  }, []);
+
+    const fallbackTimer = setTimeout(() => {
+      const slot = document.getElementById("container-7e837b037212e65acf251eda0a3a4f79");
+      if (!slot || slot.children.length === 0) {
+        setShowFallback(true);
+      }
+    }, 5500);
+
+    return () => clearTimeout(fallbackTimer);
+  }, [isNear, showFallback]);
 
   return (
-    <div className={`ad-slot-wrapper my-4 px-2 ${className}`}>
-      <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1 select-none">
-        Sponsored Recommendations
+    <div ref={wrapperRef} className={`ad-slot-wrapper my-4 px-2 max-w-full ${className}`}>
+      <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1.5 select-none">
+        Recommended Merchant Tools
       </span>
-      <div 
-        ref={containerRef} 
-        className="w-full max-w-4xl min-h-[100px] bg-slate-900/20 border border-slate-800/40 rounded-xl p-3 flex flex-col items-center justify-center"
+      <div
+        ref={containerRef}
+        className="w-full max-w-4xl min-h-[96px] bg-slate-900/30 border border-slate-800/50 rounded-xl p-3 flex flex-col items-center justify-center overflow-hidden"
       >
-        <div id="container-7e837b037212e65acf251eda0a3a4f79" className="w-full min-h-[80px]"></div>
+        {showFallback ? (
+          <HouseFallbackSlot variant="native" onNavigateInternal={onNavigateInternal} />
+        ) : (
+          <div
+            id="container-7e837b037212e65acf251eda0a3a4f79"
+            className="w-full min-h-[80px]"
+          />
+        )}
       </div>
     </div>
   );
