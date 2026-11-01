@@ -66,11 +66,18 @@ export const AdBlockerNotice: React.FC = () => {
         setIsBlocked(true);
       }
     };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowInstructions(false);
+      }
+    };
     window.addEventListener("message", handleMsg);
+    window.addEventListener("keydown", handleEsc);
 
     return () => {
       clearTimeout(timer);
       window.removeEventListener("message", handleMsg);
+      window.removeEventListener("keydown", handleEsc);
     };
   }, [isDismissed]);
 
@@ -115,7 +122,7 @@ export const AdBlockerNotice: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowInstructions(!showInstructions)}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-700 px-2.5 py-1 rounded-lg border border-slate-700/60 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1 min-h-[44px] text-[11px] font-semibold text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-700 px-3 py-1.5 rounded-lg border border-slate-700/60 transition-colors cursor-pointer whitespace-nowrap"
           >
             <HelpCircle className="w-3.5 h-3.5 text-amber-400" />
             <span>Whitelist Guide</span>
@@ -124,7 +131,7 @@ export const AdBlockerNotice: React.FC = () => {
           <button
             type="button"
             onClick={handleReload}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300 hover:text-amber-200 bg-amber-500/15 hover:bg-amber-500/25 px-2.5 py-1 rounded-lg border border-amber-500/30 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1 min-h-[44px] text-[11px] font-semibold text-amber-300 hover:text-amber-200 bg-amber-500/15 hover:bg-amber-500/25 px-3 py-1.5 rounded-lg border border-amber-500/30 transition-colors cursor-pointer whitespace-nowrap"
           >
             <RefreshCw className="w-3 h-3" />
             <span>I&apos;ve Whitelisted</span>
@@ -133,9 +140,9 @@ export const AdBlockerNotice: React.FC = () => {
           <button
             type="button"
             onClick={handleSnoozeSevenDays}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-white bg-slate-800/50 hover:bg-slate-800 px-2 py-1 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1 min-h-[44px] min-w-[44px] text-[11px] font-semibold text-slate-400 hover:text-white bg-slate-800/50 hover:bg-slate-800 px-3 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
             title="Hide this reminder for 7 days"
-            aria-label="Snooze notice for 7 days"
+            aria-label="Dismiss and snooze notice for 7 days"
           >
             <Clock className="w-3 h-3" />
             <span>7d Snooze</span>

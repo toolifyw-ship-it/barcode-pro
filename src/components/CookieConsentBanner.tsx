@@ -35,6 +35,18 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
     }
   }, []);
 
+  useEffect(() => {
+    if (!isVisible && !showStatusModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowStatusModal(false);
+        setIsVisible(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isVisible, showStatusModal]);
+
   const handleAcceptAll = () => {
     try {
       localStorage.setItem("cookie_consent_accepted", "true");
@@ -64,10 +76,11 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
           aria-describedby="cookie-consent-desc"
         >
           <div className="bg-[#141721]/98 border border-slate-700/80 rounded-2xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl backdrop-blur-xl text-slate-100 relative">
-            {/* Top Close Button (✕) */}
+            {/* Top Close Button (✕) - 44x44px Accessible Tap Target */}
             <button
+              type="button"
               onClick={handleClose}
-              className="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors p-1.5 rounded-full hover:bg-slate-800/80 cursor-pointer"
+              className="absolute top-2.5 right-2.5 w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-white transition-colors rounded-full hover:bg-slate-800/80 cursor-pointer"
               aria-label="Close cookie consent dialog"
               title="Close notification"
             >
@@ -159,8 +172,10 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
             onClick={(e) => e.stopPropagation()}
           >
             <button
+              type="button"
               onClick={() => setShowStatusModal(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-white p-1"
+              aria-label="Close privacy verification dialog"
+              className="absolute top-2.5 right-2.5 w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-white rounded-full hover:bg-slate-800/80 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>

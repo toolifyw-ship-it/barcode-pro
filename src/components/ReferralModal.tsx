@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { getBaseUrl } from "../lib/urlHelper";
 
 export interface ReferralState {
   referralCode: string;
@@ -27,8 +28,17 @@ export function ReferralModal({
 }: ReferralModalProps) {
   const [copied, setCopied] = useState(false);
 
-  // Derive the full shareable URL
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://barcoderpro.com";
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
+
+  // Derive the full shareable URL dynamically (Zero hardcoded domains)
+  const origin = getBaseUrl();
   const shareUrl = `${origin}/?ref=${referralState.referralCode}`;
 
   const shareText = `🚀 Generate industrial-grade Barcodes & QR Codes for free on BarcoderPro! Use my exclusive invite link to unlock +500 Bulk Batch Quotas & VIP Vector Exports: ${shareUrl}`;
@@ -44,31 +54,11 @@ export function ReferralModal({
     }
   };
 
-  const handleShareWhatsApp = () => {
-    const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
-    window.open(url, "_blank", "noopener,noreferrer");
-  };
-
-  const handleShareTelegram = () => {
-    const url = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
-    window.open(url, "_blank", "noopener,noreferrer");
-  };
-
-  const handleShareTwitter = () => {
-    const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`;
-    window.open(url, "_blank", "noopener,noreferrer");
-  };
-
-  const handleShareLinkedIn = () => {
-    const url = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`;
-    window.open(url, "_blank", "noopener,noreferrer");
-  };
-
-  const handleShareEmail = () => {
-    const subject = encodeURIComponent("Gift: Unlock Free VIP Barcode Quotas on BarcoderPro");
-    const body = encodeURIComponent(shareText);
-    window.open(`mailto:?subject=${subject}&body=${body}`, "_self");
-  };
+  const whatsappHref = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
+  const telegramHref = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
+  const twitterHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`;
+  const linkedInHref = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`;
+  const emailHref = `mailto:?subject=${encodeURIComponent("Gift: Unlock Free VIP Barcode Quotas on BarcoderPro")}&body=${encodeURIComponent(shareText)}`;
 
   // Simulation handler for instant testing
   const handleSimulateInvite = () => {
@@ -143,12 +133,13 @@ export function ReferralModal({
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-sm transition-all cursor-pointer shrink-0 ${
+            className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center font-bold text-sm transition-all cursor-pointer shrink-0 ${
               isDarkMode ? "text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-700" : "text-slate-500 hover:text-slate-900 bg-slate-200 hover:bg-slate-300"
             }`}
             title="Close Referral Hub"
-            aria-label="Close"
+            aria-label="Close Referral Hub"
           >
             ✕
           </button>
@@ -232,48 +223,51 @@ export function ReferralModal({
               Instant 1-Click Share
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              <button
-                type="button"
-                onClick={handleShareWhatsApp}
-                className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white text-xs font-bold transition-all cursor-pointer shadow-xs active:scale-95"
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white text-xs font-bold transition-all cursor-pointer shadow-xs active:scale-95"
                 title="Share on WhatsApp"
               >
                 <span>💬</span> WhatsApp
-              </button>
-              <button
-                type="button"
-                onClick={handleShareTelegram}
-                className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#0088cc] hover:bg-[#0077b5] text-white text-xs font-bold transition-all cursor-pointer shadow-xs active:scale-95"
+              </a>
+              <a
+                href={telegramHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#0088cc] hover:bg-[#0077b5] text-white text-xs font-bold transition-all cursor-pointer shadow-xs active:scale-95"
                 title="Share on Telegram"
               >
                 <span>✈️</span> Telegram
-              </button>
-              <button
-                type="button"
-                onClick={handleShareTwitter}
-                className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-black hover:bg-slate-900 border border-slate-700 text-white text-xs font-bold transition-all cursor-pointer shadow-xs active:scale-95"
+              </a>
+              <a
+                href={twitterHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-black hover:bg-slate-900 border border-slate-700 text-white text-xs font-bold transition-all cursor-pointer shadow-xs active:scale-95"
                 title="Share on X / Twitter"
               >
                 <span>𝕏</span> Post
-              </button>
-              <button
-                type="button"
-                onClick={handleShareLinkedIn}
-                className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#0A66C2] hover:bg-[#084e96] text-white text-xs font-bold transition-all cursor-pointer shadow-xs active:scale-95"
+              </a>
+              <a
+                href={linkedInHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#0A66C2] hover:bg-[#084e96] text-white text-xs font-bold transition-all cursor-pointer shadow-xs active:scale-95"
                 title="Share on LinkedIn"
               >
                 <span>💼</span> LinkedIn
-              </button>
-              <button
-                type="button"
-                onClick={handleShareEmail}
-                className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer shadow-xs active:scale-95 ${
+              </a>
+              <a
+                href={emailHref}
+                className={`min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer shadow-xs active:scale-95 ${
                   isDarkMode ? "bg-slate-900 border-slate-750 text-slate-200 hover:bg-slate-800" : "bg-slate-100 border-slate-300 text-slate-800 hover:bg-slate-200"
                 }`}
                 title="Send Invite via Email"
               >
                 <span>✉️</span> Email
-              </button>
+              </a>
             </div>
           </div>
 

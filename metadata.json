@@ -1,6 +1,6 @@
 {
   "name": "Barcode & QR Code Generator",
-  "description": "Generate 18+ barcodes and QR codes online free with zero tracking. High-speed vector SVG export, bulk printing & camera scanner in your browser instantly.",
+  "description": "Generate 18+ commercial barcodes (Code 128, EAN-13, UPC-A) and custom QR codes online free with zero tracking, vector SVG export, bulk ZIP & camera scanner.",
   "requestFramePermissions": ["camera"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

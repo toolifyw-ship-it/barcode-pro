@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { getJsPDF } from "../lib/dynamicEngines";
+import { AdsterraDirectLinkWrapper } from "../lib/adsterraMonetization";
 
 export interface PrintPreviewModalProps {
   isOpen: boolean;
@@ -217,20 +218,39 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
     }
   }, [isOpen, drawA4GridCanvas]);
 
-  // Handle direct browser print for standard A4
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
+
+  // Handle direct browser print for standard A4 via isolated hidden iframe (iframe-safe, never blocked by popup blockers)
   const handlePrintA4 = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const dataUrl = canvas.toDataURL("image/png");
-    const printWindow = window.open("", "_blank");
-    if (!printWindow) {
-      showToast("⚠️ Pop-up blocked! Allow pop-ups to print A4 sheet.");
+    const iframe = document.createElement("iframe");
+    iframe.style.position = "fixed";
+    iframe.style.right = "0";
+    iframe.style.bottom = "0";
+    iframe.style.width = "0";
+    iframe.style.height = "0";
+    iframe.style.border = "0";
+    document.body.appendChild(iframe);
+
+    const iframeDoc = iframe.contentWindow?.document || iframe.contentDocument;
+    if (!iframeDoc) {
+      document.body.removeChild(iframe);
+      showToast("⚠️ Print frame unavailable. Please use Export PDF instead.");
       return;
     }
 
-    printWindow.document.open();
-    printWindow.document.write(`
+    iframeDoc.open();
+    iframeDoc.write(`
       <!DOCTYPE html>
       <html>
         <head>
@@ -257,11 +277,23 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
           </style>
         </head>
         <body>
-          <img src="${dataUrl}" alt="A4 Barcode Sheet" onload="window.focus(); window.print(); window.close();" />
+          <img src="${dataUrl}" alt="A4 Barcode Sheet" />
         </body>
       </html>
     `);
-    printWindow.document.close();
+    iframeDoc.close();
+
+    setTimeout(() => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } catch {}
+      setTimeout(() => {
+        if (document.body.contains(iframe)) {
+          document.body.removeChild(iframe);
+        }
+      }, 2000);
+    }, 250);
     showToast("🖨️ Opening A4 Print Dialog...");
   };
 
@@ -342,9 +374,11 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-white bg-slate-800/60 hover:bg-slate-700 font-bold transition-all cursor-pointer shrink-0"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-slate-400 hover:text-white bg-slate-800/60 hover:bg-slate-700 font-bold transition-all cursor-pointer shrink-0"
             aria-label="Close Print Preview"
+            title="Close Print Preview"
           >
             ✕
           </button>
@@ -499,23 +533,27 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
               </button>
 
               <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={handleDownloadPdf}
-                  disabled={isExporting}
-                  className="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer min-h-[44px]"
-                >
-                  <span>📄</span>
-                  <span>Export PDF</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDownloadPng}
-                  className="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer min-h-[44px]"
-                >
-                  <span>🖼️</span>
-                  <span>Save PNG</span>
-                </button>
+                <AdsterraDirectLinkWrapper>
+                  <button
+                    type="button"
+                    onClick={handleDownloadPdf}
+                    disabled={isExporting}
+                    className="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer min-h-[44px]"
+                  >
+                    <span>📄</span>
+                    <span>Export PDF</span>
+                  </button>
+                </AdsterraDirectLinkWrapper>
+                <AdsterraDirectLinkWrapper>
+                  <button
+                    type="button"
+                    onClick={handleDownloadPng}
+                    className="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer min-h-[44px]"
+                  >
+                    <span>🖼️</span>
+                    <span>Save PNG</span>
+                  </button>
+                </AdsterraDirectLinkWrapper>
               </div>
             </div>
           </div>

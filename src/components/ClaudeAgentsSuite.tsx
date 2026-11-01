@@ -9,6 +9,7 @@
 import React, { useState, useEffect } from "react";
 import { SITE_CONFIG } from "../lib/siteConfig";
 import { getISTTimestamp } from "../lib/safetyBackup";
+import { getDynamicUrl } from "../lib/urlHelper";
 
 interface ClaudeAgentsSuiteProps {
   isDarkMode: boolean;
@@ -216,11 +217,30 @@ export const ClaudeAgentsSuite: React.FC<ClaudeAgentsSuiteProps> = ({
 
   const selectedAgent = ALL_50_AGENTS.find((a) => a.id === activeAgentId) || ALL_50_AGENTS[0];
 
+  const liveSiteUrl = getDynamicUrl("/");
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4">
-      <div className={`w-full max-w-6xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[92vh] ${
-        isDarkMode ? "bg-slate-950 border-slate-800 text-slate-200" : "bg-white border-slate-300 text-slate-800"
-      }`}>
+    <div
+      className="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="50 Claude Agents and Million Traffic Engine"
+        className={`w-full max-w-6xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[92vh] ${
+          isDarkMode ? "bg-slate-950 border-slate-800 text-slate-200" : "bg-white border-slate-300 text-slate-800"
+        }`}
+      >
 
         {/* Header */}
         <div className="p-4 sm:p-6 border-b border-slate-800 flex flex-wrap items-center justify-between gap-4 bg-slate-900/60">
@@ -288,7 +308,9 @@ export const ClaudeAgentsSuite: React.FC<ClaudeAgentsSuiteProps> = ({
             </button>
 
             <button
+              type="button"
               onClick={onClose}
+              aria-label="Close Claude Agents Suite"
               className="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold text-base transition-colors min-h-[44px] min-w-[44px] cursor-pointer"
               title="Close Claude Agents Suite"
             >
@@ -301,7 +323,14 @@ export const ClaudeAgentsSuite: React.FC<ClaudeAgentsSuiteProps> = ({
         {welcomeBack && (
           <div className="px-4 py-2 bg-gradient-to-r from-blue-600/30 to-indigo-600/30 border-b border-blue-500/30 flex items-center justify-between text-xs text-blue-300">
             <span>🎉 Welcome back! You have been away for &gt;24 hours. Your IST visit streak increased to <strong>{dailyStreak} Days</strong>.</span>
-            <button onClick={() => setWelcomeBack(false)} className="text-blue-400 hover:text-white font-bold">✕</button>
+            <button
+              type="button"
+              onClick={() => setWelcomeBack(false)}
+              aria-label="Dismiss welcome back notice"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-blue-400 hover:text-white font-bold cursor-pointer"
+            >
+              ✕
+            </button>
           </div>
         )}
 
@@ -377,7 +406,7 @@ export const ClaudeAgentsSuite: React.FC<ClaudeAgentsSuiteProps> = ({
                     <h4 className="text-sm font-bold text-white">OFF-PAGE: Join 32th Batch Growth Syndicate</h4>
                   </div>
                   <p className="text-xs text-slate-300 mt-1">
-                    Direct syndication & backlink network for <strong>https://barcoderpro-zeta.vercel.app/</strong> to reach 15,000+ daily real visitors.
+                    Direct syndication &amp; backlink network for <strong>{liveSiteUrl}</strong> to reach 15,000+ daily real visitors.
                   </p>
                 </div>
 
@@ -396,16 +425,16 @@ export const ClaudeAgentsSuite: React.FC<ClaudeAgentsSuiteProps> = ({
                       <span>{tag}</span>
                     </button>
                   ))}
-                  <button
-                    onClick={() => {
-                      const text = "Free online barcode & QR code generator with zero server latency! #SEO #AEO #GEO";
-                      window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent("https://barcoderpro-zeta.vercel.app/")}`, "_blank");
-                    }}
+                  <a
+                    href={`https://twitter.com/intent/tweet?text=${encodeURIComponent("Free online barcode & QR code generator with zero server latency! #SEO #AEO #GEO")}&url=${encodeURIComponent(liveSiteUrl)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Share with #SEO #AEO #GEO on X"
                     className="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold text-xs min-h-[44px] min-w-[44px] cursor-pointer"
                     title="Share with #SEO #AEO #GEO on X/Twitter"
                   >
                     𝕏
-                  </button>
+                  </a>
                 </div>
               </div>
 

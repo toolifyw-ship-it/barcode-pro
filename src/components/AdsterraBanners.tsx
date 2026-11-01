@@ -1,12 +1,29 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Layers, Bookmark, ScanLine, ArrowUpRight } from "lucide-react";
+import {
+  ADSTERRA_BANNERS_EVENT,
+  areExtraBannersEnabled,
+} from "../lib/adsterraMonetization";
 
-// Adsterra Ads Configuration
-// 1. 300x250 Rectangle: key '5dcf231b67f4d5d4326eb80afbaf7f80'
-// 2. 320x50 Mobile: key '348725a6605e3b48ff87a73a267311e2'
-// 3. 728x90 Leaderboard: key 'c123a9382995bc40acd2e0aeb9965d63'
-// 4. Native Banner: key '7e837b037212e65acf251eda0a3a4f79' (pl31448935)
-// 5. Social Bar: pl31448936.profitableratecpmnetwork.com (loaded in index.html)
+// Display Banners Hook:
+// Enabled by default (`true`) so all Adsterra banner slots (728x90, 320x50, 300x250, Native)
+// render immediately on desktop and mobile just like before, while allowing live toggle from Owner Dashboard.
+function useExtraBannersEnabled(): boolean {
+  const [enabled, setEnabled] = useState<boolean>(() => areExtraBannersEnabled());
+
+  useEffect(() => {
+    const sync = () => setEnabled(areExtraBannersEnabled());
+    sync();
+    window.addEventListener(ADSTERRA_BANNERS_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(ADSTERRA_BANNERS_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+
+  return enabled;
+}
 
 interface AdProps {
   className?: string;
@@ -233,7 +250,7 @@ export const AdsterraAdSlot: React.FC<{
   className = "",
   onNavigateInternal,
 }) => {
-  const { ref: wrapperRef, isNear } = useNearViewport<HTMLDivElement>("260px");
+  const { ref: wrapperRef, isNear } = useNearViewport<HTMLDivElement>("600px");
   const containerRef = useRef<HTMLDivElement>(null);
   const [showFallback, setShowFallback] = useState<boolean>(false);
 
@@ -248,13 +265,12 @@ export const AdsterraAdSlot: React.FC<{
     iframe.title = title;
     iframe.width = `${width}`;
     iframe.height = `${height}`;
+    iframe.referrerPolicy = "no-referrer-when-downgrade";
     iframe.className = "border-0 overflow-hidden max-w-full block mx-auto";
     iframe.setAttribute("scrolling", "no");
     iframe.setAttribute("frameborder", "0");
 
     container.appendChild(iframe);
-
-    let filled = false;
 
     try {
       const doc = iframe.contentDocument || iframe.contentWindow?.document;
@@ -309,34 +325,11 @@ export const AdsterraAdSlot: React.FC<{
       if (event.data?.key !== adKey) return;
       if (event.data?.type === "ADSTERRA_BLOCKED") {
         setShowFallback(true);
-      } else if (event.data?.type === "ADSTERRA_LOADED") {
-        filled = true;
       }
     };
     window.addEventListener("message", handleMessage);
 
-    // Graceful no-fill timeout: if script did not load creative after 5.5s, swap in zero-CLS fallback card
-    const fallbackTimer = setTimeout(() => {
-      try {
-        const doc = iframe.contentDocument || iframe.contentWindow?.document;
-        const hasCreative =
-          filled &&
-          Boolean(
-            doc &&
-              doc.body &&
-              (doc.body.querySelector("iframe, img, a, ins, canvas") ||
-                doc.body.children.length > 2)
-          );
-        if (!hasCreative) {
-          setShowFallback(true);
-        }
-      } catch {
-        // Cross-origin frame navigated cleanly -> creative filled
-      }
-    }, 5500);
-
     return () => {
-      clearTimeout(fallbackTimer);
       window.removeEventListener("message", handleMessage);
       if (container) {
         container.innerHTML = "";
@@ -384,12 +377,15 @@ export const AdsterraAdSlot: React.FC<{
 };
 
 /**
- * 300x250 Medium Rectangle Banner (Code 1)
+ * 300x250 Medium Rectangle Banner (Paused by default to protect 2-unit CPM)
  */
 export const AdsterraRectangle300x250: React.FC<AdProps> = ({
   className = "",
   onNavigateInternal,
 }) => {
+  const extraEnabled = useExtraBannersEnabled();
+  if (!extraEnabled) return null;
+
   return (
     <div className={`ad-slot-wrapper my-3 max-w-full ${className}`}>
       <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1 select-none">
@@ -410,83 +406,99 @@ export const AdsterraRectangle300x250: React.FC<AdProps> = ({
 };
 
 /**
- * Responsive Header/Footer Banner (320x50 Mobile / 728x90 Desktop)
+ * Responsive Header/Footer Banner (Paused by default; uses matchMedia so hidden 0x0 slots never mount)
  */
 export const AdsterraResponsiveBanner: React.FC<AdProps> = ({
   className = "",
   onNavigateInternal,
 }) => {
+  const extraEnabled = useExtraBannersEnabled();
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.matchMedia("(min-width: 768px)").matches : false
+  );
+
+  useEffect(() => {
+    if (!extraEnabled || typeof window === "undefined") return;
+    const mq = window.matchMedia("(min-width: 768px)");
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    setIsDesktop(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [extraEnabled]);
+
+  if (!extraEnabled) return null;
+
   return (
     <div className={`ad-slot-wrapper my-4 px-2 max-w-full ${className}`}>
       <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1 select-none">
         Sponsored Partner Slot
       </span>
 
-      {/* Mobile & Small Tablet View (< 768px: 320x50, zero CLS, safe on 320px screens) */}
-      <div className="flex md:hidden justify-center items-center w-full max-w-[320px] min-h-[50px] bg-slate-900/40 border border-slate-800/60 rounded-lg overflow-hidden shadow-xs">
-        <AdsterraAdSlot
-          adKey="348725a6605e3b48ff87a73a267311e2"
-          width={320}
-          height={50}
-          title="Sponsored 320x50"
-          fallbackVariant="mobile"
-          onNavigateInternal={onNavigateInternal}
-        />
-      </div>
-
-      {/* Tablet Landscape, Laptop & Desktop View (≥ 768px: 728x90, zero CLS) */}
-      <div className="hidden md:flex justify-center items-center ad-banner-responsive bg-slate-900/40 border border-slate-800/60 rounded-xl overflow-hidden shadow-xs">
-        <AdsterraAdSlot
-          adKey="c123a9382995bc40acd2e0aeb9965d63"
-          width={728}
-          height={90}
-          title="Sponsored 728x90"
-          fallbackVariant="leaderboard"
-          onNavigateInternal={onNavigateInternal}
-        />
-      </div>
+      {isDesktop ? (
+        <div className="flex justify-center items-center ad-banner-responsive bg-slate-900/40 border border-slate-800/60 rounded-xl overflow-hidden shadow-xs">
+          <AdsterraAdSlot
+            adKey="c123a9382995bc40acd2e0aeb9965d63"
+            width={728}
+            height={90}
+            title="Sponsored 728x90"
+            fallbackVariant="leaderboard"
+            onNavigateInternal={onNavigateInternal}
+          />
+        </div>
+      ) : (
+        <div className="flex justify-center items-center w-full max-w-[320px] min-h-[50px] bg-slate-900/40 border border-slate-800/60 rounded-lg overflow-hidden shadow-xs">
+          <AdsterraAdSlot
+            adKey="348725a6605e3b48ff87a73a267311e2"
+            width={320}
+            height={50}
+            title="Sponsored 320x50"
+            fallbackVariant="mobile"
+            onNavigateInternal={onNavigateInternal}
+          />
+        </div>
+      )}
     </div>
   );
 };
 
 /**
- * Native Adsterra Banner (Code 4) with Viewport Lazy Load & Fallback Recommendations
+ * Native Adsterra Banner (Paused by default to protect 2-unit CPM)
  */
 export const AdsterraNativeBanner: React.FC<AdProps> = ({
   className = "",
   onNavigateInternal,
 }) => {
-  const { ref: wrapperRef, isNear } = useNearViewport<HTMLDivElement>("260px");
+  const extraEnabled = useExtraBannersEnabled();
+  const { ref: wrapperRef, isNear } = useNearViewport<HTMLDivElement>("600px");
   const containerRef = useRef<HTMLDivElement>(null);
   const [showFallback, setShowFallback] = useState<boolean>(false);
 
   useEffect(() => {
-    if (!isNear || showFallback) return;
+    if (!extraEnabled || !isNear || showFallback) return;
     const host = containerRef.current;
     if (!host) return;
 
     const existingScript = host.querySelector("script");
-    if (!existingScript) {
-      const script = document.createElement("script");
-      script.async = true;
-      script.setAttribute("data-cfasync", "false");
-      script.src =
-        "https://pl31448935.profitableratecpmnetwork.com/7e837b037212e65acf251eda0a3a4f79/invoke.js";
-      script.onerror = () => {
-        setShowFallback(true);
-      };
-      host.appendChild(script);
+    if (existingScript) {
+      existingScript.remove();
     }
 
-    const fallbackTimer = setTimeout(() => {
-      const slot = document.getElementById("container-7e837b037212e65acf251eda0a3a4f79");
-      if (!slot || slot.children.length === 0) {
-        setShowFallback(true);
-      }
-    }, 5500);
+    const script = document.createElement("script");
+    script.async = true;
+    script.setAttribute("data-cfasync", "false");
+    script.src =
+      "https://pl31448935.profitableratecpmnetwork.com/7e837b037212e65acf251eda0a3a4f79/invoke.js";
+    script.onerror = () => {
+      setShowFallback(true);
+    };
+    host.appendChild(script);
 
-    return () => clearTimeout(fallbackTimer);
-  }, [isNear, showFallback]);
+    return () => {
+      script.remove();
+    };
+  }, [extraEnabled, isNear, showFallback]);
+
+  if (!extraEnabled) return null;
 
   return (
     <div ref={wrapperRef} className={`ad-slot-wrapper my-4 px-2 max-w-full ${className}`}>
@@ -509,3 +521,4 @@ export const AdsterraNativeBanner: React.FC<AdProps> = ({
     </div>
   );
 };
+

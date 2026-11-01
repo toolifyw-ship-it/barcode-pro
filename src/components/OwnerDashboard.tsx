@@ -7,6 +7,12 @@
 
 import React, { useState, useEffect } from "react";
 import { SITE_CONFIG } from "../lib/siteConfig";
+import {
+  ADSTERRA_DIRECT_LINK_STORAGE_KEY,
+  areExtraBannersEnabled,
+  getAdsterraDirectLinkUrl,
+  setExtraBannersEnabled,
+} from "../lib/adsterraMonetization";
 import { 
   getISTTimestamp, 
   restoreFromLatestBackup, 
@@ -51,6 +57,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   const [sites, setSites] = useState<SiteStatus[]>([]);
   const [pricingSuggestion, setPricingSuggestion] = useState<string>("");
   const [customerMessages, setCustomerMessages] = useState<Array<{ id: string; sender: string; text: string; category: "High" | "Med" | "Low"; timestamp: string }>>([]);
+  const [directLinkInput, setDirectLinkInput] = useState<string>(() => getAdsterraDirectLinkUrl());
+  const [bannersActive, setBannersActive] = useState<boolean>(() => areExtraBannersEnabled());
 
   // Generate 50 production sites list (with BarcoderPro as #1 primary active site)
   useEffect(() => {
@@ -70,9 +78,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     const initialSites: SiteStatus[] = [
       {
         id: "1",
-        name: "BarcoderPro",
-        domain: "barcoderpro-zeta.vercel.app",
-        incomeModel: "adsense_only",
+        name: SITE_CONFIG.siteName,
+        domain: SITE_CONFIG.domain,
+        incomeModel: SITE_CONFIG.incomeModel,
         todayCustomers: realTodayCustomers,
         incomeToday: realIncomeToday,
         missingUpdate: barcoderUpdateNeeded,
@@ -256,11 +264,28 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   const totalCustomersToday = sites.reduce((sum, s) => sum + s.todayCustomers, 0);
   const totalIncomeToday = sites.reduce((sum, s) => sum + s.incomeToday, 0);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4">
-      <div className={`w-full max-w-6xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[92vh] ${
-        isDarkMode ? "bg-slate-950 border-slate-800 text-slate-200" : "bg-white border-slate-300 text-slate-800"
-      }`}>
+    <div
+      className="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Single Owner Command Center"
+        className={`w-full max-w-6xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[92vh] ${
+          isDarkMode ? "bg-slate-950 border-slate-800 text-slate-200" : "bg-white border-slate-300 text-slate-800"
+        }`}
+      >
         
         {/* Header */}
         <div className="p-4 sm:p-6 border-b border-slate-800 flex flex-wrap items-center justify-between gap-4 bg-slate-900/60">
@@ -317,7 +342,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             </button>
 
             <button
+              type="button"
               onClick={onClose}
+              aria-label="Close Single Owner Command Center"
               className="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold text-base transition-colors min-h-[44px] min-w-[44px] cursor-pointer"
               title="Close Command Center"
             >
@@ -440,6 +467,73 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 <div className="text-xs text-slate-400 sm:text-right">
                   <div>Owner WhatsApp: <span className="text-slate-200 font-bold">{SITE_CONFIG.ownerWhatsApp}</span></div>
                   <div>Support Email: <span className="text-slate-200 font-bold">{SITE_CONFIG.supportEmail}</span></div>
+                </div>
+              </div>
+
+              {/* Adsterra Live Monetization Control (All Banners + Social Bar + Direct Link) */}
+              <div className="p-5 rounded-2xl border border-emerald-500/30 bg-emerald-950/20 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="text-sm font-bold text-white flex items-center gap-2">
+                    <span>💰</span>
+                    <span>Adsterra Live Ads Engine (Social Bar + Display Banners + Direct Link)</span>
+                  </h4>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !bannersActive;
+                        setExtraBannersEnabled(next);
+                        setBannersActive(next);
+                        showToast(
+                          next
+                            ? "✅ All Adsterra Display Banners (728x90, 320x50, 300x250, Native) ENABLED!"
+                            : "⏸️ Display Banners paused (Social Bar + Direct Link remain active)."
+                        );
+                      }}
+                      className={`px-3 py-1 rounded-full text-[10px] font-extrabold border uppercase cursor-pointer transition-colors ${
+                        bannersActive
+                          ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30"
+                          : "bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30"
+                      }`}
+                    >
+                      {bannersActive ? "Display Banners: ON (Click to Pause)" : "Display Banners: PAUSED (Click to Turn ON)"}
+                    </button>
+                    <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-blue-500/20 text-blue-300 border border-blue-500/30 uppercase">
+                      {directLinkInput ? "Direct Link: ON" : "Direct Link: Optional"}
+                    </span>
+                  </div>
+                </div>
+                <p className="text-xs text-slate-300">
+                  All Adsterra Banner slots (728×90, 320×50, 300×250, Native) and Social Bar are <strong>LIVE by default</strong> across desktop and mobile. Optionally paste your Adsterra Direct Link URL below (or set <code className="text-emerald-300">VITE_ADSTERRA_DIRECT_LINK</code> in Vercel).
+                </p>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                  <input
+                    type="url"
+                    value={directLinkInput}
+                    onChange={(e) => setDirectLinkInput(e.target.value)}
+                    placeholder="https://www.profitableratecpmnetwork.com/..."
+                    className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-950 text-xs text-white font-mono outline-none min-h-[44px]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const clean = directLinkInput.trim();
+                      try {
+                        if (clean) {
+                          localStorage.setItem(ADSTERRA_DIRECT_LINK_STORAGE_KEY, clean);
+                          showToast("✅ Adsterra Direct Link saved on Download PNG buttons!");
+                        } else {
+                          localStorage.removeItem(ADSTERRA_DIRECT_LINK_STORAGE_KEY);
+                          showToast("ℹ️ Local Direct Link cleared (using VITE_ADSTERRA_DIRECT_LINK env fallback).");
+                        }
+                      } catch {
+                        showToast("⚠️ Could not save to browser storage.");
+                      }
+                    }}
+                    className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer transition-colors min-h-[44px] whitespace-nowrap"
+                  >
+                    Save Direct Link
+                  </button>
                 </div>
               </div>
 

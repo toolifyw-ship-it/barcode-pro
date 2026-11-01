@@ -1,29 +1,37 @@
 # Barcoder Pro - Free Online Barcode & QR Code Generator
 
-> The definitive, privacy-first, offline-installable PWA barcode and QR code generation suite. Generates 18+ industry symbologies with vector SVG/PDF/PNG export, smart QR builders (Wi-Fi, UPI, WhatsApp, vCard), bulk CSV/ZIP batch creation, live camera scanning, and A4 print layout templates. Zero tracking, zero server uploads.
+> The definitive, privacy-first, offline-installable PWA barcode and QR code generation suite. Generates 18+ industry symbologies with vector SVG/PDF/PNG export, smart QR builders (Wi-Fi, UPI, WhatsApp, vCard), bulk CSV/ZIP batch creation, saved project vault, live camera scanning, and A4 print layout templates. Zero tracking, zero server uploads.
 
 ## Core Capabilities
-- **18+ Symbologies Supported:** Code 128 (Subsets A, B, C), Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF (Interleaved 2 of 5), MSI Plessey, Pharmacode, Codabar, GS1-128, ISBN, Postnet, QR Code (with custom center logo & error correction L/M/Q/H), PDF417, DataMatrix, and Aztec.
-- **Direct Deep-Link URL Formula (ERP / Excel / Google Sheets Ready):**
-  Open `https://barcoderpro-zeta.vercel.app/?type=CODE128&data=YOUR_SKU` (supports `type`, `data`, `fg`, `bg` query parameters) to instantly render and export any barcode or QR code.
+- **18+ Symbologies Supported:** Code 128 (Subsets A, B, C), Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF (Interleaved 2 of 5), MSI Plessey, Pharmacode, Codabar, GS1-128, ISBN, POSTNET, QR Code (with custom center logo & error correction L/M/Q/H), PDF417, DataMatrix, and Aztec.
+- **Agentic & ERP Deep-Link URL Formula (Excel / Google Sheets / AI Agents Ready):**
+  - Direct URL: `__SITE_ORIGIN__/?type=CODE128&data=YOUR_SKU` (supports `type`, `data`, `fg`, `bg` query parameters)
+  - Google Sheets / Excel Formula: `=HYPERLINK("__SITE_ORIGIN__/?type=CODE128&data="&ENCODEURL(A2), "Open Barcode")`
 - **Smart Multi-Purpose QR Builders:** Built-in 1-click generators for Guest Wi-Fi Auto-Connect, India UPI Merchant Payments (`upi://pay`), WhatsApp Customer Chat, Digital Business Cards (`vCard 3.0`), and Website URLs.
-- **Installable Offline PWA:** Works 100% offline on Desktop (Windows, macOS, Linux) and Mobile (Android, iOS Safari) with local browser storage, pinned favorites, and 1-click CSV history export.
+- **Installable Offline PWA & Saved Vault:** Works 100% offline on Desktop (Windows, macOS, Linux) and Mobile (Android, iOS Safari) with local browser storage (`/saved-projects`), pinned favorites, and 1-click CSV history export.
 - **Bulk Batch Generator & Print Layout Wizard:** Import CSV/TSV or sequential ranges (`PROD-0001..PROD-0500`) and export as a ZIP archive or A4 sticker sheets (Avery 5160, Herma, custom grids).
 - **License & Rights:** 100% free for personal and high-volume commercial retail use (Amazon FBA, Flipkart, Shopify, Walmart, POS checkout) with zero watermarks or royalties.
 
-## Dedicated Format Endpoints
-- Code 128: https://barcoderpro-zeta.vercel.app/code128-generator
-- EAN-13: https://barcoderpro-zeta.vercel.app/ean13-generator
-- UPC-A: https://barcoderpro-zeta.vercel.app/upca-generator
-- QR Code: https://barcoderpro-zeta.vercel.app/qr-code-generator
-- GS1-128: https://barcoderpro-zeta.vercel.app/gs1-barcode-generator
-- DataMatrix: https://barcoderpro-zeta.vercel.app/datamatrix-generator
-- PDF417: https://barcoderpro-zeta.vercel.app/pdf417-generator
-- ISBN Books: https://barcoderpro-zeta.vercel.app/isbn-generator
-- Bulk Batch ZIP: https://barcoderpro-zeta.vercel.app/bulk-barcode-generator
-- Camera Scanner: https://barcoderpro-zeta.vercel.app/barcode-scanner
+## Dedicated Format & Utility Endpoints
+- Single & Multi-Format Studio: __SITE_ORIGIN__/
+- Code 128 Shipping & SKU: __SITE_ORIGIN__/code128-generator
+- EAN-13 Global Retail POS: __SITE_ORIGIN__/ean13-generator
+- UPC-A North America Retail: __SITE_ORIGIN__/upca-generator
+- QR Code Studio (Logo, Wi-Fi, UPI): __SITE_ORIGIN__/qr-code-generator
+- GS1-128 Supply Chain: __SITE_ORIGIN__/gs1-barcode-generator
+- DataMatrix 2D Medical/UDI: __SITE_ORIGIN__/datamatrix-generator
+- PDF417 Transport & Boarding: __SITE_ORIGIN__/pdf417-generator
+- Aztec 2D Transit Tickets: __SITE_ORIGIN__/aztec-generator
+- ISBN Bookland Publishing: __SITE_ORIGIN__/isbn-generator
+- Bulk Batch CSV/ZIP Creator: __SITE_ORIGIN__/bulk-barcode-generator
+- Camera Barcode Scanner: __SITE_ORIGIN__/barcode-scanner
+- Saved Projects Vault: __SITE_ORIGIN__/saved-projects
+- Engineering Guides Blog: __SITE_ORIGIN__/blog
+- Technical Help & GS1 FAQ: __SITE_ORIGIN__/faq
+- Complete HTML Sitemap: __SITE_ORIGIN__/sitemap
 
-## Official Canonical URL
-- Website: https://barcoderpro-zeta.vercel.app/
+## Official Canonical Provenance & E-E-A-T
+- Canonical Origin: __SITE_ORIGIN__/
 - Author & Technical Lead: Sukanta Singha (sukanta.singha786@gmail.com)
-- Location: Berhampore, West Bengal, India
+- Author Verification Profile: __SITE_ORIGIN__/author
+- Location: Berhampore, Murshidabad, West Bengal, India (PIN: 742101)

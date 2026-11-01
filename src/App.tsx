@@ -11,6 +11,7 @@ import {
 } from "./lib/dynamicEngines";
 import { ScriptLoader } from "./components/ScriptLoader";
 import { SITE_CONFIG } from "./lib/siteConfig";
+import { getBaseUrl, getDynamicUrl } from "./lib/urlHelper";
 import { 
   getISTTimestamp, 
   isISTMidnightResetNeeded, 
@@ -26,6 +27,7 @@ import {
 } from "./lib/safetyBackup";
 import { sanitizeBarcodeInput, sanitizeBulkInput, escapeHtml } from "./lib/sanitizer";
 import { AdsterraRectangle300x250, AdsterraResponsiveBanner, AdsterraNativeBanner } from "./components/AdsterraBanners";
+import { AdsterraDirectLinkWrapper } from "./lib/adsterraMonetization";
 import { SEOHead } from "./components/SEOHead";
 import { PWAInstallButton, OfflineReadyIndicator } from "./components/PWAInstallButton";
 import { SmartPayloadTemplates } from "./components/SmartPayloadTemplates";
@@ -45,6 +47,7 @@ const SeoGrowthHub2026 = React.lazy(() => import("./components/SeoGrowthHub2026"
 const PrintPreviewModal = React.lazy(() => import("./components/PrintPreviewModal").then(m => ({ default: m.PrintPreviewModal })));
 const ReferralModal = React.lazy(() => import("./components/ReferralModal").then(m => ({ default: m.ReferralModal })));
 const ProjectsDashboard = React.lazy(() => import("./components/ProjectsDashboard").then(m => ({ default: m.ProjectsDashboard })));
+const SymbologyAeoCard = React.lazy(() => import("./components/SymbologyAeoCard").then(m => ({ default: m.SymbologyAeoCard })));
 
 interface BarcodeType {
   id: string;
@@ -431,15 +434,17 @@ function BulkItemCard({ data, type, isDarkMode, onDownload, onOpenStudio }: Bulk
       </div>
 
       <div className="mt-auto pt-3 w-full flex items-center gap-2">
-        <button 
-          type="button"
-          onClick={onDownload}
-          className="flex-1 min-h-[38px] py-2 px-3 bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white rounded-xl text-xs font-bold cursor-pointer transition-all flex items-center justify-center gap-1.5"
-          aria-label={`Download ${data} PNG`}
-        >
-          <span>⬇</span>
-          <span className="truncate">Download PNG</span>
-        </button>
+        <AdsterraDirectLinkWrapper>
+          <button 
+            type="button"
+            onClick={onDownload}
+            className="flex-1 min-h-[38px] py-2 px-3 bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white rounded-xl text-xs font-bold cursor-pointer transition-all flex items-center justify-center gap-1.5"
+            aria-label={`Download ${data} PNG`}
+          >
+            <span>⬇</span>
+            <span className="truncate">Download PNG</span>
+          </button>
+        </AdsterraDirectLinkWrapper>
         {onOpenStudio && (
           <button
             type="button"
@@ -504,32 +509,55 @@ export default function App() {
   });
 
   const navigate = (path: string) => {
+    const cleanPathname = (path.split(/[?#]/)[0] || "/").trim() || "/";
     try {
-      window.history.pushState({}, '', path);
-      setCurrentPath(path);
+      window.history.pushState({}, "", path);
+      const queryIndex = path.indexOf("?");
+      if (queryIndex !== -1) {
+        const hashIndex = path.indexOf("#", queryIndex);
+        const queryStr = hashIndex !== -1 ? path.slice(queryIndex + 1, hashIndex) : path.slice(queryIndex + 1);
+        const params = new URLSearchParams(queryStr);
+        const rawType = (params.get("type") || params.get("format") || "").trim().toUpperCase();
+        const rawData = params.get("data") || params.get("code") || params.get("text");
+        const normalizedType =
+          rawType === "UPCA" ? "UPC" : rawType === "GS1-128" ? "GS1_128" : rawType;
+        const validType = BARCODE_TYPES.some((t) => t.id === normalizedType)
+          ? normalizedType
+          : null;
+        const activeFormat = validType || PATH_TO_FORMAT_MAP[cleanPathname] || currentType;
+        if (validType) {
+          setCurrentType(validType);
+          setIsAutoDetectEnabled(false);
+        }
+        if (rawData && rawData.trim()) {
+          const { sanitized } = sanitizeBarcodeInput(rawData.trim(), activeFormat);
+          if (sanitized) setUserInput(sanitized);
+        }
+      }
+      setCurrentPath(cleanPathname);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
-      setCurrentPath(path);
+      setCurrentPath(cleanPathname);
     }
   };
 
   useEffect(() => {
     const handlePopState = () => {
-      setCurrentPath(window.location.pathname);
+      setCurrentPath(window.location.pathname || "/");
     };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
-  // Universal SPA route recovery from 404 handler
+  // Universal SPA route & query-parameter recovery from 404 handler
   useEffect(() => {
     try {
-      const redirectPath = sessionStorage.getItem('spa_redirect_path');
+      const redirectPath = sessionStorage.getItem("spa_redirect_path");
       if (redirectPath) {
-        sessionStorage.removeItem('spa_redirect_path');
-        if (redirectPath !== window.location.pathname) {
-          navigate(redirectPath);
-        }
+        sessionStorage.removeItem("spa_redirect_path");
+        const cleanPathname = (redirectPath.split(/[?#]/)[0] || "/").trim() || "/";
+        window.history.replaceState({}, "", redirectPath);
+        setCurrentPath(cleanPathname);
       }
     } catch {}
   }, []);
@@ -545,6 +573,7 @@ export default function App() {
     "/author",
     "/sitemap",
     "/search",
+    "/faq",
     "/feedback",
     "/reviews",
     "/pricing"
@@ -790,6 +819,13 @@ export default function App() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setIsTypeModalOpen(false);
+        setIsBulkTypeModalOpen(false);
+        setIsBulkSettingsModalOpen(false);
+        setIsSheetModalOpen(false);
+        setIsOwnerGateOpen(false);
+        setIsSeoHubOpen(false);
+        setOwnerGateError("");
+        setTypeSearchQuery("");
         setActiveDropdown(null);
         setIsSeoExpanded(false);
       }
@@ -907,18 +943,7 @@ export default function App() {
   const [isOwnerAuth, setIsOwnerAuth] = useState<boolean>(false);
 
   const handlePromptOwnerLogin = () => {
-    const key = window.prompt("Owner Security Shield: Enter your Owner Email (sukanta.singha786@gmail.com) or Master PIN to unlock Author Profile & HTML Sitemap:");
-    if (!key) return;
-    const clean = key.trim().toLowerCase();
-    if (clean === "sukanta.singha786@gmail.com" || clean === "2026" || clean === "sukanta786") {
-      try {
-        localStorage.setItem("owner_access_sukanta", "true");
-      } catch {}
-      setIsOwnerAuth(true);
-      showToast("👑 Verified Sukanta Singha! Owner links unlocked.");
-    } else {
-      showToast("⛔ Unauthorized Access. Restricted to sukanta.singha786@gmail.com.");
-    }
+    triggerOwnerGate("fleet");
   };
 
   const handleOwnerLogout = () => {
@@ -1215,7 +1240,7 @@ export default function App() {
     if (backgroundColor !== "#ffffff") {
       params.set("bg", backgroundColor.replace("#", ""));
     }
-    const shareUrl = `${window.location.origin}${targetRoute}?${params.toString()}`;
+    const shareUrl = `${getBaseUrl()}${targetRoute}?${params.toString()}`;
     try {
       if (navigator.clipboard) {
         await navigator.clipboard.writeText(shareUrl);
@@ -1794,7 +1819,7 @@ export default function App() {
     } else if (typeId === "ITF") {
       setUserInput("12345678");
     } else if (typeId === "QR") {
-      setUserInput("https://barcoderpro-zeta.vercel.app/");
+      setUserInput(getDynamicUrl("/"));
     } else if (typeId === "PDF417") {
       setUserInput("PDF417-STANDARD-DATA");
     } else if (typeId === "DATAMATRIX") {
@@ -2271,7 +2296,7 @@ export default function App() {
       else if (currentType === "GS1_128") rawData = "(01)00012345678905";
       else if (currentType === "ISBN") rawData = "9780306406157";
       else if (currentType === "POSTNET") rawData = "12345";
-      else if (currentType === "QR") rawData = "https://barcoderpro-zeta.vercel.app/";
+      else if (currentType === "QR") rawData = getDynamicUrl("/");
       else if (currentType === "PDF417") rawData = "PDF417-STANDARD-DATA";
       else if (currentType === "DATAMATRIX") rawData = "DATAMATRIX-DATA-2026";
       else if (currentType === "AZTEC") rawData = "AZTEC-TICKET-99";
@@ -2638,7 +2663,7 @@ export default function App() {
           });
         });
     } else {
-      alert("Please generate a valid, readable code first.");
+      showToast("⚠️ Please generate a valid, readable code first.");
     }
   };
 
@@ -2650,7 +2675,7 @@ export default function App() {
     }
 
     if (!imgData) {
-      alert("Please generate a valid, readable code first.");
+      showToast("⚠️ Please generate a valid, readable code first.");
       return;
     }
 
@@ -3302,7 +3327,7 @@ export default function App() {
       const randomTexts = [
         { text: "753894012583", format: "EAN13" },
         { text: "BARCODER-PRO-2026", format: "CODE128" },
-        { text: "https://barcoderpro-zeta.vercel.app/", format: "QR" },
+        { text: getDynamicUrl("/"), format: "QR" },
         { text: "049000028941", format: "UPC" },
         { text: "SYS-ID-LOGIS-90", format: "CODE128" }
       ];
@@ -3312,7 +3337,7 @@ export default function App() {
       if (fName.includes("CODE128")) {
         decoded = { text: "1000202856", format: "CODE128" };
       } else if (fName.includes("QR")) {
-        decoded = { text: "https://barcoderpro-zeta.vercel.app/", format: "QR" };
+        decoded = { text: getDynamicUrl("/"), format: "QR" };
       } else if (fName.includes("UPC")) {
         decoded = { text: "012000042416", format: "UPC" };
       } else if (fName.includes("EAN")) {
@@ -3488,13 +3513,13 @@ export default function App() {
                 </button>
 
                 <button
-                  onClick={() => triggerPresetScan("QR", "https://barcoderpro-zeta.vercel.app/")}
+                  onClick={() => triggerPresetScan("QR", getDynamicUrl("/"))}
                   className={`p-3 rounded-lg border text-left text-xs font-semibold cursor-pointer transition-all ${
                     isDarkMode ? "bg-slate-950 border-slate-800 text-slate-300 hover:bg-slate-900" : "bg-slate-50 border-slate-200 text-slate-800 hover:bg-slate-100 shadow-xs"
                   }`}
                 >
                   <p className="text-[10px] text-blue-500 font-bold mb-0.5">Corporate Website Link</p>
-                  <p className="font-mono truncate text-[10px]">https://barcoderpro-...</p>
+                  <p className="font-mono truncate text-[10px]">{getDynamicUrl("/")}</p>
                   <p className="text-[9px] text-slate-500 font-extrabold mt-1">Format: QR Code (2D Matrix)</p>
                 </button>
               </div>
@@ -3615,6 +3640,18 @@ export default function App() {
 
           </div>
         </div>
+
+        {/* Symbology & Optical Decoder AEO Specification Card */}
+        <React.Suspense fallback={null}>
+          <SymbologyAeoCard
+            currentPath="/barcode-scanner"
+            currentType={currentType}
+            currentData={scannedResult?.text || userInput}
+            isDarkMode={isDarkMode}
+            navigate={navigate}
+            showToast={showToast}
+          />
+        </React.Suspense>
 
         {/* Responsive Ad Placement on Scanner Page */}
         <AdsterraResponsiveBanner className="mt-8" />
@@ -4420,21 +4457,25 @@ export default function App() {
                 >
                   <span>📊</span> Export as CSV
                 </button>
-                <button
-                  id="bulk-download-zip-btn"
-                  onClick={handleDownloadAllAsZip}
-                  className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold uppercase rounded-lg cursor-pointer shadow-sm transition-all active:scale-95 flex items-center gap-1.5"
-                  title="Download all generated PNG barcodes packaged in a single ZIP file"
-                >
-                  <span>📦</span> Download All as ZIP ({bulkCodes.length})
-                </button>
-                <button
-                  onClick={handleDownloadAllBulk}
-                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold uppercase rounded-lg cursor-pointer shadow-sm transition-colors"
-                  title="Download items individually"
-                >
-                  📥 Download PNGs
-                </button>
+                <AdsterraDirectLinkWrapper>
+                  <button
+                    id="bulk-download-zip-btn"
+                    onClick={handleDownloadAllAsZip}
+                    className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold uppercase rounded-lg cursor-pointer shadow-sm transition-all active:scale-95 flex items-center gap-1.5"
+                    title="Download all generated PNG barcodes packaged in a single ZIP file"
+                  >
+                    <span>📦</span> Download All as ZIP ({bulkCodes.length})
+                  </button>
+                </AdsterraDirectLinkWrapper>
+                <AdsterraDirectLinkWrapper>
+                  <button
+                    onClick={handleDownloadAllBulk}
+                    className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold uppercase rounded-lg cursor-pointer shadow-sm transition-colors"
+                    title="Download items individually"
+                  >
+                    📥 Download PNGs
+                  </button>
+                </AdsterraDirectLinkWrapper>
                 <button
                   id="bulk-clear-batch-btn"
                   onClick={() => {
@@ -4612,11 +4653,11 @@ export default function App() {
                 </h3>
                 <button
                   onClick={() => setIsBulkSettingsModalOpen(false)}
-                  className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold transition-all cursor-pointer ${
+                  className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-sm font-bold transition-all cursor-pointer ${
                     isDarkMode ? "text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-750" : "text-slate-500 hover:text-slate-900 bg-slate-100 hover:bg-slate-200"
                   }`}
-                  aria-label="Close settings"
-                  title="Close settings"
+                  aria-label="Close bulk batch settings"
+                  title="Close bulk batch settings"
                 >
                   ✕
                 </button>
@@ -4732,6 +4773,18 @@ export default function App() {
             </div>
           </div>
         )}
+
+        {/* Symbology & Batch Engine AEO Specification Card */}
+        <React.Suspense fallback={null}>
+          <SymbologyAeoCard
+            currentPath="/bulk-barcode-generator"
+            currentType={bulkFormat}
+            currentData={rangeStartCode || "PROD-0001"}
+            isDarkMode={isDarkMode}
+            navigate={navigate}
+            showToast={showToast}
+          />
+        </React.Suspense>
 
         {/* Responsive Ad Placement on Bulk Generator Page */}
         <AdsterraResponsiveBanner className="mt-8" onNavigateInternal={navigate} />
@@ -4961,24 +5014,54 @@ export default function App() {
           <>
             <div className="text-center mb-6 sm:mb-8 max-w-2xl mx-auto">
                 <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-blue-500 to-indigo-600 bg-clip-text text-transparent px-2">
-                  Free Barcode & <span className={isDarkMode ? "text-blue-400" : "text-blue-600"}>QR Code Generator</span>
+                  {PATH_TO_FORMAT_MAP[currentPath] ? (
+                    <>
+                      Free {getSelectedTypeName().split(" (")[0]}{" "}
+                      <span className={isDarkMode ? "text-blue-400" : "text-blue-600"}>
+                        {currentType === "QR" ? "Maker" : "Barcode Generator"}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      Free Barcode &amp; <span className={isDarkMode ? "text-blue-400" : "text-blue-600"}>QR Code Generator</span>
+                    </>
+                  )}
                 </h2>
                 <p className={`text-[11px] sm:text-xs md:text-sm mt-2 sm:mt-3 px-4 transition-colors ${isDarkMode ? "text-slate-400" : "text-slate-600"}`}>
-                  Fast, professional barcode and QR code creator.<br/>Generate vector-quality labels for retail, e-commerce, and logistics instantly.
+                  {PATH_TO_FORMAT_MAP[currentPath]
+                    ? `Create ISO/GS1 compliant ${getSelectedTypeName()} graphics locally in your browser. Export crisp 300+ DPI PNG, vector SVG, or print-ready PDF labels instantly.`
+                    : "Fast, professional barcode and QR code creator. Generate vector-quality labels for retail, e-commerce, and logistics instantly."}
                 </p>
             </div>
 
-            {/* Quick Link selection shortcuts */}
-            <div className="programmatic-links mb-6 max-w-full">
-                <button onClick={() => navigate("/code128-generator")} className={getProgrammaticButtonClass("CODE128")} aria-label="Code 128 Generator">Code 128</button>
-                <button onClick={() => navigate("/qr-code-generator")} className={getProgrammaticButtonClass("QR")} aria-label="QR Code Generator">QR Code</button>
-                <button onClick={() => navigate("/ean13-generator")} className={getProgrammaticButtonClass("EAN13")} aria-label="EAN-13 Generator">EAN-13</button>
-                <button onClick={() => navigate("/upca-generator")} className={getProgrammaticButtonClass("UPC")} aria-label="UPC Generator">UPC-A</button>
-                <button onClick={() => navigate("/gs1-barcode-generator")} className={getProgrammaticButtonClass("GS1_128")} aria-label="GS1-128 Generator">GS1-128</button>
-                <button onClick={() => navigate("/pdf417-generator")} className={getProgrammaticButtonClass("PDF417")} aria-label="PDF417 Generator">PDF417</button>
-                <button onClick={() => navigate("/datamatrix-generator")} className={getProgrammaticButtonClass("DATAMATRIX")} aria-label="DataMatrix Generator">Data Matrix</button>
-                <button onClick={() => navigate("/code39-generator")} className={getProgrammaticButtonClass("CODE39")} aria-label="Code 39 Generator">Code 39</button>
-            </div>
+            {/* Quick Link selection shortcuts — Semantic Crawlable Anchors */}
+            <nav aria-label="Popular barcode formats" className="programmatic-links mb-6 max-w-full">
+                {[
+                  { path: "/code128-generator", type: "CODE128", label: "Code 128", aria: "Code 128 Generator" },
+                  { path: "/qr-code-generator", type: "QR", label: "QR Code", aria: "QR Code Generator" },
+                  { path: "/ean13-generator", type: "EAN13", label: "EAN-13", aria: "EAN-13 Generator" },
+                  { path: "/upca-generator", type: "UPC", label: "UPC-A", aria: "UPC-A Generator" },
+                  { path: "/gs1-barcode-generator", type: "GS1_128", label: "GS1-128", aria: "GS1-128 Generator" },
+                  { path: "/pdf417-generator", type: "PDF417", label: "PDF417", aria: "PDF417 Generator" },
+                  { path: "/datamatrix-generator", type: "DATAMATRIX", label: "Data Matrix", aria: "DataMatrix Generator" },
+                  { path: "/code39-generator", type: "CODE39", label: "Code 39", aria: "Code 39 Generator" }
+                ].map((linkItem) => (
+                  <a
+                    key={linkItem.path}
+                    href={linkItem.path}
+                    onClick={(e) => {
+                      if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
+                        e.preventDefault();
+                        navigate(linkItem.path);
+                      }
+                    }}
+                    className={`${getProgrammaticButtonClass(linkItem.type)} no-underline`}
+                    aria-label={linkItem.aria}
+                  >
+                    {linkItem.label}
+                  </a>
+                ))}
+            </nav>
 
         {/* Fully Responsive Layout Grid with Left Sidebar */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start w-full max-w-full min-w-0">
@@ -5063,7 +5146,7 @@ export default function App() {
                         <meta itemProp="operatingSystem" content="All" />
                         <meta itemProp="browserRequirements" content="Requires HTML5 Canvas, modern web browser, and JavaScript support" />
                         <meta itemProp="featureList" content="Generates high-resolution Code 128, EAN-13, EAN-8, UPC-A, QR Codes with custom logo branding frames, PDF417, and standard retail barcodes." />
-                        <meta itemProp="url" content="https://barcoderpro-zeta.vercel.app/" />
+                        <meta itemProp="url" content={getDynamicUrl(currentPath)} />
                         <div className="hidden" style={{ display: "none" }} itemProp="description">
                           Barcoder Pro is the premium free online Barcode Generator & QR Code Maker. Designed as a high-performance alternative to services like barcode.tec-it.com, it supports instant vector rendering, ornamental branding frames, custom logos, and dynamic scannability ratings.
                         </div>
@@ -5119,7 +5202,7 @@ export default function App() {
                           <meta itemProp="operatingSystem" content="All" />
                           <meta itemProp="browserRequirements" content="Requires HTML5 Canvas, modern web browser, and JavaScript support" />
                           <meta itemProp="featureList" content="Generates high-resolution Code 128, EAN-13, EAN-8, UPC-A, QR Codes with custom logo branding frames, PDF417, and standard retail barcodes." />
-                          <meta itemProp="url" content="https://barcoderpro-zeta.vercel.app/" />
+                          <meta itemProp="url" content={getDynamicUrl(currentPath)} />
                           <div className="hidden" style={{ display: "none" }} itemProp="description">
                             Barcoder Pro is the premium free online Barcode Generator & QR Code Maker. Designed as a high-performance alternative to services like barcode.tec-it.com, it supports instant vector rendering, ornamental branding frames, custom logos, and dynamic scannability ratings.
                           </div>
@@ -6071,17 +6154,19 @@ export default function App() {
                             >
                               <span>⟳</span> Generate
                             </button>
-                            <button 
-                              onClick={() => {
-                                handleDownload();
-                                saveToHistory(userInput, currentType);
-                              }} 
-                              id="downloadBtn" 
-                              className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-xl shadow-md hover:shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1 text-[13px] sm:text-xs md:text-sm cursor-pointer" 
-                              aria-label={`Download ${downloadFormat.toUpperCase()}`}
-                            >
-                              <span>⬇</span> Download {downloadFormat.toUpperCase()}
-                            </button>
+                            <AdsterraDirectLinkWrapper>
+                              <button 
+                                onClick={() => {
+                                  handleDownload();
+                                  saveToHistory(userInput, currentType);
+                                }} 
+                                id="downloadBtn" 
+                                className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-xl shadow-md hover:shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1 text-[13px] sm:text-xs md:text-sm cursor-pointer" 
+                                aria-label={`Download ${downloadFormat.toUpperCase()}`}
+                              >
+                                <span>⬇</span> Download {downloadFormat.toUpperCase()}
+                              </button>
+                            </AdsterraDirectLinkWrapper>
                             <button 
                               onClick={() => {
                                 handleCopy();
@@ -6341,22 +6426,24 @@ export default function App() {
                                         </svg>
                                       </button>
 
-                                      <button
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          triggerInstantDownloadOfItem(item.data, item.type);
-                                        }}
-                                        className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                                          isDarkMode 
-                                            ? "bg-slate-900 border border-slate-850 hover:bg-emerald-500/10 hover:border-emerald-500/20 text-slate-400 hover:text-emerald-400" 
-                                            : "bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-200 text-slate-500 hover:text-emerald-600"
-                                        }`}
-                                        title="Download PNG instantly"
-                                      >
-                                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                                          <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                                        </svg>
-                                      </button>
+                                      <AdsterraDirectLinkWrapper>
+                                        <button
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            triggerInstantDownloadOfItem(item.data, item.type);
+                                          }}
+                                          className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                                            isDarkMode 
+                                              ? "bg-slate-900 border border-slate-850 hover:bg-emerald-500/10 hover:border-emerald-500/20 text-slate-400 hover:text-emerald-400" 
+                                              : "bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-200 text-slate-500 hover:text-emerald-600"
+                                          }`}
+                                          title="Download PNG instantly"
+                                        >
+                                          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                          </svg>
+                                        </button>
+                                      </AdsterraDirectLinkWrapper>
 
                                       <button
                                         onClick={(e) => {
@@ -6569,6 +6656,18 @@ export default function App() {
         {/* Adsterra Responsive Banner (Code 2 Mobile 320x50, Code 3 Desktop 728x90) */}
         <AdsterraResponsiveBanner onNavigateInternal={navigate} />
 
+        {/* Active Symbology ISO/GS1 AEO Specification, Deep-Link Formula & Format FAQ */}
+        <React.Suspense fallback={null}>
+          <SymbologyAeoCard
+            currentPath={currentPath}
+            currentType={currentType}
+            currentData={userInput}
+            isDarkMode={isDarkMode}
+            navigate={navigate}
+            showToast={showToast}
+          />
+        </React.Suspense>
+
         {/* Technical Educational Manual & AdSense Content Core */}
         <React.Suspense fallback={<div className="py-8 text-center text-slate-500 text-xs">Loading educational guide...</div>}>
           <EducationalGuide isDarkMode={isDarkMode} navigate={navigate} />
@@ -6644,42 +6743,47 @@ export default function App() {
               <h4 className="text-xs font-extrabold uppercase tracking-widest text-blue-400">Barcode Suite</h4>
               <ul className="space-y-2 text-xs font-medium text-slate-400">
                 <li>
-                  <button onClick={() => { navigate("/code128-generator"); setIsAutoDetectEnabled(false); }} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <a href="/code128-generator" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/code128-generator"); setIsAutoDetectEnabled(false); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
                     Code 128 Barcode Generator
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => { navigate("/ean13-generator"); setIsAutoDetectEnabled(false); }} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <a href="/ean13-generator" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/ean13-generator"); setIsAutoDetectEnabled(false); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
                     EAN-13 Product Barcodes
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => { navigate("/upca-generator"); setIsAutoDetectEnabled(false); }} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <a href="/upca-generator" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/upca-generator"); setIsAutoDetectEnabled(false); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
                     UPC-A Retail Symbology
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => { navigate("/gs1-barcode-generator"); setIsAutoDetectEnabled(false); }} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <a href="/gs1-barcode-generator" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/gs1-barcode-generator"); setIsAutoDetectEnabled(false); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
                     GS1-128 Supply Chain Barcodes
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => { navigate("/qr-code-generator"); setIsAutoDetectEnabled(false); }} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <a href="/qr-code-generator" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/qr-code-generator"); setIsAutoDetectEnabled(false); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
                     Custom QR Code Maker
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => navigate("/barcode-scanner")} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <a href="/barcode-scanner" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/barcode-scanner"); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
                     Online Web Camera Scanner
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => navigate("/bulk-barcode-generator")} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <a href="/bulk-barcode-generator" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/bulk-barcode-generator"); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
                     Bulk Batch Barcode Creator
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => setIsSheetModalOpen(true)} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <a href="/saved-projects" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/saved-projects"); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
+                    ⭐ Saved Projects Vault
+                  </a>
+                </li>
+                <li>
+                  <button type="button" onClick={() => setIsSheetModalOpen(true)} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
                     🖨️ A4 Label Printing Wizard
                   </button>
                 </li>
@@ -6688,72 +6792,77 @@ export default function App() {
 
             {/* Column 3: Blog & Knowledge Section */}
             <div className="space-y-3">
-              <h4 className="text-xs font-extrabold uppercase tracking-widest text-blue-400">Blog & Knowledge Base</h4>
+              <h4 className="text-xs font-extrabold uppercase tracking-widest text-blue-400">Blog &amp; Knowledge Base</h4>
               <ul className="space-y-2 text-xs font-medium text-slate-400">
                 <li>
-                  <button onClick={() => navigate("/blog")} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left flex items-center gap-1.5">
-                    <span>📰</span> Barcode Blog & Guides
-                  </button>
+                  <a href="/blog" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/blog"); } }} className="hover:text-white transition-colors cursor-pointer no-underline flex items-center gap-1.5">
+                    <span>📰</span> Barcode Blog &amp; Guides
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => navigate("/blog/gs1-guide")} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <a href="/blog/gs1-guide" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/blog/gs1-guide"); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
                     GS1 Barcode Compliance
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => navigate("/blog/ean13-vs-code128")} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <a href="/blog/ean13-vs-code128" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/blog/ean13-vs-code128"); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
                     EAN-13 vs Code 128 Comparison
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => navigate("/blog/barcode-scanner-app-guide")} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <a href="/blog/barcode-scanner-app-guide" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/blog/barcode-scanner-app-guide"); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
                     Camera Scanner Best Practices
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => navigate("/blog/print-quality-dpi-guide")} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
-                    Barcode Print Quality & DPI
-                  </button>
+                  <a href="/blog/print-quality-dpi-guide" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/blog/print-quality-dpi-guide"); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
+                    Barcode Print Quality &amp; DPI
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => navigate("/pricing")} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left flex items-center gap-1.5 text-emerald-400 font-bold">
-                    <span>💳</span> Pricing & Free Commercial Plans
-                  </button>
+                  <a href="/pricing" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/pricing"); } }} className="hover:text-white transition-colors cursor-pointer no-underline flex items-center gap-1.5 text-emerald-400 font-bold">
+                    <span>💳</span> Pricing &amp; Free Commercial Plans
+                  </a>
                 </li>
               </ul>
             </div>
 
             {/* Column 4: Company & Support */}
             <div className="space-y-3">
-              <h4 className="text-xs font-extrabold uppercase tracking-widest text-blue-400">Company & Support</h4>
+              <h4 className="text-xs font-extrabold uppercase tracking-widest text-blue-400">Company &amp; Support</h4>
               <ul className="space-y-2 text-xs font-medium text-slate-400">
                 <li>
-                  <button onClick={() => navigate("/about-us")} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
-                    About Us & Mission
-                  </button>
+                  <a href="/about-us" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/about-us"); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
+                    About Us &amp; Mission
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => navigate("/contact-us")} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <a href="/author" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/author"); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
+                    Author &amp; Engineering Bio
+                  </a>
+                </li>
+                <li>
+                  <a href="/contact-us" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/contact-us"); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
                     Contact Support
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => navigate("/faq")} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
-                    Help Center & FAQ
-                  </button>
+                  <a href="/faq" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/faq"); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
+                    Help Center &amp; FAQ
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => navigate("/feedback")} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
-                    ⭐ User Feedback & Ratings
-                  </button>
+                  <a href="/feedback" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/feedback"); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
+                    ⭐ User Feedback &amp; Ratings
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => setIsSubscriptionModalOpen(true)} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <button type="button" onClick={() => setIsSubscriptionModalOpen(true)} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
                     💎 Commercial License Plans
                   </button>
                 </li>
                 <li>
-                  <button onClick={() => setIsReferralModalOpen(true)} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <button type="button" onClick={() => setIsReferralModalOpen(true)} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
                     🎁 Referral Rewards Program
                   </button>
                 </li>
@@ -6763,20 +6872,10 @@ export default function App() {
                   <li className="pt-2 border-t border-slate-800 space-y-1.5">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400">👑 Owner Portal Active</span>
-                      <button onClick={handleOwnerLogout} className="text-[10px] text-slate-400 hover:text-rose-400 cursor-pointer">Lock</button>
+                      <button type="button" onClick={handleOwnerLogout} className="text-[10px] text-slate-400 hover:text-rose-400 cursor-pointer">Lock</button>
                     </div>
                     <div>
-                      <button onClick={() => navigate("/author")} className="hover:text-amber-300 transition-colors cursor-pointer bg-transparent border-none p-0 text-left text-amber-200 text-xs">
-                        👨‍💻 Author Profile (Owner Only)
-                      </button>
-                    </div>
-                    <div>
-                      <button onClick={() => navigate("/sitemap")} className="hover:text-amber-300 transition-colors cursor-pointer bg-transparent border-none p-0 text-left text-amber-200 text-xs">
-                        🗺️ HTML Sitemap (Owner Only)
-                      </button>
-                    </div>
-                    <div>
-                      <button onClick={() => setIsOwnerDashboardOpen(true)} className="hover:text-emerald-300 transition-colors cursor-pointer bg-transparent border-none p-0 text-left text-emerald-300 text-xs font-bold">
+                      <button type="button" onClick={() => setIsOwnerDashboardOpen(true)} className="hover:text-emerald-300 transition-colors cursor-pointer bg-transparent border-none p-0 text-left text-emerald-300 text-xs font-bold">
                         ⚙️ Owner Command Center
                       </button>
                     </div>
@@ -6784,9 +6883,10 @@ export default function App() {
                 ) : (
                   <li className="pt-2 border-t border-slate-800">
                     <button 
+                      type="button"
                       onClick={handlePromptOwnerLogin} 
                       className="hover:text-amber-300 transition-colors cursor-pointer bg-transparent border-none p-0 text-left text-[11px] text-slate-500 hover:text-slate-300 flex items-center gap-1"
-                      title="Only verified site owner can access author credentials & site directory"
+                      title="Only verified site owner can access Fleet Command Center"
                     >
                       <span>🔒</span> Owner Portal (sukanta.singha786@gmail.com)
                     </button>
@@ -6797,32 +6897,42 @@ export default function App() {
 
             {/* Column 5: Legal & Policy */}
             <div className="space-y-3">
-              <h4 className="text-xs font-extrabold uppercase tracking-widest text-blue-400">Legal & Governance</h4>
+              <h4 className="text-xs font-extrabold uppercase tracking-widest text-blue-400">Legal &amp; Governance</h4>
               <ul className="space-y-2 text-xs font-medium text-slate-400">
                 <li>
-                  <button onClick={() => navigate("/privacy-policy")} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <a href="/privacy-policy" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/privacy-policy"); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
                     Privacy Policy
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => navigate("/terms-of-service")} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <a href="/terms-of-service" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/terms-of-service"); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
                     Terms of Service
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => navigate("/editorial-policy")} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <a href="/editorial-policy" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/editorial-policy"); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
                     Editorial Policy
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => navigate("/cookies-policy")} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <a href="/cookies-policy" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/cookies-policy"); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
                     Cookies Policy
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => navigate("/disclaimer")} className="hover:text-white transition-colors cursor-pointer bg-transparent border-none p-0 text-left">
+                  <a href="/disclaimer" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/disclaimer"); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
                     Print Disclaimer
-                  </button>
+                  </a>
+                </li>
+                <li>
+                  <a href="/sitemap" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/sitemap"); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
+                    HTML Sitemap
+                  </a>
+                </li>
+                <li>
+                  <a href="/search" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/search"); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
+                    Search Tools &amp; Guides
+                  </a>
                 </li>
               </ul>
             </div>
@@ -6856,8 +6966,8 @@ export default function App() {
                   <span className="text-yellow-400 font-bold text-xs uppercase tracking-wider">{REAL_DATA[activeDropdown].title}</span>
                   <button 
                     onClick={() => setActiveDropdown(null)} 
-                    className="text-slate-400 hover:text-red-500 font-extrabold text-xs flex items-center justify-center w-6 h-6 rounded-full hover:bg-slate-800 transition-all cursor-pointer"
-                    aria-label="Close"
+                    className="text-slate-400 hover:text-red-500 font-extrabold text-sm flex items-center justify-center w-11 h-11 min-w-[44px] min-h-[44px] rounded-full hover:bg-slate-800 transition-all cursor-pointer"
+                    aria-label="Close information dialog"
                   >
                     ✕
                   </button>
@@ -6871,9 +6981,16 @@ export default function App() {
       {isTypeModalOpen && (
         <div className="modal-overlay" onClick={() => { setIsTypeModalOpen(false); setTypeSearchQuery(""); }}>
             <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-                <div className="px-6 py-4 bg-slate-50 text-[12px] font-extrabold text-slate-500 uppercase tracking-wider border-b border-slate-100 flex justify-between items-center">
+                <div className="px-6 py-3 bg-slate-50 text-[12px] font-extrabold text-slate-500 uppercase tracking-wider border-b border-slate-100 flex justify-between items-center">
                   <span>SELECT BARCODE FORMAT ({BARCODE_TYPES.length}+ STANDARDS)</span>
-                  <button onClick={() => { setIsTypeModalOpen(false); setTypeSearchQuery(""); }} className="text-slate-400 hover:text-red-500 font-extrabold cursor-pointer text-sm">✕</button>
+                  <button
+                    type="button"
+                    onClick={() => { setIsTypeModalOpen(false); setTypeSearchQuery(""); }}
+                    aria-label="Close barcode format selector"
+                    className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-red-500 hover:bg-slate-200/70 font-extrabold cursor-pointer text-sm transition-colors"
+                  >
+                    ✕
+                  </button>
                 </div>
                 <div className="p-3 border-b border-slate-100 bg-white">
                   <input
@@ -6923,9 +7040,16 @@ export default function App() {
       {isBulkTypeModalOpen && (
         <div className="modal-overlay" onClick={() => { setIsBulkTypeModalOpen(false); setTypeSearchQuery(""); }}>
             <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-                <div className="px-6 py-4 bg-slate-50 text-[12px] font-extrabold text-slate-500 uppercase tracking-wider border-b border-slate-100 flex justify-between items-center">
+                <div className="px-6 py-3 bg-slate-50 text-[12px] font-extrabold text-slate-500 uppercase tracking-wider border-b border-slate-100 flex justify-between items-center">
                   <span>SELECT BULK BARCODE FORMAT</span>
-                  <button onClick={() => { setIsBulkTypeModalOpen(false); setTypeSearchQuery(""); }} className="text-slate-400 hover:text-red-500 font-extrabold cursor-pointer text-sm">✕</button>
+                  <button
+                    type="button"
+                    onClick={() => { setIsBulkTypeModalOpen(false); setTypeSearchQuery(""); }}
+                    aria-label="Close bulk barcode format selector"
+                    className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-red-500 hover:bg-slate-200/70 font-extrabold cursor-pointer text-sm transition-colors"
+                  >
+                    ✕
+                  </button>
                 </div>
                 <div className="p-3 border-b border-slate-100 bg-white">
                   <input
@@ -6995,8 +7119,9 @@ export default function App() {
                             </p>
                         </div>
                         <button 
+                          type="button"
                           onClick={() => setIsSheetModalOpen(false)}
-                          className="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-red-500 font-extrabold text-sm transition-all cursor-pointer"
+                          className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-red-500 font-extrabold text-sm transition-all cursor-pointer shrink-0"
                           aria-label="Close A4 Label Wizard"
                           title="Close A4 Label Wizard"
                         >
@@ -7435,8 +7560,9 @@ export default function App() {
         >
           <span className="flex-1 leading-snug">{toastMessage}</span>
           <button
+            type="button"
             onClick={() => setToastMessage(null)}
-            className="w-6 h-6 rounded-full bg-black/20 hover:bg-black/40 flex items-center justify-center text-white text-[11px] font-extrabold cursor-pointer shrink-0 transition-all"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-black/20 hover:bg-black/40 flex items-center justify-center text-white text-xs font-extrabold cursor-pointer shrink-0 transition-all"
             aria-label="Dismiss notification"
           >
             ✕
@@ -7446,18 +7572,30 @@ export default function App() {
 
       {/* Secret Owner Verification Gate - Strict Single Owner Lock (sukanta.singha786@gmail.com only) */}
       {isOwnerGateOpen && (
-        <div className="fixed inset-0 z-[4000] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade">
+        <div
+          className="fixed inset-0 z-[4000] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade"
+          onClick={() => {
+            setIsOwnerGateOpen(false);
+            setOwnerGateError("");
+          }}
+        >
           <div 
             className={`w-full max-w-md rounded-2xl border p-6 shadow-2xl relative transition-all duration-300 ${
               isDarkMode ? "bg-slate-900 border-slate-700 text-white" : "bg-white border-slate-200 text-slate-900"
             }`}
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Owner Verification Gate"
           >
             <button
+              type="button"
               onClick={() => {
                 setIsOwnerGateOpen(false);
                 setOwnerGateError("");
               }}
-              className="absolute top-4 right-4 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-slate-400 hover:text-white bg-slate-800/60 hover:bg-slate-700 cursor-pointer"
+              aria-label="Close Owner Verification Gate"
+              className="absolute top-3 right-3 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-sm font-bold text-slate-400 hover:text-white bg-slate-800/60 hover:bg-slate-700 cursor-pointer transition-colors"
             >
               ✕
             </button>
@@ -7473,7 +7611,7 @@ export default function App() {
             </div>
 
             <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-[11px] text-blue-400 mb-4 leading-relaxed">
-              Fleet Admin & 50 AI Agents are strictly confidential. Access is granted only to the verified website owner: <strong>sukanta.singha786@gmail.com</strong>.
+              Fleet Admin &amp; 50 AI Agents are strictly confidential. Access is granted only to the verified website owner: <strong>sukanta.singha786@gmail.com</strong>.
             </div>
 
             {ownerGateError && (
@@ -7497,8 +7635,10 @@ export default function App() {
                 
                 try {
                   sessionStorage.setItem("barcoder_owner_auth", "sukanta.singha786@gmail.com");
+                  localStorage.setItem("owner_access_sukanta", "true");
                 } catch {}
 
+                setIsOwnerAuth(true);
                 setIsOwnerGateOpen(false);
                 setOwnerGateError("");
                 showToast("👑 Welcome Sukanta Singha! Owner Fleet Unlocked.");
@@ -7607,8 +7747,14 @@ export default function App() {
 
         {/* 2026 SEO Growth Hub & Million Traffic Engine (Owner Only: sukanta.singha786@gmail.com) */}
         {isSeoHubOpen && checkIsOwnerAuthenticated() && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
-            <div className="w-full max-w-5xl my-auto animate-scale-up max-h-[92vh] overflow-y-auto rounded-2xl shadow-2xl">
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm overflow-y-auto"
+            onClick={() => setIsSeoHubOpen(false)}
+          >
+            <div
+              className="w-full max-w-5xl my-auto animate-scale-up max-h-[92vh] overflow-y-auto rounded-2xl shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
               <SeoGrowthHub2026
                 isDarkMode={isDarkMode}
                 onClose={() => setIsSeoHubOpen(false)}
