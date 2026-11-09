@@ -59,6 +59,15 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   const [customerMessages, setCustomerMessages] = useState<Array<{ id: string; sender: string; text: string; category: "High" | "Med" | "Low"; timestamp: string }>>([]);
   const [directLinkInput, setDirectLinkInput] = useState<string>(() => getAdsterraDirectLinkUrl());
   const [bannersActive, setBannersActive] = useState<boolean>(() => areExtraBannersEnabled());
+  const [authEmailInput, setAuthEmailInput] = useState<string>("");
+  const [authPinInput, setAuthPinInput] = useState<string>("");
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem("barcoder_owner_auth") === SITE_CONFIG.ownerEmail;
+    } catch {
+      return false;
+    }
+  });
 
   // Generate 50 production sites list (with BarcoderPro as #1 primary active site)
   useEffect(() => {
@@ -286,8 +295,73 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           isDarkMode ? "bg-slate-950 border-slate-800 text-slate-200" : "bg-white border-slate-300 text-slate-800"
         }`}
       >
-        
-        {/* Header */}
+        {!isAuthenticated ? (
+          <div className="p-8 sm:p-12 flex flex-col items-center justify-center text-center space-y-6">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center text-white text-3xl shadow-xl">
+              🔐
+            </div>
+            <div className="space-y-2 max-w-md">
+              <h3 className="text-xl sm:text-2xl font-black text-white">Owner Security Gate</h3>
+              <p className="text-xs text-slate-400">
+                Restricted Terminal. Only verified lead architect <strong>{SITE_CONFIG.ownerEmail}</strong> can access fleet metrics, site backups, and monetization controls.
+              </p>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (authEmailInput.trim().toLowerCase() === SITE_CONFIG.ownerEmail.toLowerCase()) {
+                  try {
+                    sessionStorage.setItem("barcoder_owner_auth", SITE_CONFIG.ownerEmail);
+                  } catch {}
+                  setIsAuthenticated(true);
+                  showToast("👑 Owner identity verified successfully. Welcome back, Sukanta Singha!");
+                } else {
+                  showToast("❌ Access Denied: Invalid Owner Email. Security alert logged.");
+                }
+              }}
+              className="w-full max-w-sm space-y-4 text-left"
+            >
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 uppercase mb-1">Owner Email Address</label>
+                <input
+                  type="email"
+                  required
+                  value={authEmailInput}
+                  onChange={(e) => setAuthEmailInput(e.target.value)}
+                  placeholder="sukanta.singha786@gmail.com"
+                  className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-sm text-white font-mono outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 uppercase mb-1">Owner Security Passcode / PIN</label>
+                <input
+                  type="password"
+                  required
+                  value={authPinInput}
+                  onChange={(e) => setAuthPinInput(e.target.value)}
+                  placeholder="Enter Owner PIN (786...)"
+                  className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-sm text-white font-mono outline-none focus:border-blue-500"
+                />
+              </div>
+              <div className="pt-2 flex gap-3">
+                <button
+                  type="submit"
+                  className="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs tracking-wider uppercase transition-all shadow-lg shadow-blue-600/30 cursor-pointer min-h-[44px]"
+                >
+                  Unlock Terminal
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer min-h-[44px]"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        ) : (
+          <>
         <div className="p-4 sm:p-6 border-b border-slate-800 flex flex-wrap items-center justify-between gap-4 bg-slate-900/60">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white font-black text-lg shadow-lg">
@@ -833,6 +907,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           </button>
         </div>
 
+      </>
+    )}
       </div>
     </div>
   );

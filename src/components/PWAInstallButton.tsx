@@ -5,6 +5,63 @@ interface PWAInstallButtonProps {
   onShowToast?: (msg: string) => void;
 }
 
+export const PWADownloadBanner: React.FC<{ onShowToast?: (msg: string) => void }> = ({ onShowToast }) => {
+  const { isInstallable, isInstalled, install } = usePWAInstall();
+  const [dismissed, setDismissed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("barcoder_pwa_banner_dismissed") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  if (isInstalled || dismissed || !isInstallable) {
+    return null;
+  }
+
+  return (
+    <div className="w-full bg-gradient-to-r from-blue-900/95 via-indigo-900/95 to-slate-900/95 border-b border-blue-500/30 px-3 sm:px-4 py-2.5 text-white flex items-center justify-between gap-3 text-xs z-40 relative shadow-md">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <div className="w-8 h-8 rounded-xl bg-blue-600 flex items-center justify-center shrink-0 shadow-md font-black text-sm">
+          📱
+        </div>
+        <div className="min-w-0">
+          <p className="font-extrabold truncate text-white text-xs sm:text-sm">Install Barcoder Pro Mobile App</p>
+          <p className="text-[11px] text-blue-200 truncate">1-Click install for offline POS &amp; lightning-fast batch labeling</p>
+        </div>
+      </div>
+      <div className="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={async () => {
+            const accepted = await install();
+            if (accepted && onShowToast) {
+              onShowToast('📲 Barcoder Pro installed successfully!');
+            }
+          }}
+          className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-black text-xs transition-colors shadow-md cursor-pointer whitespace-nowrap min-h-[36px]"
+        >
+          Download App
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setDismissed(true);
+            try {
+              localStorage.setItem("barcoder_pwa_banner_dismissed", "true");
+            } catch {}
+          }}
+          aria-label="Close install banner"
+          className="w-7 h-7 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs font-bold transition-colors cursor-pointer min-h-[28px] min-w-[28px]"
+          title="Close"
+        >
+          ✕
+        </button>
+      </div>
+    </div>
+  );
+};
+
 export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ onShowToast }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState<boolean>(false);

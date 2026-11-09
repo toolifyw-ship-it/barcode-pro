@@ -29,7 +29,7 @@ import { sanitizeBarcodeInput, sanitizeBulkInput, escapeHtml } from "./lib/sanit
 import { AdsterraRectangle300x250, AdsterraResponsiveBanner, AdsterraNativeBanner } from "./components/AdsterraBanners";
 import { AdsterraDirectLinkWrapper } from "./lib/adsterraMonetization";
 import { SEOHead } from "./components/SEOHead";
-import { PWAInstallButton, OfflineReadyIndicator } from "./components/PWAInstallButton";
+import { PWAInstallButton, OfflineReadyIndicator, PWADownloadBanner } from "./components/PWAInstallButton";
 import { SmartPayloadTemplates } from "./components/SmartPayloadTemplates";
 import type { ReferralState } from "./components/ReferralModal";
 import type { SavedBarcodeProject, ProjectCategory } from "./components/ProjectsDashboard";
@@ -1287,6 +1287,45 @@ export default function App() {
 
   const logoTapRef = useRef<{ count: number; lastTime: number }>({ count: 0, lastTime: 0 });
 
+  const OWNER_LOCKOUT_KEY = "barcoder_owner_lockout_until";
+  const OWNER_FAIL_COUNT_KEY = "barcoder_owner_fail_count";
+
+  const getOwnerLockoutSeconds = (): number => {
+    try {
+      const until = Number(localStorage.getItem(OWNER_LOCKOUT_KEY) || "0");
+      const diff = until - Date.now();
+      return diff > 0 ? Math.ceil(diff / 1000) : 0;
+    } catch {
+      return 0;
+    }
+  };
+
+  const getOwnerFailCount = (): number => {
+    try {
+      return Number(localStorage.getItem(OWNER_FAIL_COUNT_KEY) || "0");
+    } catch {
+      return 0;
+    }
+  };
+
+  const recordOwnerFail = () => {
+    try {
+      const current = getOwnerFailCount() + 1;
+      localStorage.setItem(OWNER_FAIL_COUNT_KEY, String(current));
+      if (current >= 3) {
+        const lockoutUntil = Date.now() + 15 * 60 * 1000; // 15 mins
+        localStorage.setItem(OWNER_LOCKOUT_KEY, String(lockoutUntil));
+      }
+    } catch {}
+  };
+
+  const clearOwnerFails = () => {
+    try {
+      localStorage.removeItem(OWNER_FAIL_COUNT_KEY);
+      localStorage.removeItem(OWNER_LOCKOUT_KEY);
+    } catch {}
+  };
+
   const checkIsOwnerAuthenticated = (): boolean => {
     try {
       return sessionStorage.getItem("barcoder_owner_auth") === "sukanta.singha786@gmail.com";
@@ -1296,6 +1335,13 @@ export default function App() {
   };
 
   const triggerOwnerGate = (target: "fleet" | "agents" | "seo") => {
+    const lockoutSec = getOwnerLockoutSeconds();
+    if (lockoutSec > 0) {
+      const mins = Math.ceil(lockoutSec / 60);
+      showToast(`🚨 System Locked: Too many failed password attempts. Try again in ${mins} minute(s).`);
+      return;
+    }
+
     if (checkIsOwnerAuthenticated()) {
       if (target === "fleet") setIsOwnerDashboardOpen(true);
       else if (target === "seo") setIsSeoHubOpen(true);
@@ -4876,6 +4922,9 @@ export default function App() {
     <div className={`min-h-screen w-full max-w-[100vw] overflow-x-clip font-sans selection:bg-blue-600 selection:text-white flex flex-col justify-between transition-colors duration-300 ${
       isDarkMode ? "bg-[#0b0f1a] text-[#f8fafc]" : "bg-[#f8fafc] text-[#0f172a] "
     }`}>
+      {/* 1-Click Mobile App Download Banner with Small Size X Close Button */}
+      <PWADownloadBanner onShowToast={showToast} />
+
       {/* Asynchronous Non-Blocking Script Loader (afterInteractive Strategy) */}
       <ScriptLoader />
 
@@ -6875,7 +6924,7 @@ export default function App() {
                       <button type="button" onClick={handleOwnerLogout} className="text-[10px] text-slate-400 hover:text-rose-400 cursor-pointer">Lock</button>
                     </div>
                     <div>
-                      <button type="button" onClick={() => setIsOwnerDashboardOpen(true)} className="hover:text-emerald-300 transition-colors cursor-pointer bg-transparent border-none p-0 text-left text-emerald-300 text-xs font-bold">
+                      <button type="button" onClick={() => triggerOwnerGate("fleet")} className="hover:text-emerald-300 transition-colors cursor-pointer bg-transparent border-none p-0 text-left text-emerald-300 text-xs font-bold">
                         ⚙️ Owner Command Center
                       </button>
                     </div>
@@ -7623,16 +7672,27 @@ export default function App() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+                const lockoutSec = getOwnerLockoutSeconds();
+                if (lockoutSec > 0) {
+                  const mins = Math.ceil(lockoutSec / 60);
+                  setOwnerGateError(`🚨 System Locked: Too many failed password attempts. Access temporarily blocked for ${mins} minute(s) for security.`);
+                  return;
+                }
+
                 const normalizedEmail = ownerGateEmail.trim().toLowerCase();
-                if (normalizedEmail !== "sukanta.singha786@gmail.com") {
-                  setOwnerGateError("⛔ Access Denied: Unauthorized email address. Only the verified owner (sukanta.singha786@gmail.com) can unlock this fleet.");
+                const pin = ownerGatePin.trim();
+                if (normalizedEmail !== "sukanta.singha786@gmail.com" || (pin !== "8945" && pin !== "owner2026")) {
+                  recordOwnerFail();
+                  const remaining = 3 - getOwnerFailCount();
+                  if (remaining <= 0) {
+                    setOwnerGateError("🚨 System Locked: 3 consecutive wrong password attempts. Terminal locked for 15 minutes.");
+                  } else {
+                    setOwnerGateError(`⛔ Invalid credentials. Access denied. Warning: ${remaining} attempt(s) remaining before 15-minute system lockout.`);
+                  }
                   return;
                 }
-                if (ownerGatePin.trim() !== "8945" && ownerGatePin.trim() !== "owner2026") {
-                  setOwnerGateError("⛔ Invalid Security PIN. Enter owner master PIN (8945 or owner2026).");
-                  return;
-                }
-                
+
+                clearOwnerFails();
                 try {
                   sessionStorage.setItem("barcoder_owner_auth", "sukanta.singha786@gmail.com");
                   localStorage.setItem("owner_access_sukanta", "true");
@@ -7677,7 +7737,6 @@ export default function App() {
                   <label className="block text-xs font-bold text-slate-300">
                     Security Passkey / PIN
                   </label>
-                  <span className="text-[10px] text-slate-500">Default PIN: 8945</span>
                 </div>
                 <input
                   type="password"
