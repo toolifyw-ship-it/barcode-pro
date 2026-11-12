@@ -497,6 +497,14 @@ export const StaticPages: React.FC<StaticPagesProps> = ({
         );
 
       case "/sitemap": {
+        if (!isOwnerUnlocked) {
+          return (
+            <div className={`p-6 rounded-2xl border ${bgSubCard}`}>
+              <h2 className="font-extrabold text-blue-400 text-sm mb-2">🛡️ Restricted Access</h2>
+              <p className="text-xs text-slate-400">Please unlock the owner session to view the complete site directory.</p>
+            </div>
+          );
+        }
         const categories: DirectoryEntry["category"][] = [
           "Barcode Generators",
           "Workflow Utilities",
