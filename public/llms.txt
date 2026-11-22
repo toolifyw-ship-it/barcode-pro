@@ -28,7 +28,6 @@
 - Saved Projects Vault: __SITE_ORIGIN__/saved-projects
 - Engineering Guides Blog: __SITE_ORIGIN__/blog
 - Technical Help & GS1 FAQ: __SITE_ORIGIN__/faq
-- Complete HTML Sitemap: __SITE_ORIGIN__/sitemap
 
 ## Official Canonical Provenance & E-E-A-T
 - Canonical Origin: __SITE_ORIGIN__/

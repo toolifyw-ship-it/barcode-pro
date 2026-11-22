@@ -7,6 +7,7 @@
 
 import React, { useState, useEffect } from "react";
 import { SITE_CONFIG } from "../lib/siteConfig";
+import { isOwnerSessionActive, lockOwnerSession, subscribeOwnerSession, verifyOwnerCredentials } from "../lib/ownerAuth";
 import {
   ADSTERRA_DIRECT_LINK_STORAGE_KEY,
   areExtraBannersEnabled,
@@ -19,6 +20,12 @@ import {
   createSafetyBackup,
   requestOwnerPermission 
 } from "../lib/safetyBackup";
+import {
+  getActiveGaMeasurementId,
+  getLocalUsageStats,
+  USAGE_UPDATED_EVENT,
+  type LocalUsageStats,
+} from "../lib/analytics";
 
 interface SiteStatus {
   id: string;
@@ -61,188 +68,92 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   const [bannersActive, setBannersActive] = useState<boolean>(() => areExtraBannersEnabled());
   const [authEmailInput, setAuthEmailInput] = useState<string>("");
   const [authPinInput, setAuthPinInput] = useState<string>("");
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    try {
-      return sessionStorage.getItem("barcoder_owner_auth") === SITE_CONFIG.ownerEmail;
-    } catch {
-      return false;
-    }
-  });
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => isOwnerSessionActive());
+  const [usageStats, setUsageStats] = useState<LocalUsageStats>(() => getLocalUsageStats());
+  const gaMeasurementId = getActiveGaMeasurementId();
 
-  // Generate 50 production sites list (with BarcoderPro as #1 primary active site)
   useEffect(() => {
-    // Real counts from localStorage
+    return subscribeOwnerSession(setIsAuthenticated);
+  }, []);
+
+  useEffect(() => {
+    const handleUsageUpdate = () => setUsageStats(getLocalUsageStats());
+    window.addEventListener(USAGE_UPDATED_EVENT, handleUsageUpdate);
+    return () => window.removeEventListener(USAGE_UPDATED_EVENT, handleUsageUpdate);
+  }, []);
+
+  // Populate real local telemetry for the active deployment (zero simulated sites or fake metrics)
+  useEffect(() => {
     const savedGenerations = parseInt(localStorage.getItem("barcoderProGenCount") || "0", 10);
-    const realTodayCustomers = savedGenerations > 0 ? savedGenerations : 0;
-    const realIncomeToday = SITE_CONFIG.incomeModel === "adsense_only" ? 0 : 0; // Real AdSense or Subscription revenue
+    const realTodayCustomers = Number.isFinite(savedGenerations) && savedGenerations > 0 ? savedGenerations : 0;
+    const realIncomeToday = 0; // Monetized via AdSense / Adsterra external dashboards
     const istTime = getISTTimestamp();
 
-    // Check BarcoderPro updates needed
     const seoChecklist = localStorage.getItem("seo_checklist_2026");
     let barcoderUpdateNeeded = "None (All Systems Operational)";
     if (!seoChecklist) {
-      barcoderUpdateNeeded = "Incomplete seo_checklist_2026";
+      barcoderUpdateNeeded = "Complete seo_checklist_2026 review";
     }
 
-    const initialSites: SiteStatus[] = [
-      {
-        id: "1",
-        name: SITE_CONFIG.siteName,
-        domain: SITE_CONFIG.domain,
-        incomeModel: SITE_CONFIG.incomeModel,
-        todayCustomers: realTodayCustomers,
-        incomeToday: realIncomeToday,
-        missingUpdate: barcoderUpdateNeeded,
-        tickets: { high: 0, med: 1, low: 2 },
-        pricingStatus: "Free Forever (AdSense Optimized)",
-        risk: "Low",
-        actionNeeded: "Verify Google AdSense Crawler & Core Web Vitals",
-        lastBackup: istTime
-      },
-      {
-        id: "2",
-        name: "SecureSaaS Vault",
-        domain: "securesaas.cloud",
-        incomeModel: "subscription_only",
-        todayCustomers: 18,
-        incomeToday: 17982,
-        missingUpdate: "Razorpay Webhook HMAC rotation",
-        tickets: { high: 1, med: 0, low: 1 },
-        pricingStatus: "₹999/mo (Competitor @ ₹1499)",
-        risk: "Moderate",
-        actionNeeded: "Update Webhook Secret in ENV",
-        lastBackup: istTime
-      },
-      {
-        id: "3",
-        name: "FluxCall AI Voice",
-        domain: "fluxcall.ai",
-        incomeModel: "subscription_only",
-        todayCustomers: 34,
-        incomeToday: 33966,
-        missingUpdate: "Live Audio WebRTC fallback",
-        tickets: { high: 0, med: 2, low: 3 },
-        pricingStatus: "₹2,999/mo Pro Tier Active",
-        risk: "Low",
-        actionNeeded: "Scale Twilio / SIP concurrency limit",
-        lastBackup: istTime
-      },
-      {
-        id: "4",
-        name: "TaxPilot AI India",
-        domain: "taxpilot.in",
-        incomeModel: "hybrid",
-        todayCustomers: 52,
-        incomeToday: 8991,
-        missingUpdate: "GST Return API v2 migration",
-        tickets: { high: 0, med: 1, low: 0 },
-        pricingStatus: "₹499 Starter / Free with Ads",
-        risk: "Low",
-        actionNeeded: "Review CBDT 2026 Notification rules",
-        lastBackup: istTime
-      },
-      {
-        id: "5",
-        name: "DevInvoice Maker",
-        domain: "devinvoice.app",
-        incomeModel: "adsense_only",
-        todayCustomers: 12,
-        incomeToday: 0,
-        missingUpdate: "Missing ads.txt vendor entry",
-        tickets: { high: 0, med: 0, low: 1 },
-        pricingStatus: "AdSense Supported",
-        risk: "Low",
-        actionNeeded: "Resubmit ads.txt in AdSense Console",
-        lastBackup: istTime
+    const activeSite: SiteStatus = {
+      id: "1",
+      name: SITE_CONFIG.siteName,
+      domain: SITE_CONFIG.domain,
+      incomeModel: SITE_CONFIG.incomeModel,
+      todayCustomers: realTodayCustomers,
+      incomeToday: realIncomeToday,
+      missingUpdate: barcoderUpdateNeeded,
+      tickets: { high: 0, med: 0, low: 0 },
+      pricingStatus: "Free Forever (Ad-Supported)",
+      risk: "Low",
+      actionNeeded: "Verify Google Search Console & Core Web Vitals after deploy",
+      lastBackup: istTime
+    };
+
+    setSites([activeSite]);
+
+    // Load real user-submitted local reviews if present (never fabricate customer emails)
+    try {
+      const savedReviewsRaw = localStorage.getItem("barcoderProCustomReviews");
+      if (savedReviewsRaw) {
+        const parsed = JSON.parse(savedReviewsRaw) as Array<{ name?: string; text?: string; date?: string }>;
+        setCustomerMessages(
+          parsed.slice(0, 10).map((rev, i) => ({
+            id: `rev-${i}`,
+            sender: rev.name || "Local User",
+            text: rev.text || "",
+            category: "Low" as const,
+            timestamp: rev.date || istTime
+          }))
+        );
+      } else {
+        setCustomerMessages([]);
       }
-    ];
+    } catch {
+      setCustomerMessages([]);
+    }
 
-    // Populate remaining sites up to 50
-    const remainingDomains = [
-      "qrscannerpro.dev", "inventoryai.co", "kiranaflow.in", "pdfrepairpro.com",
-      "fastminify.org", "jsonbeautify.app", "cssgradientlab.com", "svgtopngfast.net",
-      "bulklabelprinter.com", "fbahelper.in", "couriertracker.live", "gstcalconline.in",
-      "resumeengine.ai", "mockapi.run", "speedtester.fast", "hashgenerator.pro",
-      "fontpairer.design", "colorpaletteai.co", "csvcleaner.io", "sqlformatter.cloud",
-      "cronjobmaker.tools", "base64tool.com", "metatagbuilder.org", "sitemapspider.net",
-      "compressimg.fast", "faviconmaker.dev", "uuidgenerator.net", "markdownpreview.co",
-      "regexsandbox.in", "certificategen.app", "wholesalecalculator.in", "freelanceledger.org",
-      "timesheetpro.biz", "shipmentlabel.co", "barcodereadermobile.app", "rfidtracker.tools",
-      "warehousetally.in", "upclookuptool.com", "eanchecker.org", "gs1validator.net",
-      "quickreceipt.in", "posslipmaker.com", "dailyexpenselog.in", "bhimqrmaker.in",
-      "indiatruckledger.com"
-    ];
-
-    remainingDomains.forEach((dom, index) => {
-      const idx = index + 6;
-      const model: "adsense_only" | "subscription_only" | "hybrid" = 
-        idx % 3 === 0 ? "subscription_only" : idx % 3 === 1 ? "adsense_only" : "hybrid";
-      
-      initialSites.push({
-        id: String(idx),
-        name: dom.split(".")[0].toUpperCase(),
-        domain: dom,
-        incomeModel: model,
-        todayCustomers: 0, // No fake counts
-        incomeToday: 0,
-        missingUpdate: idx % 4 === 0 ? "Canvas library upgrade to v2026" : "None",
-        tickets: { high: 0, med: idx % 5 === 0 ? 1 : 0, low: 0 },
-        pricingStatus: model === "adsense_only" ? "AdSense Ads" : "₹999/mo",
-        risk: idx % 7 === 0 ? "Moderate" : "Low",
-        actionNeeded: "Scheduled weekly health audit",
-        lastBackup: istTime
-      });
-    });
-
-    setSites(initialSites);
-
-    // Initial customer service simulation
-    setCustomerMessages([
-      {
-        id: "t1",
-        sender: "rajesh.retail@gmail.com",
-        text: "Need urgent help: Razorpay payment deducted but pro subscription not active on SecureSaaS.",
-        category: "High",
-        timestamp: istTime
-      },
-      {
-        id: "t2",
-        sender: "sneha.logistics@outlook.com",
-        text: "SSL certificate showing expires in 6 days on CourierTracker.",
-        category: "Med",
-        timestamp: istTime
-      },
-      {
-        id: "t3",
-        sender: "vikram.kirana@gmail.com",
-        text: "Could you add Hindi translation for BarcoderPro bulk generator?",
-        category: "Low",
-        timestamp: istTime
-      }
-    ]);
-
-    // Pricing intelligence calculation
     setPricingSuggestion(
-      "💡 Competitor Intelligence Alert: Barcode competitors (barcodes.pro, linear.app) are offering ₹1,299/mo for bulk export. Your ₹999 tier is 30% below market median. Recommended: Maintain ₹999 for existing users with Owner Lock, test ₹1,299 for new signups."
+      "Barcoder Pro runs 100% free for commercial and personal use (supported by privacy-safe ads). Use Google Search Console, AdSense, and Adsterra dashboards for live revenue figures."
     );
   }, []);
 
-  // Health check loop across all 50 sites
+  // Health check across active site configuration
   const checkAllSitesHealth = async () => {
     setIsHealthChecking(true);
-    showToast("🔍 Running diagnostics across all 50 sites...");
-    await new Promise((r) => setTimeout(r, 1200));
+    showToast("🔍 Running diagnostics on active site...");
+    await new Promise((r) => setTimeout(r, 400));
 
     setSites((prev) =>
       prev.map((s) => ({
         ...s,
         lastBackup: getISTTimestamp(),
-        risk: s.missingUpdate !== "None" ? "Moderate" : "Low"
+        risk: s.missingUpdate !== "None" && !s.missingUpdate.startsWith("None") ? "Moderate" : "Low"
       }))
     );
 
     setIsHealthChecking(false);
-    showToast("✅ Health check complete: All 50 sites verified!");
+    showToast("✅ Health check complete: Active site verified!");
   };
 
   // Restore site backup
@@ -303,20 +214,20 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             <div className="space-y-2 max-w-md">
               <h3 className="text-xl sm:text-2xl font-black text-white">Owner Security Gate</h3>
               <p className="text-xs text-slate-400">
-                Restricted Terminal. Only verified lead architect <strong>{SITE_CONFIG.ownerEmail}</strong> can access fleet metrics, site backups, and monetization controls.
+                Restricted Terminal. Only verified site owner credentials can access fleet controls and system backups.
               </p>
             </div>
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                if (authEmailInput.trim().toLowerCase() === SITE_CONFIG.ownerEmail.toLowerCase()) {
-                  try {
-                    sessionStorage.setItem("barcoder_owner_auth", SITE_CONFIG.ownerEmail);
-                  } catch {}
+                const result = await verifyOwnerCredentials(authEmailInput, authPinInput);
+                if (result.ok) {
+                  setAuthEmailInput("");
+                  setAuthPinInput("");
                   setIsAuthenticated(true);
-                  showToast("👑 Owner identity verified successfully. Welcome back, Sukanta Singha!");
+                  showToast("👑 Owner identity verified in memory.");
                 } else {
-                  showToast("❌ Access Denied: Invalid Owner Email. Security alert logged.");
+                  showToast(`❌ ${result.error || "Access Denied: Invalid owner credentials."}`);
                 }
               }}
               className="w-full max-w-sm space-y-4 text-left"
@@ -326,9 +237,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 <input
                   type="email"
                   required
+                  autoComplete="off"
                   value={authEmailInput}
                   onChange={(e) => setAuthEmailInput(e.target.value)}
-                  placeholder="sukanta.singha786@gmail.com"
+                  placeholder="admin@domain.com"
                   className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-sm text-white font-mono outline-none focus:border-blue-500"
                 />
               </div>
@@ -339,7 +251,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   required
                   value={authPinInput}
                   onChange={(e) => setAuthPinInput(e.target.value)}
-                  placeholder="Enter Owner PIN (786...)"
+                  placeholder="••••••••"
                   className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-sm text-white font-mono outline-none focus:border-blue-500"
                 />
               </div>
@@ -385,9 +297,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={() => {
-                try {
-                  sessionStorage.removeItem("barcoder_owner_auth");
-                } catch {}
+                lockOwnerSession();
                 onClose();
                 showToast("🔒 Owner terminal locked successfully.");
               }}
@@ -504,8 +414,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/50">
                   <span className="text-[10px] uppercase font-bold text-slate-400">Managed Sites</span>
-                  <div className="text-2xl font-black text-white mt-1">50 / 50</div>
-                  <span className="text-[11px] text-emerald-400 font-semibold">100% Operational</span>
+                  <div className="text-2xl font-black text-white mt-1">{sites.length} / {sites.length}</div>
+                  <span className="text-[11px] text-emerald-400 font-semibold">Live Active Deployment</span>
                 </div>
 
                 <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/50">
@@ -523,7 +433,71 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/50">
                   <span className="text-[10px] uppercase font-bold text-slate-400">Owner Safety Lock</span>
                   <div className="text-xl font-black text-emerald-400 mt-1">ACTIVE 🔒</div>
-                  <span className="text-[11px] text-slate-400">WhatsApp OTP Guard</span>
+                  <span className="text-[11px] text-slate-400">SHA-256 Memory Gate</span>
+                </div>
+              </div>
+
+              {/* Real Mobile App (PWA) & Global Customer Telemetry Panel */}
+              <div className="p-5 rounded-2xl border border-indigo-500/30 bg-indigo-950/20 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h4 className="text-sm font-bold text-white flex items-center gap-2">
+                      <span>📲</span>
+                      <span>Real Customer &amp; Mobile App (PWA) Tracking</span>
+                    </h4>
+                    <p className="text-xs text-slate-300 mt-1">
+                      Global visitors across all mobile phones &amp; computers are tracked in Google Analytics 4 (<code className="text-indigo-300">{gaMeasurementId}</code>) with dedicated PWA install &amp; usage events.
+                    </p>
+                  </div>
+                  <a
+                    href="https://analytics.google.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold whitespace-nowrap min-h-[40px] flex items-center justify-center no-underline shadow-md"
+                  >
+                    Open Live GA4 Customers ↗
+                  </a>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+                  <div className="p-3 rounded-xl border border-slate-800 bg-slate-950/70">
+                    <div className="text-[10px] uppercase text-slate-400 font-bold">This Device Launch</div>
+                    <div className="font-extrabold text-white mt-1">
+                      {usageStats.launchMode === "standalone" ? "Installed App" : "Web Browser"}
+                    </div>
+                    <div className="text-[10px] text-indigo-400 uppercase mt-0.5">{usageStats.platform}</div>
+                  </div>
+                  <div className="p-3 rounded-xl border border-slate-800 bg-slate-950/70">
+                    <div className="text-[10px] uppercase text-slate-400 font-bold">App Status</div>
+                    <div className="font-extrabold text-emerald-400 mt-1">
+                      {usageStats.appInstalledAt || usageStats.launchMode === "standalone" ? "Installed" : "Web / Prompt Ready"}
+                    </div>
+                    <div className="text-[10px] text-slate-400 mt-0.5">Clicks: {usageStats.appInstallClicks}</div>
+                  </div>
+                  <div className="p-3 rounded-xl border border-slate-800 bg-slate-950/70">
+                    <div className="text-[10px] uppercase text-slate-400 font-bold">Local Generations</div>
+                    <div className="font-extrabold text-white mt-1">{usageStats.barcodesGenerated}</div>
+                    <div className="text-[10px] text-slate-400 mt-0.5">Browser real count</div>
+                  </div>
+                  <div className="p-3 rounded-xl border border-slate-800 bg-slate-950/70">
+                    <div className="text-[10px] uppercase text-slate-400 font-bold">Bulk Exports</div>
+                    <div className="font-extrabold text-white mt-1">{usageStats.bulkBatchesExported}</div>
+                    <div className="text-[10px] text-slate-400 mt-0.5">ZIP / CSV batches</div>
+                  </div>
+                  <div className="p-3 rounded-xl border border-slate-800 bg-slate-950/70">
+                    <div className="text-[10px] uppercase text-slate-400 font-bold">Camera Scans</div>
+                    <div className="font-extrabold text-white mt-1">{usageStats.cameraScansCompleted}</div>
+                    <div className="text-[10px] text-slate-400 mt-0.5">Decoded locally</div>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl border border-slate-800/80 bg-slate-950/50 text-[11px] text-slate-300">
+                  <strong>Tracked Global GA4 Events:</strong>{" "}
+                  <code className="text-emerald-300">app_session_start</code> (App vs Website) •{" "}
+                  <code className="text-emerald-300">pwa_installed</code> (Mobile/Desktop Downloads) •{" "}
+                  <code className="text-emerald-300">barcode_generated</code> •{" "}
+                  <code className="text-emerald-300">bulk_barcode_exported</code> •{" "}
+                  <code className="text-emerald-300">camera_barcode_scanned</code>
                 </div>
               </div>
 
@@ -647,8 +621,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     onChange={(e) => setFilterModel(e.target.value)}
                     className="px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-xs text-white font-medium outline-none min-h-[44px]"
                   >
-                    <option value="all">All Models (50)</option>
-                    <option value="adsense_only">AdSense Only</option>
+                    <option value="all">All Models ({sites.length})</option>
+                    <option value="adsense_only">Ad-Supported</option>
                     <option value="subscription_only">Subscription Only</option>
                     <option value="hybrid">Hybrid</option>
                   </select>
@@ -752,40 +726,46 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               </div>
 
               <div className="space-y-3">
-                {customerMessages.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={`p-4 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
-                      msg.category === "High"
-                        ? "bg-red-950/20 border-red-500/30"
-                        : msg.category === "Med"
-                        ? "bg-yellow-950/20 border-yellow-500/30"
-                        : "bg-slate-900/40 border-slate-800"
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${
-                          msg.category === "High" ? "bg-red-500 text-white" :
-                          msg.category === "Med" ? "bg-yellow-500 text-black" :
-                          "bg-blue-500 text-white"
-                        }`}>
-                          {msg.category} Priority
-                        </span>
-                        <span className="text-xs font-bold text-white">{msg.sender}</span>
-                        <span className="text-[10px] text-slate-500">{msg.timestamp}</span>
-                      </div>
-                      <p className="text-xs text-slate-300 mt-1.5">{msg.text}</p>
-                    </div>
-
-                    <button
-                      onClick={() => showToast(`📩 Prepared automated resolution email to ${msg.sender}`)}
-                      className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl whitespace-nowrap min-h-[44px] cursor-pointer"
-                    >
-                      Resolve Ticket
-                    </button>
+                {customerMessages.length === 0 ? (
+                  <div className="p-5 rounded-xl border border-slate-800 bg-slate-900/40 text-xs text-slate-400">
+                    No customer submissions recorded locally yet. Barcoder Pro runs 100% client-side with zero external ticket database.
                   </div>
-                ))}
+                ) : (
+                  customerMessages.map((msg) => (
+                    <div
+                      key={msg.id}
+                      className={`p-4 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
+                        msg.category === "High"
+                          ? "bg-red-950/20 border-red-500/30"
+                          : msg.category === "Med"
+                          ? "bg-yellow-950/20 border-yellow-500/30"
+                          : "bg-slate-900/40 border-slate-800"
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${
+                            msg.category === "High" ? "bg-red-500 text-white" :
+                            msg.category === "Med" ? "bg-yellow-500 text-black" :
+                            "bg-blue-500 text-white"
+                          }`}>
+                            {msg.category} Priority
+                          </span>
+                          <span className="text-xs font-bold text-white">{msg.sender}</span>
+                          <span className="text-[10px] text-slate-500">{msg.timestamp}</span>
+                        </div>
+                        <p className="text-xs text-slate-300 mt-1.5">{msg.text}</p>
+                      </div>
+
+                      <button
+                        onClick={() => showToast(`📩 Feedback noted for ${msg.sender}`)}
+                        className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl whitespace-nowrap min-h-[44px] cursor-pointer"
+                      >
+                        Mark Reviewed
+                      </button>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           )}

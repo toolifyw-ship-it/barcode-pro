@@ -11,7 +11,9 @@ import {
 } from "./lib/dynamicEngines";
 import { ScriptLoader } from "./components/ScriptLoader";
 import { SITE_CONFIG } from "./lib/siteConfig";
+import { isOwnerSessionActive, lockOwnerSession, subscribeOwnerSession, verifyOwnerCredentials } from "./lib/ownerAuth";
 import { getBaseUrl, getDynamicUrl } from "./lib/urlHelper";
+import { recordBarcodeGeneration, recordBulkExport, recordCameraScan } from "./lib/analytics";
 import { 
   getISTTimestamp, 
   isISTMidnightResetNeeded, 
@@ -33,6 +35,18 @@ import { PWAInstallButton, OfflineReadyIndicator, PWADownloadBanner } from "./co
 import { SmartPayloadTemplates } from "./components/SmartPayloadTemplates";
 import type { ReferralState } from "./components/ReferralModal";
 import type { SavedBarcodeProject, ProjectCategory } from "./components/ProjectsDashboard";
+import {
+  changeVaultPassword,
+  clearEncryptedVault,
+  disableVaultEncryption,
+  enableAndEncryptVault,
+  isSubtleCryptoAvailable,
+  LEGACY_PLAINTEXT_STORAGE_KEY,
+  readEncryptedVaultEnvelope,
+  saveProjectsWithSession,
+  unlockEncryptedVault,
+  type VaultCryptoSession,
+} from "./lib/vaultCrypto";
 
 // Lazy-loaded components for optimal Core Web Vitals & lightweight mobile bundle
 const CookieConsentBanner = React.lazy(() => import("./components/CookieConsentBanner").then(m => ({ default: m.CookieConsentBanner })));
@@ -579,11 +593,25 @@ export default function App() {
     "/pricing"
   ];
 
+  const VALID_BLOG_PATHS = [
+    "/blog",
+    "/blog/",
+    "/blog/what-is-code128",
+    "/blog/what-is-ean13",
+    "/blog/what-is-upc",
+    "/blog/barcode-vs-qr-code",
+    "/blog/gs1-guide",
+    "/blog/ean13-vs-code128",
+    "/blog/print-quality-dpi-guide",
+    "/blog/barcode-scanner-app-guide",
+  ];
+
   const isStaticPath = (p: string) => STATIC_PAGES_LIST.includes(p);
-  const isBlogPath = (p: string) => p === "/blog" || p === "/blog/" || p.startsWith("/blog/");
+  const isBlogPath = (p: string) => VALID_BLOG_PATHS.includes(p);
   const isScannerPath = (p: string) => p === "/barcode-scanner";
   const isBulkPath = (p: string) => p === "/bulk-barcode-generator";
   const isProjectsPath = (p: string) => p === "/saved-projects" || p === "/favorites";
+  const isHomeOrFormatPath = (p: string) => p === "/" || p === "/index.html" || Boolean(PATH_TO_FORMAT_MAP[p]);
 
   const [userInput, setUserInput] = useState<string>("1000202856");
 
@@ -939,18 +967,22 @@ export default function App() {
   const [isSeoHubOpen, setIsSeoHubOpen] = useState<boolean>(false);
   const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState<boolean>(false);
 
-  // Owner Authentication Protection (sukanta.singha786@gmail.com)
-  const [isOwnerAuth, setIsOwnerAuth] = useState<boolean>(false);
+  // Owner Authentication Protection (strictly in-memory session, no storage persistence)
+  const [isOwnerAuth, setIsOwnerAuth] = useState<boolean>(() => isOwnerSessionActive());
 
-  const handlePromptOwnerLogin = () => {
-    triggerOwnerGate("fleet");
-  };
+  useEffect(() => {
+    return subscribeOwnerSession((active) => {
+      setIsOwnerAuth(active);
+      if (!active) {
+        setIsOwnerDashboardOpen(false);
+        setIsClaudeAgentsOpen(false);
+        setIsSeoHubOpen(false);
+      }
+    });
+  }, []);
 
   const handleOwnerLogout = () => {
-    try {
-      localStorage.removeItem("owner_access_sukanta");
-    } catch {}
-    setIsOwnerAuth(false);
+    lockOwnerSession();
     showToast("🔒 Owner mode locked successfully. Data protected.");
   };
 
@@ -988,9 +1020,6 @@ export default function App() {
 
       const savedCount = localStorage.getItem("barcoderProReviewCount");
       if (savedCount) setReviewCount(parseInt(savedCount, 10));
-
-      const savedAuth = localStorage.getItem("owner_access_sukanta");
-      if (savedAuth === "true") setIsOwnerAuth(true);
 
       const savedReferral = localStorage.getItem("barcoder_referral_state");
       if (savedReferral) setReferralState(JSON.parse(savedReferral));
@@ -1104,12 +1133,34 @@ export default function App() {
     } catch {}
   }, [userInput, currentType, foregroundColor, backgroundColor]);
 
-  // --- SAVED PROJECTS & FAVORITES VAULT STATE ---
+  // --- SAVED PROJECTS & FAVORITES VAULT STATE (WITH SUBTLECRYPTO VAULT LOCK) ---
   const [savedProjects, setSavedProjects] = useState<SavedBarcodeProject[]>([]);
+  const [isVaultLockEnabled, setIsVaultLockEnabled] = useState<boolean>(false);
+  const [isVaultLocked, setIsVaultLocked] = useState<boolean>(false);
+  const [vaultMeta, setVaultMeta] = useState<{ itemCount: number; updatedAt: number | null }>({
+    itemCount: 0,
+    updatedAt: null,
+  });
+  const vaultSessionRef = useRef<VaultCryptoSession | null>(null);
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem("barcoderProSavedProjects");
+      const encryptedEnvelope = readEncryptedVaultEnvelope();
+      if (encryptedEnvelope) {
+        try {
+          localStorage.removeItem(LEGACY_PLAINTEXT_STORAGE_KEY);
+        } catch {}
+        setIsVaultLockEnabled(true);
+        setIsVaultLocked(true);
+        setVaultMeta({
+          itemCount: encryptedEnvelope.itemCount,
+          updatedAt: encryptedEnvelope.updatedAt,
+        });
+        setSavedProjects([]);
+        return;
+      }
+
+      const raw = localStorage.getItem(LEGACY_PLAINTEXT_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
@@ -1121,11 +1172,83 @@ export default function App() {
     }
   }, []);
 
-  const persistSavedProjects = (nextList: SavedBarcodeProject[]) => {
+  const persistSavedProjects = (nextList: SavedBarcodeProject[]): boolean => {
+    if (isVaultLockEnabled) {
+      if (isVaultLocked || !vaultSessionRef.current) {
+        showToast("🔒 Projects Vault is locked. Unlock it first to save changes.");
+        return false;
+      }
+      setSavedProjects(nextList);
+      void saveProjectsWithSession(nextList, vaultSessionRef.current)
+        .then((env) => {
+          setVaultMeta({ itemCount: env.itemCount, updatedAt: env.updatedAt });
+        })
+        .catch((err) => {
+          console.error("Failed to encrypt saved projects:", err);
+          showToast("❌ Browser encryption failed. Verify HTTPS / SubtleCrypto support.");
+        });
+      return true;
+    }
+
     setSavedProjects(nextList);
     try {
-      localStorage.setItem("barcoderProSavedProjects", JSON.stringify(nextList));
+      localStorage.setItem(LEGACY_PLAINTEXT_STORAGE_KEY, JSON.stringify(nextList));
     } catch {}
+    return true;
+  };
+
+  const handleEnableVaultLock = async (password: string) => {
+    const res = await enableAndEncryptVault(savedProjects, password);
+    vaultSessionRef.current = res.session;
+    setIsVaultLockEnabled(true);
+    setIsVaultLocked(false);
+    setVaultMeta({ itemCount: res.envelope.itemCount, updatedAt: res.envelope.updatedAt });
+    showToast("🔒 AES-256 Vault Lock enabled! Projects are now encrypted locally.");
+  };
+
+  const handleUnlockVault = async (password: string) => {
+    const res = await unlockEncryptedVault(password);
+    vaultSessionRef.current = res.session;
+    setSavedProjects(res.projects);
+    setIsVaultLockEnabled(true);
+    setIsVaultLocked(false);
+    setVaultMeta({ itemCount: res.envelope.itemCount, updatedAt: res.envelope.updatedAt });
+    showToast(`🔓 Vault unlocked (${res.projects.length} project${res.projects.length === 1 ? "" : "s"})!`);
+  };
+
+  const handleLockVault = () => {
+    vaultSessionRef.current = null;
+    setSavedProjects([]);
+    setIsVaultLocked(true);
+    showToast("🔒 Vault locked and decrypted data cleared from memory.");
+  };
+
+  const handleChangeVaultPassword = async (currentPassword: string, newPassword: string) => {
+    const res = await changeVaultPassword(currentPassword, newPassword);
+    vaultSessionRef.current = res.session;
+    setSavedProjects(res.projects);
+    setVaultMeta({ itemCount: res.envelope.itemCount, updatedAt: res.envelope.updatedAt });
+    showToast("🔑 Vault password updated with fresh salt & IV!");
+  };
+
+  const handleDisableVaultLock = async (password: string) => {
+    const decryptedProjects = await disableVaultEncryption(password);
+    vaultSessionRef.current = null;
+    setSavedProjects(decryptedProjects);
+    setIsVaultLockEnabled(false);
+    setIsVaultLocked(false);
+    setVaultMeta({ itemCount: 0, updatedAt: null });
+    showToast("🔓 Vault Lock removed. Projects restored to standard local storage.");
+  };
+
+  const handleResetLockedVault = () => {
+    clearEncryptedVault();
+    vaultSessionRef.current = null;
+    setSavedProjects([]);
+    setIsVaultLockEnabled(false);
+    setIsVaultLocked(false);
+    setVaultMeta({ itemCount: 0, updatedAt: null });
+    showToast("🗑️ Encrypted vault cleared. You can now start fresh.");
   };
 
   const handleSaveProject = (
@@ -1133,6 +1256,10 @@ export default function App() {
     category: ProjectCategory,
     markFavorite: boolean
   ) => {
+    if (isVaultLockEnabled && isVaultLocked) {
+      showToast("🔒 Unlock your Projects Vault first to encrypt & save new projects.");
+      return;
+    }
     const cleanData = userInput.trim() || "1000202856";
     const now = Date.now();
     const newProj: SavedBarcodeProject = {
@@ -1152,11 +1279,17 @@ export default function App() {
       createdAt: now,
       updatedAt: now,
     };
-    persistSavedProjects([newProj, ...savedProjects].slice(0, 100));
-    showToast(`💾 Saved "${newProj.name}" to Projects Vault!`);
+    if (persistSavedProjects([newProj, ...savedProjects].slice(0, 100))) {
+      showToast(`💾 Saved "${newProj.name}" to Projects Vault!`);
+    }
   };
 
   const handleQuickSaveActiveProject = () => {
+    if (isVaultLockEnabled && isVaultLocked) {
+      showToast("🔒 Projects Vault is locked. Enter your vault password to save this project.");
+      navigate("/saved-projects");
+      return;
+    }
     const cleanData = userInput.trim() || "1000202856";
     const defaultCategory: ProjectCategory =
       currentType === "QR"
@@ -1327,11 +1460,7 @@ export default function App() {
   };
 
   const checkIsOwnerAuthenticated = (): boolean => {
-    try {
-      return sessionStorage.getItem("barcoder_owner_auth") === "sukanta.singha786@gmail.com";
-    } catch {
-      return false;
-    }
+    return isOwnerSessionActive();
   };
 
   const triggerOwnerGate = (target: "fleet" | "agents" | "seo") => {
@@ -1346,10 +1475,10 @@ export default function App() {
       if (target === "fleet") setIsOwnerDashboardOpen(true);
       else if (target === "seo") setIsSeoHubOpen(true);
       else setIsClaudeAgentsOpen(true);
-      showToast("👑 Owner identity confirmed (sukanta.singha786@gmail.com)");
+      showToast("👑 Owner identity confirmed.");
     } else {
       setPendingAdminTarget(target);
-      setOwnerGateEmail("sukanta.singha786@gmail.com");
+      setOwnerGateEmail("");
       setOwnerGatePin("");
       setOwnerGateError("");
       setIsOwnerGateOpen(true);
@@ -2320,11 +2449,12 @@ export default function App() {
 
     let rawData = quarantine.sanitized;
 
-    // Track real generation count
+    // Track real generation count & consent-gated GA4 event
     try {
       const currentGen = parseInt(localStorage.getItem("barcoderProGenCount") || "0", 10);
       localStorage.setItem("barcoderProGenCount", (currentGen + 1).toString());
     } catch {}
+    recordBarcodeGeneration(currentType);
 
     if (rawData === "") {
       // Fallback seeds when input is blank
@@ -3268,6 +3398,7 @@ export default function App() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+      recordBulkExport("zip", bulkCodes.length);
       showToast(`✅ Downloaded ZIP archive with all ${bulkCodes.length} barcodes!`);
     } catch (err) {
       console.error("ZIP creation error:", err);
@@ -3308,6 +3439,7 @@ export default function App() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    recordBulkExport("csv", bulkCodes.length);
     showToast("📊 CSV Metadata Report exported successfully!");
   };
 
@@ -3406,6 +3538,7 @@ export default function App() {
   };
 
   const addScanToHistory = (format: string, text: string) => {
+    recordCameraScan(format);
     const timeString = new Date().toLocaleTimeString();
     setScannerHistory(prev => {
       const filtered = prev.filter(item => !(item.text === text && item.format === format));
@@ -4683,7 +4816,7 @@ export default function App() {
 
         {/* Settings Modal for Bulk Generator */}
         {isBulkSettingsModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm animate-fade" onClick={() => setIsBulkSettingsModalOpen(false)}>
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm animate-fade max-w-[100vw] overflow-x-clip box-border" onClick={() => setIsBulkSettingsModalOpen(false)}>
             <div 
               className={`w-full max-w-md max-h-[88vh] overflow-y-auto rounded-2xl p-5 sm:p-6 border shadow-2xl space-y-4 sm:space-y-5 transition-all ${
                 isDarkMode ? "bg-slate-900 border-slate-750 text-white" : "bg-white border-slate-200 text-slate-900"
@@ -4856,6 +4989,19 @@ export default function App() {
             qrFrameStyle,
             qrFrameText,
           }}
+          vaultStatus={{
+            enabled: isVaultLockEnabled,
+            locked: isVaultLocked,
+            cryptoSupported: isSubtleCryptoAvailable(),
+            itemCount: vaultMeta.itemCount,
+            updatedAt: vaultMeta.updatedAt,
+          }}
+          onEnableVaultLock={handleEnableVaultLock}
+          onUnlockVault={handleUnlockVault}
+          onLockVault={handleLockVault}
+          onChangeVaultPassword={handleChangeVaultPassword}
+          onDisableVaultLock={handleDisableVaultLock}
+          onResetLockedVault={handleResetLockedVault}
           onSaveProject={handleSaveProject}
           onLoadProject={handleLoadSavedProject}
           onToggleFavorite={handleToggleFavoriteProject}
@@ -4925,8 +5071,8 @@ export default function App() {
       {/* 1-Click Mobile App Download Banner with Small Size X Close Button */}
       <PWADownloadBanner onShowToast={showToast} />
 
-      {/* Asynchronous Non-Blocking Script Loader (afterInteractive Strategy) */}
-      <ScriptLoader />
+      {/* Asynchronous Non-Blocking Script Loader (Consent-Aware afterInteractive Strategy) */}
+      <ScriptLoader currentPath={currentPath} />
 
       {/* Decoupled Helmet-Pattern Dynamic SEO & Schema.org JSON-LD Manager */}
       <SEOHead currentPath={currentPath} />
@@ -4935,9 +5081,9 @@ export default function App() {
       <OfflineReadyIndicator />
       
       {/* Header element */}
-      <header className="premium-header sticky top-0 z-50 w-full max-w-full" role="banner">
-        <div className="max-w-6xl w-full mx-auto flex items-center justify-between gap-2 px-3 sm:px-6 py-2 sm:py-3 animate-fade-in">
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+      <header className="premium-header sticky top-0 z-50 w-full max-w-full overflow-x-clip" role="banner">
+        <div className="max-w-6xl w-full mx-auto flex items-center justify-between gap-2 px-3 sm:px-6 py-2 sm:py-3 animate-fade-in min-w-0">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
                 <div 
                   onClick={handleLogoTap} 
                   className="shield-logo shadow-md shrink-0 animate-pulse cursor-pointer select-none" 
@@ -4945,15 +5091,17 @@ export default function App() {
                 >
                   B
                 </div>
-                <div className="min-w-0">
-                    <h1 className="text-[#0f172a] font-display font-black text-base sm:text-2xl tracking-tight leading-none uppercase truncate">BarcoderPro</h1>
-                    <p className="text-[8px] sm:text-[9px] text-slate-800 font-bold uppercase tracking-wider mt-0.5 truncate">Free & Privacy-First Barcode Maker</p>
+                <div className="min-w-0 flex-1">
+                    <h1 className={`font-display font-black text-sm sm:text-xl md:text-2xl tracking-tight leading-none uppercase truncate ${isDarkMode ? "text-white" : "text-[#0f172a]"}`}>BarcoderPro</h1>
+                    <p className={`text-[8px] sm:text-[9px] font-bold uppercase tracking-wider mt-0.5 truncate ${isDarkMode ? "text-slate-400" : "text-slate-800"}`}>Free & Privacy-First Barcode Maker</p>
                 </div>
             </div>
             
             {/* Day / Night dynamic switcher, PWA Install / Bookmark & Referral controls - Clean compact design */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <PWAInstallButton onShowToast={showToast} />
+                <div className="hidden md:flex">
+                  <PWAInstallButton onShowToast={showToast} />
+                </div>
 
                 <button
                   type="button"
@@ -5038,13 +5186,21 @@ export default function App() {
                   : isDarkMode ? "bg-slate-900/60 text-amber-300 hover:bg-slate-800" : "bg-slate-200 text-slate-800 hover:bg-slate-300"
               }`}
             >
-              <span>⭐ Saved Projects</span>
-              {savedProjects.length > 0 && (
+              <span>{isVaultLockEnabled && isVaultLocked ? "🔒 Saved Projects" : "⭐ Saved Projects"}</span>
+              {isVaultLockEnabled && isVaultLocked ? (
                 <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-black ${
                   isProjectsPath(currentPath) ? "bg-white/25 text-white" : "bg-amber-500/20 text-amber-400"
                 }`}>
-                  {savedProjects.length}
+                  Locked{vaultMeta.itemCount > 0 ? ` (${vaultMeta.itemCount})` : ""}
                 </span>
+              ) : (
+                savedProjects.length > 0 && (
+                  <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-black ${
+                    isProjectsPath(currentPath) ? "bg-white/25 text-white" : "bg-amber-500/20 text-amber-400"
+                  }`}>
+                    {isVaultLockEnabled ? "🔓 " : ""}{savedProjects.length}
+                  </span>
+                )
               )}
             </button>
         </div>
@@ -5059,6 +5215,8 @@ export default function App() {
           renderStaticPage(currentPath)
         ) : isBlogPath(currentPath) ? (
           renderBlogPage(currentPath)
+        ) : !isHomeOrFormatPath(currentPath) ? (
+          renderStaticPage(currentPath)
         ) : (
           <>
             <div className="text-center mb-6 sm:mb-8 max-w-2xl mx-auto">
@@ -6725,33 +6883,33 @@ export default function App() {
         {/* Adsterra Native Recommendations (Code 4) */}
         <AdsterraNativeBanner onNavigateInternal={navigate} />
 
-        {/* Affiliate SEO Global Network marquee links */}
+        {/* Enterprise Barcode Suite Quick Modules (100% Domain-Agnostic) */}
         <div className={`mt-10 w-full max-w-full overflow-hidden border-y py-5 rounded-xl transition-all duration-300 ${
           isDarkMode 
             ? "bg-slate-950 border-slate-800 shadow-inner" 
             : "bg-slate-105 border-slate-300 shadow-sm"
         }`}>
-            <p className="text-center text-[10px] font-bold text-yellow-500 mb-3 tracking-[0.3em] uppercase">Global Enterprise Solutions Network</p>
+            <p className="text-center text-[10px] font-bold text-yellow-500 mb-3 tracking-[0.3em] uppercase">Integrated Enterprise Barcode Modules</p>
             <div className="marquee-content">
-                <a href="https://free-barcode-india.netlify.app/" target="_blank" rel="noopener noreferrer" className="marquee-item group" title="Free Barcode Global">
-                    <p className={`text-sm font-bold transition-colors ${isDarkMode ? "text-white group-hover:text-blue-400" : "text-slate-900 group-hover:text-blue-600"}`}>Barcode Global</p>
-                    <p className={`text-[9px] ${isDarkMode ? "text-slate-500" : "text-slate-600"}`}>free-barcode-india.netlify.app</p>
+                <a href="/code128-generator" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/code128-generator"); } }} className="marquee-item group" title="Code 128 Logistics Suite">
+                    <p className={`text-sm font-bold transition-colors ${isDarkMode ? "text-white group-hover:text-blue-400" : "text-slate-900 group-hover:text-blue-600"}`}>Code 128 Logistics</p>
+                    <p className={`text-[9px] ${isDarkMode ? "text-slate-500" : "text-slate-600"}`}>/code128-generator</p>
                 </a>
-                <a href="https://tex-trace.netlify.app/" target="_blank" rel="noopener noreferrer" className="marquee-item group" title="Tex Trace">
-                    <p className={`text-sm font-bold transition-colors ${isDarkMode ? "text-white group-hover:text-blue-400" : "text-slate-900 group-hover:text-blue-600"}`}>Tex Trace</p>
-                    <p className={`text-[9px] ${isDarkMode ? "text-slate-500" : "text-slate-600"}`}>tex-trace.netlify.app</p>
+                <a href="/ean13-generator" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/ean13-generator"); } }} className="marquee-item group" title="EAN-13 Global Retail">
+                    <p className={`text-sm font-bold transition-colors ${isDarkMode ? "text-white group-hover:text-blue-400" : "text-slate-900 group-hover:text-blue-600"}`}>EAN-13 Retail POS</p>
+                    <p className={`text-[9px] ${isDarkMode ? "text-slate-500" : "text-slate-600"}`}>/ean13-generator</p>
                 </a>
-                <a href="https://trace-back-ai.vercel.app/" target="_blank" rel="noopener noreferrer" className="marquee-item group" title="Trace Back AI">
-                    <p className={`text-sm font-bold transition-colors ${isDarkMode ? "text-white group-hover:text-blue-400" : "text-slate-900 group-hover:text-blue-600"}`}>Trace Back AI</p>
-                    <p className={`text-[9px] ${isDarkMode ? "text-slate-500" : "text-slate-600"}`}>trace-back-ai.vercel.app</p>
+                <a href="/gs1-barcode-generator" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/gs1-barcode-generator"); } }} className="marquee-item group" title="GS1-128 Supply Chain">
+                    <p className={`text-sm font-bold transition-colors ${isDarkMode ? "text-white group-hover:text-blue-400" : "text-slate-900 group-hover:text-blue-600"}`}>GS1-128 Supply Chain</p>
+                    <p className={`text-[9px] ${isDarkMode ? "text-slate-500" : "text-slate-600"}`}>/gs1-barcode-generator</p>
                 </a>
-                <a href="https://flux-call.vercel.app/" target="_blank" rel="noopener noreferrer" className="marquee-item group" title="Flux Call">
-                    <p className={`text-sm font-bold transition-colors ${isDarkMode ? "text-white group-hover:text-blue-400" : "text-slate-900 group-hover:text-blue-600"}`}>Flux Call</p>
-                    <p className={`text-[9px] ${isDarkMode ? "text-slate-500" : "text-slate-600"}`}>flux-call.vercel.app</p>
+                <a href="/qr-code-generator" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/qr-code-generator"); } }} className="marquee-item group" title="Smart QR Code Studio">
+                    <p className={`text-sm font-bold transition-colors ${isDarkMode ? "text-white group-hover:text-blue-400" : "text-slate-900 group-hover:text-blue-600"}`}>Smart QR Studio</p>
+                    <p className={`text-[9px] ${isDarkMode ? "text-slate-500" : "text-slate-600"}`}>/qr-code-generator</p>
                 </a>
-                <a href="https://taxpilotai.netlify.app/" target="_blank" rel="noopener noreferrer" className="marquee-item group" title="TaxPilot AI">
-                    <p className={`text-sm font-bold transition-colors ${isDarkMode ? "text-white group-hover:text-blue-400" : "text-slate-900 group-hover:text-blue-600"}`}>TaxPilot AI</p>
-                    <p className={`text-[9px] ${isDarkMode ? "text-slate-500" : "text-slate-600"}`}>taxpilotai.netlify.app</p>
+                <a href="/bulk-barcode-generator" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/bulk-barcode-generator"); } }} className="marquee-item group" title="Bulk CSV & ZIP Creator">
+                    <p className={`text-sm font-bold transition-colors ${isDarkMode ? "text-white group-hover:text-blue-400" : "text-slate-900 group-hover:text-blue-600"}`}>Bulk CSV &amp; ZIP</p>
+                    <p className={`text-[9px] ${isDarkMode ? "text-slate-500" : "text-slate-600"}`}>/bulk-barcode-generator</p>
                 </a>
             </div>
         </div>
@@ -6916,8 +7074,8 @@ export default function App() {
                   </button>
                 </li>
 
-                {/* Owner Protected Resources (sukanta.singha786@gmail.com) */}
-                {isOwnerAuth ? (
+                {/* Owner Protected Resources (Visible Only After In-Memory Owner Verification) */}
+                {isOwnerAuth && (
                   <li className="pt-2 border-t border-slate-800 space-y-1.5">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400">👑 Owner Portal Active</span>
@@ -6928,17 +7086,6 @@ export default function App() {
                         ⚙️ Owner Command Center
                       </button>
                     </div>
-                  </li>
-                ) : (
-                  <li className="pt-2 border-t border-slate-800">
-                    <button 
-                      type="button"
-                      onClick={handlePromptOwnerLogin} 
-                      className="hover:text-amber-300 transition-colors cursor-pointer bg-transparent border-none p-0 text-left text-[11px] text-slate-500 hover:text-slate-300 flex items-center gap-1"
-                      title="Only verified site owner can access Fleet Command Center"
-                    >
-                      <span>🔒</span> Owner Portal (sukanta.singha786@gmail.com)
-                    </button>
                   </li>
                 )}
               </ul>
@@ -6973,11 +7120,13 @@ export default function App() {
                     Print Disclaimer
                   </a>
                 </li>
-                <li>
-                  <a href="/sitemap" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/sitemap"); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
-                    HTML Sitemap
-                  </a>
-                </li>
+                {isOwnerAuth && (
+                  <li>
+                    <a href="/sitemap" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/sitemap"); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
+                      HTML Sitemap (Owner)
+                    </a>
+                  </li>
+                )}
                 <li>
                   <a href="/search" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/search"); } }} className="hover:text-white transition-colors cursor-pointer no-underline">
                     Search Tools &amp; Guides
@@ -7660,7 +7809,7 @@ export default function App() {
             </div>
 
             <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-[11px] text-blue-400 mb-4 leading-relaxed">
-              Fleet Admin &amp; 50 AI Agents are strictly confidential. Access is granted only to the verified website owner: <strong>sukanta.singha786@gmail.com</strong>.
+              Administrative controls are strictly confidential and verified via environment SHA-256 credentials in memory only.
             </div>
 
             {ownerGateError && (
@@ -7670,7 +7819,7 @@ export default function App() {
             )}
 
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
                 const lockoutSec = getOwnerLockoutSeconds();
                 if (lockoutSec > 0) {
@@ -7679,9 +7828,12 @@ export default function App() {
                   return;
                 }
 
-                const normalizedEmail = ownerGateEmail.trim().toLowerCase();
-                const pin = ownerGatePin.trim();
-                if (normalizedEmail !== "sukanta.singha786@gmail.com" || (pin !== "8945" && pin !== "owner2026")) {
+                const result = await verifyOwnerCredentials(ownerGateEmail, ownerGatePin);
+                if (!result.ok) {
+                  if (result.notConfigured) {
+                    setOwnerGateError(result.error || "Owner verification hash is not configured in environment variables.");
+                    return;
+                  }
                   recordOwnerFail();
                   const remaining = 3 - getOwnerFailCount();
                   if (remaining <= 0) {
@@ -7693,15 +7845,12 @@ export default function App() {
                 }
 
                 clearOwnerFails();
-                try {
-                  sessionStorage.setItem("barcoder_owner_auth", "sukanta.singha786@gmail.com");
-                  localStorage.setItem("owner_access_sukanta", "true");
-                } catch {}
-
+                setOwnerGateEmail("");
+                setOwnerGatePin("");
                 setIsOwnerAuth(true);
                 setIsOwnerGateOpen(false);
                 setOwnerGateError("");
-                showToast("👑 Welcome Sukanta Singha! Owner Fleet Unlocked.");
+                showToast("👑 Verified Owner Session Unlocked (In-Memory Only).");
 
                 if (pendingAdminTarget === "fleet") {
                   setIsOwnerDashboardOpen(true);
@@ -7720,12 +7869,13 @@ export default function App() {
                 <input
                   type="email"
                   required
+                  autoComplete="off"
                   value={ownerGateEmail}
                   onChange={(e) => {
                     setOwnerGateEmail(e.target.value);
                     setOwnerGateError("");
                   }}
-                  placeholder="sukanta.singha786@gmail.com"
+                  placeholder="admin@domain.com"
                   className={`w-full px-3.5 py-2.5 rounded-xl border text-xs outline-none font-mono ${
                     isDarkMode ? "bg-slate-950 border-slate-700 text-white focus:border-blue-500" : "bg-slate-50 border-slate-300 text-slate-900 focus:border-blue-600"
                   }`}
@@ -7781,7 +7931,7 @@ export default function App() {
       {/* Lazy-Loaded Modals & Owner Tooling */}
       <React.Suspense fallback={null}>
         {/* Single Owner Command Center Modal */}
-        {isOwnerDashboardOpen && (
+        {isOwnerDashboardOpen && checkIsOwnerAuthenticated() && (
           <OwnerDashboard
             isDarkMode={isDarkMode}
             onClose={() => setIsOwnerDashboardOpen(false)}
@@ -7807,7 +7957,7 @@ export default function App() {
         {/* 2026 SEO Growth Hub & Million Traffic Engine (Owner Only: sukanta.singha786@gmail.com) */}
         {isSeoHubOpen && checkIsOwnerAuthenticated() && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm overflow-y-auto"
+            className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm overflow-y-auto max-w-[100vw] overflow-x-clip box-border"
             onClick={() => setIsSeoHubOpen(false)}
           >
             <div

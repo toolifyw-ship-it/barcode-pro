@@ -7,20 +7,33 @@
  * 4. "" (clean relative path fallback — ZERO hardcoded domains)
  */
 
+const parseValidHttpOrigin = (raw?: string): string => {
+  const cleaned = (raw || "").trim();
+  if (!cleaned || cleaned.startsWith("MY_") || cleaned.startsWith("REPLACE_WITH_")) {
+    return "";
+  }
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return `${parsed.protocol}//${parsed.host}`;
+    }
+  } catch {
+    // Ignore non-URL placeholder env values
+  }
+  return "";
+};
+
 export const getBaseUrl = (): string => {
   const metaEnv =
     typeof import.meta !== "undefined" && (import.meta as unknown as { env?: Record<string, string | undefined> }).env
       ? (import.meta as unknown as { env: Record<string, string | undefined> }).env
       : {};
 
-  const rawEnvUrl =
-    metaEnv.NEXT_PUBLIC_SITE_URL ||
-    metaEnv.VITE_SITE_URL ||
-    "";
-
-  const trimmedEnv = rawEnvUrl.trim();
-  if (trimmedEnv && !trimmedEnv.startsWith("MY_") && !trimmedEnv.startsWith("REPLACE_WITH_")) {
-    return trimmedEnv.replace(/\/+$/, "");
+  for (const candidate of [metaEnv.NEXT_PUBLIC_SITE_URL, metaEnv.VITE_SITE_URL]) {
+    const validOrigin = parseValidHttpOrigin(candidate);
+    if (validOrigin) {
+      return validOrigin;
+    }
   }
 
   if (typeof window !== "undefined" && window.location && window.location.origin) {

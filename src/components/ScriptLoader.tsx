@@ -1,5 +1,6 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { SITE_CONFIG } from "../lib/siteConfig";
+import { detectLaunchMode, detectPlatform, getActiveGaMeasurementId } from "../lib/analytics";
 
 interface AfterInteractiveScriptProps {
   id: string;
@@ -9,6 +10,25 @@ interface AfterInteractiveScriptProps {
   crossOrigin?: "anonymous" | "use-credentials";
   target?: "head" | "body";
   enabled?: boolean;
+}
+
+declare global {
+  interface Window {
+    gtag?: (...args: unknown[]) => void;
+    dataLayer?: unknown[];
+  }
+}
+
+function readAnalyticsConsent(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const raw = localStorage.getItem("cookie_consent_preferences");
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as { analytics?: boolean };
+    return Boolean(parsed.analytics);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -80,32 +100,77 @@ export const AfterInteractiveScript: React.FC<AfterInteractiveScriptProps> = ({
   return null;
 };
 
+interface ScriptLoaderProps {
+  currentPath?: string;
+}
+
 /**
- * Centralized Monetization & Analytics Loader
- * - Loads Adsterra Social Bar immediately (`afterInteractive` without 2000ms idle drop-off)
- * - Keeps Google AdSense Auto Ads optional via VITE_ENABLE_ADSENSE to avoid overlay conflicts
+ * Centralized Monetization & Consent-Gated Analytics Loader
+ * - GA4 loads only after explicit user Analytics cookie consent + fires SPA route page_views
+ * - Supports VITE_GA_MEASUREMENT_ID env var override without code edits
+ * - Keeps Google AdSense optional via VITE_ENABLE_ADSENSE
  */
-export const ScriptLoader: React.FC = () => {
+export const ScriptLoader: React.FC<ScriptLoaderProps> = ({ currentPath }) => {
   const envMeta = (import.meta as unknown as { env?: Record<string, string | undefined> }).env || {};
   const enableAdSense = envMeta.VITE_ENABLE_ADSENSE === "true";
+  const gaMeasurementId = getActiveGaMeasurementId();
+  const [analyticsConsented, setAnalyticsConsented] = useState<boolean>(() => readAnalyticsConsent());
+
+  useEffect(() => {
+    const syncConsent = () => {
+      const granted = readAnalyticsConsent();
+      setAnalyticsConsented(granted);
+      if (typeof window !== "undefined" && typeof window.gtag === "function") {
+        window.gtag("consent", "update", {
+          analytics_storage: granted ? "granted" : "denied",
+        });
+      }
+    };
+
+    window.addEventListener("barcoder:consent-updated", syncConsent);
+    window.addEventListener("storage", syncConsent);
+    return () => {
+      window.removeEventListener("barcoder:consent-updated", syncConsent);
+      window.removeEventListener("storage", syncConsent);
+    };
+  }, []);
+
+  // Track SPA route navigation page_views once Analytics consent is granted
+  useEffect(() => {
+    if (!analyticsConsented || !gaMeasurementId || !currentPath) return;
+    if (typeof window !== "undefined" && typeof window.gtag === "function") {
+      window.gtag("config", gaMeasurementId, {
+        page_path: currentPath,
+        page_title: typeof document !== "undefined" ? document.title : undefined,
+      });
+    }
+  }, [analyticsConsented, gaMeasurementId, currentPath]);
+
+  const gaEnabled = Boolean(gaMeasurementId) && analyticsConsented;
+  const launchMode = detectLaunchMode();
+  const devicePlatform = detectPlatform();
 
   return (
     <>
-      {/* 1. Google Analytics 4 (afterInteractive) */}
+      {/* 1. Google Analytics 4 (Consent-Gated afterInteractive + SPA route & PWA tracking) */}
       <AfterInteractiveScript
         id="gtag-script"
-        src="https://www.googletagmanager.com/gtag/js?id=G-59JGW43VDT"
+        src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaMeasurementId)}`}
         target="head"
+        enabled={gaEnabled}
       />
       <AfterInteractiveScript
         id="gtag-init"
         inlineCode={`
           window.dataLayer = window.dataLayer || [];
           function gtag(){dataLayer.push(arguments);}
+          window.gtag = gtag;
           gtag('js', new Date());
-          gtag('config', 'G-59JGW43VDT');
+          gtag('config', '${gaMeasurementId.replace(/'/g, "")}', { send_page_view: true });
+          gtag('event', 'app_session_start', { launch_mode: '${launchMode}', device_platform: '${devicePlatform}' });
         `}
         target="head"
+        enabled={gaEnabled}
       />
 
       {/* 2. Optional AdSense */}
@@ -117,7 +182,7 @@ export const ScriptLoader: React.FC = () => {
         enabled={enableAdSense}
       />
 
-      {/* 3. Adsterra Social Bar (afterInteractive, always active on client) */}
+      {/* 3. Adsterra Social Bar */}
       <AfterInteractiveScript
         id="adsterra-socialbar-script"
         src={SITE_CONFIG.adsterraSocialBarSrc}
@@ -128,4 +193,3 @@ export const ScriptLoader: React.FC = () => {
     </>
   );
 };
-

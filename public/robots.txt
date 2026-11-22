@@ -1,5 +1,8 @@
 User-agent: *
 Allow: /
+Disallow: /sitemap
+Disallow: /*?admin=
+Disallow: /*?manage=
 
 # Answer Engine Optimization (AEO) & Generative Engine Optimization (GEO) AI Crawlers
 User-agent: GPTBot

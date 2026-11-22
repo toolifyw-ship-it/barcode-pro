@@ -8,6 +8,7 @@
 
 import React, { useState, useEffect } from "react";
 import { SITE_CONFIG } from "../lib/siteConfig";
+import { lockOwnerSession } from "../lib/ownerAuth";
 import { getISTTimestamp } from "../lib/safetyBackup";
 import { getDynamicUrl } from "../lib/urlHelper";
 
@@ -294,9 +295,7 @@ export const ClaudeAgentsSuite: React.FC<ClaudeAgentsSuiteProps> = ({
 
             <button
               onClick={() => {
-                try {
-                  sessionStorage.removeItem("barcoder_owner_auth");
-                } catch {}
+                lockOwnerSession();
                 onClose();
                 showToast("🔒 Owner terminal locked successfully.");
               }}

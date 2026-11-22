@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { isOwnerSessionActive, subscribeOwnerSession } from "../lib/ownerAuth";
 
 interface StaticPagesProps {
   path: string;
@@ -62,8 +63,7 @@ const DIRECTORY_INDEX: DirectoryEntry[] = [
   { title: "Terms of Service & Royalty-Free License", path: "/terms-of-service", category: "Company & Policies", keywords: "terms commercial ownership test scan" },
   { title: "Editorial Policy & ISO/GS1 Peer Review", path: "/editorial-policy", category: "Company & Policies", keywords: "editorial accuracy iso gs1 standards" },
   { title: "Print Verification Disclaimer", path: "/disclaimer", category: "Company & Policies", keywords: "disclaimer print verification bwr contrast" },
-  { title: "Cookies & Local Storage Policy", path: "/cookies-policy", category: "Company & Policies", keywords: "cookies localstorage adsense consent" },
-  { title: "HTML Site Directory & Complete Sitemap", path: "/sitemap", category: "Company & Policies", keywords: "sitemap index all pages tools" }
+  { title: "Cookies & Local Storage Policy", path: "/cookies-policy", category: "Company & Policies", keywords: "cookies localstorage adsense consent" }
 ];
 
 export const StaticPages: React.FC<StaticPagesProps> = ({
@@ -99,6 +99,18 @@ export const StaticPages: React.FC<StaticPagesProps> = ({
     } catch {}
     return "";
   });
+  const [notFoundQuery, setNotFoundQuery] = useState<string>("");
+
+  const notFoundSuggestions = useMemo(() => {
+    const q = notFoundQuery.trim().toLowerCase();
+    if (!q) return [];
+    return DIRECTORY_INDEX.filter(
+      (entry) =>
+        entry.title.toLowerCase().includes(q) ||
+        entry.keywords.toLowerCase().includes(q) ||
+        entry.path.toLowerCase().includes(q)
+    ).slice(0, 6);
+  }, [notFoundQuery]);
 
   useEffect(() => {
     if (path === "/search") {
@@ -109,46 +121,18 @@ export const StaticPages: React.FC<StaticPagesProps> = ({
     }
   }, [path]);
 
-  // Owner Authentication Protection (sukanta.singha786@gmail.com)
-  const [isOwnerUnlocked, setIsOwnerUnlocked] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem("owner_access_sukanta") === "true";
-    } catch {
-      return false;
-    }
-  });
-  const [ownerKeyInput, setOwnerKeyInput] = useState<string>("");
-  const [ownerKeyError, setOwnerKeyError] = useState<string>("");
+  // Owner Authentication Protection (in-memory only, zero hardcoded keys)
+  const [isOwnerUnlocked, setIsOwnerUnlocked] = useState<boolean>(() => isOwnerSessionActive());
+
+  useEffect(() => {
+    return subscribeOwnerSession(setIsOwnerUnlocked);
+  }, []);
 
   const handleSpaNav = (e: React.MouseEvent<HTMLAnchorElement>, targetPath: string) => {
     if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
       e.preventDefault();
       navigate(targetPath);
     }
-  };
-
-  const handleOwnerUnlock = (e: React.FormEvent) => {
-    e.preventDefault();
-    const clean = ownerKeyInput.trim().toLowerCase();
-    if (clean === "sukanta.singha786@gmail.com" || clean === "2026" || clean === "sukanta786") {
-      try {
-        localStorage.setItem("owner_access_sukanta", "true");
-      } catch {}
-      setIsOwnerUnlocked(true);
-      setOwnerKeyError("");
-      showToast("👑 Verified Sukanta Singha! Owner clearance badge active.");
-    } else {
-      setOwnerKeyError("❌ Unauthorized Access. Only owner sukanta.singha786@gmail.com is permitted.");
-      showToast("⛔ Access Denied: Unauthorized email/key.");
-    }
-  };
-
-  const handleOwnerLock = () => {
-    try {
-      localStorage.removeItem("owner_access_sukanta");
-    } catch {}
-    setIsOwnerUnlocked(false);
-    showToast("🔒 Owner session locked.");
   };
 
   const bgCard = isDarkMode
@@ -453,55 +437,24 @@ export const StaticPages: React.FC<StaticPagesProps> = ({
                 </ul>
               </div>
             </div>
-
-            {/* Optional Owner Verification Shield Panel (Preserved for Sukanta Singha) */}
-            {isOwnerUnlocked ? (
-              <div className="p-4 rounded-xl border bg-emerald-500/10 border-emerald-500/30 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-emerald-400">
-                  👑 Verified Site Owner Session Active: <strong>sukanta.singha786@gmail.com</strong>
-                </span>
-                <button
-                  type="button"
-                  onClick={handleOwnerLock}
-                  className="min-h-[38px] px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors cursor-pointer"
-                >
-                  🔒 Lock Owner Session
-                </button>
-              </div>
-            ) : (
-              <details className={`p-4 rounded-xl border ${bgSubCard}`}>
-                <summary className="text-xs font-bold text-slate-400 cursor-pointer select-none">
-                  🛡️ Site Administrator Clearance (sukanta.singha786@gmail.com)
-                </summary>
-                <form onSubmit={handleOwnerUnlock} className="mt-3 flex flex-col sm:flex-row gap-2">
-                  <input
-                    type="text"
-                    placeholder="Enter Owner Email or Master Key"
-                    value={ownerKeyInput}
-                    onChange={(e) => setOwnerKeyInput(e.target.value)}
-                    className={`flex-1 px-3.5 py-2.5 text-xs rounded-xl border font-mono outline-none ${
-                      isDarkMode ? "bg-slate-900 border-slate-700 text-white" : "bg-white border-slate-300 text-slate-900"
-                    }`}
-                  />
-                  <button
-                    type="submit"
-                    className="min-h-[40px] px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl cursor-pointer"
-                  >
-                    Verify Owner
-                  </button>
-                </form>
-                {ownerKeyError && <p className="text-xs font-bold text-rose-400 mt-2">{ownerKeyError}</p>}
-              </details>
-            )}
           </div>
         );
 
       case "/sitemap": {
         if (!isOwnerUnlocked) {
           return (
-            <div className={`p-6 rounded-2xl border ${bgSubCard}`}>
-              <h2 className="font-extrabold text-blue-400 text-sm mb-2">🛡️ Restricted Access</h2>
-              <p className="text-xs text-slate-400">Please unlock the owner session to view the complete site directory.</p>
+            <div className={`p-6 rounded-2xl border ${bgSubCard} space-y-3`}>
+              <h2 className="font-extrabold text-blue-400 text-sm">🛡️ Owner-Only Directory</h2>
+              <p className="text-xs text-slate-400">
+                This internal HTML directory is reserved for the verified site owner. Public visitors can browse all tools and guides safely from the site search directory.
+              </p>
+              <a
+                href="/search"
+                onClick={(e) => handleSpaNav(e, "/search")}
+                className="inline-flex items-center px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold no-underline"
+              >
+                🔍 Search Public Tools &amp; Guides
+              </a>
             </div>
           );
         }
@@ -909,15 +862,108 @@ export const StaticPages: React.FC<StaticPagesProps> = ({
 
       default:
         return (
-          <div className="text-center py-10">
-            <h2 className="text-xl font-bold text-slate-400">Page Not Found</h2>
-            <a
-              href="/"
-              onClick={(e) => handleSpaNav(e, "/")}
-              className="mt-4 inline-flex items-center justify-center min-h-[44px] px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-bold no-underline"
-            >
-              Return to Generator
-            </a>
+          <div className="space-y-6 text-xs sm:text-sm leading-relaxed py-2">
+            <div className={`p-5 rounded-2xl border ${bgSubCard} space-y-4`}>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 text-[11px] font-extrabold uppercase tracking-wider">
+                Error 404 • URL Not Found
+              </div>
+              <p className="text-slate-400">
+                The page <code className="px-1.5 py-0.5 rounded bg-slate-800/70 text-slate-200">{path}</code> could not be found. Search our barcode generators and GS1 guides below, or jump straight to a popular tool.
+              </p>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const trimmed = notFoundQuery.trim();
+                  if (trimmed) {
+                    setSearchQuery(trimmed);
+                    navigate(`/search?q=${encodeURIComponent(trimmed)}`);
+                  } else {
+                    navigate("/search");
+                  }
+                }}
+                className="flex flex-col sm:flex-row gap-2.5"
+              >
+                <label htmlFor="notfound-search-input" className="sr-only">
+                  Search barcode generators and guides
+                </label>
+                <input
+                  id="notfound-search-input"
+                  type="search"
+                  value={notFoundQuery}
+                  onChange={(e) => setNotFoundQuery(e.target.value)}
+                  placeholder="Search Code 128, EAN-13, QR, Bulk ZIP, Scanner..."
+                  className={`flex-1 min-w-0 px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500 ${
+                    isDarkMode ? "bg-slate-900 border-slate-700 text-white" : "bg-white border-slate-300 text-slate-900"
+                  }`}
+                />
+                <button
+                  type="submit"
+                  className="min-h-[44px] px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl cursor-pointer transition-colors shrink-0"
+                >
+                  🔍 Search Site
+                </button>
+              </form>
+
+              {notFoundSuggestions.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                  {notFoundSuggestions.map((entry) => (
+                    <a
+                      key={entry.path}
+                      href={entry.path}
+                      onClick={(e) => handleSpaNav(e, entry.path)}
+                      className={`p-3 rounded-xl border hover:border-blue-500/50 no-underline flex flex-col gap-0.5 ${bgCard}`}
+                    >
+                      <span className="text-[10px] text-slate-400">{entry.category}</span>
+                      <span className={`font-bold text-xs ${titleColor}`}>{entry.title}</span>
+                    </a>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-2.5 pt-1">
+                <a
+                  href="/"
+                  onClick={(e) => handleSpaNav(e, "/")}
+                  className="min-h-[44px] inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold no-underline"
+                >
+                  ← Go to Home Generator
+                </a>
+                <a
+                  href="/search"
+                  onClick={(e) => handleSpaNav(e, "/search")}
+                  className={`min-h-[44px] inline-flex items-center px-4 py-2 rounded-xl border text-xs font-bold no-underline ${bgCard}`}
+                >
+                  Browse Full Directory
+                </a>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <h2 className="text-sm font-extrabold text-blue-400 uppercase tracking-wider">Popular Barcode Tools &amp; Guides</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                {[
+                  { label: "Code 128 Generator", href: "/code128-generator" },
+                  { label: "EAN-13 Retail Barcode", href: "/ean13-generator" },
+                  { label: "UPC-A Retail Barcode", href: "/upca-generator" },
+                  { label: "QR Code Studio", href: "/qr-code-generator" },
+                  { label: "Bulk CSV/ZIP Creator", href: "/bulk-barcode-generator" },
+                  { label: "Camera Scanner", href: "/barcode-scanner" },
+                  { label: "GS1 Compliance Guide", href: "/blog/gs1-guide" },
+                  { label: "Help Center & FAQ", href: "/faq" }
+                ].map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    onClick={(e) => handleSpaNav(e, item.href)}
+                    className={`p-3.5 rounded-xl border hover:border-blue-500/50 text-xs font-bold no-underline flex items-center justify-between ${bgSubCard} ${titleColor}`}
+                  >
+                    <span>{item.label}</span>
+                    <span className="text-blue-400" aria-hidden="true">→</span>
+                  </a>
+                ))}
+              </div>
+            </div>
           </div>
         );
     }
@@ -957,7 +1003,7 @@ export const StaticPages: React.FC<StaticPagesProps> = ({
       case "/pricing":
         return { title: "Commercial Pricing & Licensing", subtitle: "100% Free Forever for Commercial & Personal Use • Zero Hidden Fees.", icon: "💳" };
       default:
-        return { title: "Barcoder Pro", subtitle: "Free Barcode Generator Suite", icon: "📄" };
+        return { title: "404 — Page Not Found", subtitle: "The requested barcode endpoint or guide does not exist.", icon: "🔎" };
     }
   };
 

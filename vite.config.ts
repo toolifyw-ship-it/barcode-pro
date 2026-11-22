@@ -4,11 +4,28 @@ import fs from 'fs';
 import path from 'path';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { ROUTE_SEO_MAP } from './src/lib/routeSeoData';
 
 /**
  * Resolves the production or custom domain origin dynamically at build/server time
  * without any hardcoded FREE_DOMAIN or CUSTOM_DOMAIN strings.
  */
+function parseValidOrigin(raw?: string): string {
+  const cleaned = (raw || '').trim();
+  if (!cleaned || cleaned.startsWith('MY_') || cleaned.startsWith('REPLACE_WITH_')) {
+    return '';
+  }
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return `${parsed.protocol}//${parsed.host}`;
+    }
+  } catch {
+    // Ignore invalid/placeholder env strings such as "NEXT_PUBLIC_SITE_URL"
+  }
+  return '';
+}
+
 function resolveBuildOrigin(env: Record<string, string | undefined>): string {
   const candidates = [
     env.NEXT_PUBLIC_SITE_URL,
@@ -25,20 +42,33 @@ function resolveBuildOrigin(env: Record<string, string | undefined>): string {
   ];
 
   for (const raw of candidates) {
-    const cleaned = (raw || '').trim();
-    if (
-      cleaned &&
-      !cleaned.startsWith('MY_') &&
-      !cleaned.startsWith('REPLACE_WITH_')
-    ) {
-      return cleaned.replace(/\/+$/, '');
+    const valid = parseValidOrigin(raw);
+    if (valid) {
+      return valid;
     }
   }
   return '';
 }
 
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin {
   const buildOrigin = resolveBuildOrigin(env);
+  const rawGscToken = (env.VITE_GSC_VERIFICATION || '').trim();
+  const gscVerificationToken =
+    rawGscToken &&
+    !rawGscToken.startsWith('MY_') &&
+    !rawGscToken.startsWith('REPLACE_WITH_') &&
+    rawGscToken !== 'VITE_GSC_VERIFICATION'
+      ? rawGscToken
+      : 'selMzWOIiFn0ZoUxVxxFV2HPgPs7Y-j487wT491-_Uc';
   const seoFiles: Record<string, string> = {
     '/sitemap.xml': 'application/xml; charset=utf-8',
     '/robots.txt': 'text/plain; charset=utf-8',
@@ -46,7 +76,9 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
   };
 
   const hydrateTemplate = (raw: string, origin: string) => {
-    return raw.replace(/__SITE_ORIGIN__/g, origin);
+    return raw
+      .replace(/__SITE_ORIGIN__/g, origin)
+      .replace(/__GSC_VERIFICATION__/g, escapeHtmlAttr(gscVerificationToken));
   };
 
   const attachDynamicSeoMiddleware = (middlewares: {
@@ -102,6 +134,73 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
           const content = fs.readFileSync(target, 'utf-8');
           fs.writeFileSync(target, hydrateTemplate(content, buildOrigin), 'utf-8');
         }
+      }
+
+      // Pre-render static per-route HTML shells so search crawlers & AI bots receive route-specific
+      // <title>, <meta description>, <link canonical>, OpenGraph, Twitter & hreflang with HTTP 200.
+      const baseHtmlPath = path.join(distDir, 'index.html');
+      if (!fs.existsSync(baseHtmlPath)) return;
+
+      const baseHtml = fs.readFileSync(baseHtmlPath, 'utf-8');
+      for (const [routePath, meta] of Object.entries(ROUTE_SEO_MAP)) {
+        if (routePath === '/' || routePath === '/index.html' || meta.noindex) continue;
+
+        const targetPath = meta.canonicalPath || routePath;
+        const canonicalUrl = buildOrigin ? `${buildOrigin}${targetPath}` : targetPath;
+        const safeTitle = escapeHtmlAttr(meta.title);
+        const safeDesc = escapeHtmlAttr(meta.description);
+        const safeCanonical = escapeHtmlAttr(canonicalUrl);
+        const ogType = meta.type === 'article' ? 'article' : 'website';
+
+        let routeHtml = baseHtml
+          .replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`)
+          .replace(
+            /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
+            `<meta name="description" content="${safeDesc}">`
+          )
+          .replace(
+            /<link\s+rel="canonical"\s+id="canonical-link"\s+href="[^"]*"\s*\/?>/i,
+            `<link rel="canonical" id="canonical-link" href="${safeCanonical}" />`
+          )
+          .replace(
+            /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
+            `<meta property="og:title" content="${safeTitle}" />`
+          )
+          .replace(
+            /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
+            `<meta property="og:description" content="${safeDesc}" />`
+          )
+          .replace(
+            /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
+            `<meta property="og:url" content="${safeCanonical}" />`
+          )
+          .replace(
+            /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i,
+            `<meta property="og:type" content="${ogType}" />`
+          )
+          .replace(
+            /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
+            `<meta name="twitter:title" content="${safeTitle}" />`
+          )
+          .replace(
+            /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i,
+            `<meta name="twitter:description" content="${safeDesc}" />`
+          );
+
+        if (buildOrigin && !/hreflang=/i.test(routeHtml)) {
+          const hreflangBlock = [
+            `    <link rel="alternate" hreflang="en" href="${safeCanonical}" />`,
+            `    <link rel="alternate" hreflang="en-IN" href="${safeCanonical}" />`,
+            `    <link rel="alternate" hreflang="x-default" href="${safeCanonical}" />`
+          ].join('\n');
+          routeHtml = routeHtml.replace('</head>', `${hreflangBlock}\n</head>`);
+        }
+
+        const relRouteDir = routePath.replace(/^\/+/, '').replace(/\/+$/, '');
+        if (!relRouteDir) continue;
+        const outDir = path.join(distDir, relRouteDir);
+        fs.mkdirSync(outDir, { recursive: true });
+        fs.writeFileSync(path.join(outDir, 'index.html'), routeHtml, 'utf-8');
       }
     }
   };
@@ -205,6 +304,7 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globIgnores: ['*/index.html', '*/*/index.html'],
           maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [

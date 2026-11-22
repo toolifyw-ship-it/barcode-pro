@@ -13,8 +13,17 @@ import {
   Edit3,
   Check,
   X,
+  Lock,
+  Unlock,
+  ShieldCheck,
+  KeyRound,
+  Eye,
+  EyeOff,
+  AlertTriangle,
+  ShieldOff,
 } from "lucide-react";
 import { renderQRCode, renderBwipJs, renderJsBarcode } from "../lib/dynamicEngines";
+import { evaluatePasswordStrength, exportEncryptedVaultRawJson } from "../lib/vaultCrypto";
 
 export type ProjectCategory =
   | "Retail SKU"
@@ -41,10 +50,25 @@ export interface SavedBarcodeProject {
   updatedAt: number;
 }
 
+export interface VaultLockStatus {
+  enabled: boolean;
+  locked: boolean;
+  cryptoSupported: boolean;
+  itemCount: number;
+  updatedAt: number | null;
+}
+
 interface ProjectsDashboardProps {
   isDarkMode: boolean;
   projects: SavedBarcodeProject[];
   currentDraft: Omit<SavedBarcodeProject, "id" | "name" | "category" | "isFavorite" | "createdAt" | "updatedAt">;
+  vaultStatus: VaultLockStatus;
+  onEnableVaultLock: (password: string) => Promise<void>;
+  onUnlockVault: (password: string) => Promise<void>;
+  onLockVault: () => void;
+  onChangeVaultPassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  onDisableVaultLock: (password: string) => Promise<void>;
+  onResetLockedVault: () => void;
   onSaveProject: (name: string, category: ProjectCategory, markFavorite: boolean) => void;
   onLoadProject: (project: SavedBarcodeProject) => void;
   onToggleFavorite: (id: string) => void;
@@ -181,6 +205,13 @@ export const ProjectsDashboard: React.FC<ProjectsDashboardProps> = ({
   isDarkMode,
   projects,
   currentDraft,
+  vaultStatus,
+  onEnableVaultLock,
+  onUnlockVault,
+  onLockVault,
+  onChangeVaultPassword,
+  onDisableVaultLock,
+  onResetLockedVault,
   onSaveProject,
   onLoadProject,
   onToggleFavorite,
@@ -204,7 +235,136 @@ export const ProjectsDashboard: React.FC<ProjectsDashboardProps> = ({
   const [editingName, setEditingName] = useState<string>("");
   const [editingCategory, setEditingCategory] = useState<ProjectCategory>("Retail SKU");
 
+  // Vault Lock UI state
+  const [unlockPassword, setUnlockPassword] = useState<string>("");
+  const [showUnlockPassword, setShowUnlockPassword] = useState<boolean>(false);
+  const [unlockError, setUnlockError] = useState<string>("");
+  const [isCryptoBusy, setIsCryptoBusy] = useState<boolean>(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState<boolean>(false);
+
+  const [vaultModalMode, setVaultModalMode] = useState<null | "enable" | "settings">(null);
+  const [settingsTab, setSettingsTab] = useState<"change" | "disable">("change");
+  const [currentPwdInput, setCurrentPwdInput] = useState<string>("");
+  const [newPwdInput, setNewPwdInput] = useState<string>("");
+  const [confirmPwdInput, setConfirmPwdInput] = useState<string>("");
+  const [showModalPasswords, setShowModalPasswords] = useState<boolean>(false);
+  const [modalError, setModalError] = useState<string>("");
+
   const importInputRef = useRef<HTMLInputElement | null>(null);
+
+  const resetModalInputs = () => {
+    setCurrentPwdInput("");
+    setNewPwdInput("");
+    setConfirmPwdInput("");
+    setShowModalPasswords(false);
+    setModalError("");
+  };
+
+  useEffect(() => {
+    if (!vaultModalMode) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !isCryptoBusy) {
+        setVaultModalMode(null);
+        resetModalInputs();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [vaultModalMode, isCryptoBusy]);
+
+  const handleUnlockSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!unlockPassword.trim()) {
+      setUnlockError("Please enter your vault password.");
+      return;
+    }
+    setUnlockError("");
+    setIsCryptoBusy(true);
+    try {
+      await onUnlockVault(unlockPassword);
+      setUnlockPassword("");
+      setShowUnlockPassword(false);
+      setConfirmResetOpen(false);
+    } catch (err) {
+      setUnlockError(err instanceof Error ? err.message : "Failed to unlock encrypted vault.");
+    } finally {
+      setIsCryptoBusy(false);
+    }
+  };
+
+  const handleDownloadEncryptedBackup = () => {
+    const rawJson = exportEncryptedVaultRawJson();
+    if (!rawJson) {
+      showToast("⚠️ No encrypted vault data found to export.");
+      return;
+    }
+    const blob = new Blob([rawJson], { type: "application/json;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `BarcoderPro_EncryptedVault_${new Date().toISOString().slice(0, 10)}.enc.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast("🔐 Exported AES-256 encrypted vault backup (.enc.json).");
+  };
+
+  const handleEnableLockSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPwdInput.trim().length < 4) {
+      setModalError("Password must be at least 4 characters long.");
+      return;
+    }
+    if (newPwdInput !== confirmPwdInput) {
+      setModalError("Passwords do not match.");
+      return;
+    }
+    setModalError("");
+    setIsCryptoBusy(true);
+    try {
+      await onEnableVaultLock(newPwdInput);
+      setVaultModalMode(null);
+      resetModalInputs();
+    } catch (err) {
+      setModalError(err instanceof Error ? err.message : "Could not enable Vault Lock.");
+    } finally {
+      setIsCryptoBusy(false);
+    }
+  };
+
+  const handleSettingsSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentPwdInput.trim()) {
+      setModalError("Enter your current vault password.");
+      return;
+    }
+    if (settingsTab === "change") {
+      if (newPwdInput.trim().length < 4) {
+        setModalError("New password must be at least 4 characters long.");
+        return;
+      }
+      if (newPwdInput !== confirmPwdInput) {
+        setModalError("New passwords do not match.");
+        return;
+      }
+    }
+    setModalError("");
+    setIsCryptoBusy(true);
+    try {
+      if (settingsTab === "change") {
+        await onChangeVaultPassword(currentPwdInput, newPwdInput);
+      } else {
+        await onDisableVaultLock(currentPwdInput);
+      }
+      setVaultModalMode(null);
+      resetModalInputs();
+    } catch (err) {
+      setModalError(err instanceof Error ? err.message : "Verification failed.");
+    } finally {
+      setIsCryptoBusy(false);
+    }
+  };
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -313,6 +473,10 @@ export const ProjectsDashboard: React.FC<ProjectsDashboardProps> = ({
       try {
         const raw = String(ev.target?.result || "");
         const parsed = JSON.parse(raw);
+        if (parsed?.format === "encrypted-vault-v1") {
+          showToast("🔐 This file is an encrypted Vault backup. Unlock a vault with its original password instead.");
+          return;
+        }
         const list: unknown[] = Array.isArray(parsed)
           ? parsed
           : Array.isArray(parsed?.projects)
@@ -386,6 +550,8 @@ export const ProjectsDashboard: React.FC<ProjectsDashboardProps> = ({
     });
 
   const favoritesCount = projects.filter((p) => p.isFavorite).length;
+  const passwordStrength = evaluatePasswordStrength(newPwdInput);
+  const isLockedView = vaultStatus.enabled && vaultStatus.locked;
 
   return (
     <div className="w-full max-w-full min-w-0 space-y-6 animate-fade">
@@ -394,7 +560,9 @@ export const ProjectsDashboard: React.FC<ProjectsDashboardProps> = ({
         <div className="min-w-0">
           <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-500 uppercase tracking-wider mb-1">
             <Bookmark className="w-3.5 h-3.5" />
-            <span>Workspace Vault • 100% Local Browser Storage</span>
+            <span>
+              Workspace Vault • {vaultStatus.enabled ? "AES-256 Encrypted Local Storage" : "100% Local Browser Storage"}
+            </span>
           </div>
           <h2
             className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${
@@ -412,61 +580,261 @@ export const ProjectsDashboard: React.FC<ProjectsDashboardProps> = ({
           </p>
         </div>
 
-        {/* Backup / Export / Bulk Actions */}
+        {/* Vault Lock + Backup / Export / Bulk Actions */}
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <input
-            ref={importInputRef}
-            type="file"
-            accept=".json,application/json"
-            className="hidden"
-            onChange={(e) => {
-              if (e.target.files && e.target.files[0]) {
-                handleImportFile(e.target.files[0]);
-                e.target.value = "";
-              }
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => importInputRef.current?.click()}
-            className={`min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
-              isDarkMode
-                ? "bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800"
-                : "bg-white border-slate-300 text-slate-700 hover:bg-slate-100"
-            }`}
-            title="Restore Saved Projects from a JSON backup file"
-          >
-            <Upload className="w-3.5 h-3.5 text-blue-500" />
-            <span>Import JSON</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleExportVaultJson}
-            className={`min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
-              isDarkMode
-                ? "bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800"
-                : "bg-white border-slate-300 text-slate-700 hover:bg-slate-100"
-            }`}
-            title="Download all saved barcode projects as a portable JSON backup"
-          >
-            <FileJson className="w-3.5 h-3.5 text-emerald-500" />
-            <span>Backup JSON</span>
-          </button>
-
-          {projects.length > 0 && (
+          {!vaultStatus.enabled ? (
             <button
               type="button"
-              onClick={() => onSendToBulk(filteredProjects.length > 0 ? filteredProjects : projects)}
-              className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors shadow-xs"
-              title="Send displayed projects into the Bulk Batch Creator"
+              disabled={!vaultStatus.cryptoSupported}
+              onClick={() => {
+                resetModalInputs();
+                setVaultModalMode("enable");
+              }}
+              className={`min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                isDarkMode
+                  ? "bg-amber-500/10 border-amber-500/40 text-amber-300 hover:bg-amber-500/20"
+                  : "bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100"
+              }`}
+              title={
+                vaultStatus.cryptoSupported
+                  ? "Encrypt Saved Projects locally with SubtleCrypto AES-256-GCM"
+                  : "SubtleCrypto encryption requires HTTPS or localhost"
+              }
             >
-              <Layers className="w-3.5 h-3.5" />
-              <span>Send to Bulk ({filteredProjects.length || projects.length})</span>
+              <Lock className="w-3.5 h-3.5" />
+              <span>Enable Vault Lock</span>
             </button>
+          ) : !vaultStatus.locked ? (
+            <>
+              <button
+                type="button"
+                onClick={onLockVault}
+                className="min-h-[36px] px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors shadow-xs"
+                title="Lock Saved Projects Vault now and wipe decrypted data from memory"
+              >
+                <Lock className="w-3.5 h-3.5" />
+                <span>Lock Vault</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  resetModalInputs();
+                  setSettingsTab("change");
+                  setVaultModalMode("settings");
+                }}
+                className={`min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  isDarkMode
+                    ? "bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800"
+                    : "bg-white border-slate-300 text-slate-700 hover:bg-slate-100"
+                }`}
+                title="Change Vault Password or Disable Vault Lock"
+              >
+                <KeyRound className="w-3.5 h-3.5 text-amber-500" />
+                <span>Vault Security</span>
+              </button>
+            </>
+          ) : (
+            <span className="min-h-[36px] px-3 py-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-500 text-xs font-bold flex items-center gap-1.5">
+              <Lock className="w-3.5 h-3.5" />
+              <span>AES-256 Locked</span>
+            </span>
+          )}
+
+          {!isLockedView && (
+            <>
+              <input
+                ref={importInputRef}
+                type="file"
+                accept=".json,application/json"
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files && e.target.files[0]) {
+                    handleImportFile(e.target.files[0]);
+                    e.target.value = "";
+                  }
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => importInputRef.current?.click()}
+                className={`min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  isDarkMode
+                    ? "bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800"
+                    : "bg-white border-slate-300 text-slate-700 hover:bg-slate-100"
+                }`}
+                title="Restore Saved Projects from a JSON backup file"
+              >
+                <Upload className="w-3.5 h-3.5 text-blue-500" />
+                <span>Import JSON</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportVaultJson}
+                className={`min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  isDarkMode
+                    ? "bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800"
+                    : "bg-white border-slate-300 text-slate-700 hover:bg-slate-100"
+                }`}
+                title="Download all saved barcode projects as a portable JSON backup"
+              >
+                <FileJson className="w-3.5 h-3.5 text-emerald-500" />
+                <span>Backup JSON</span>
+              </button>
+
+              {projects.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onSendToBulk(filteredProjects.length > 0 ? filteredProjects : projects)}
+                  className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors shadow-xs"
+                  title="Send displayed projects into the Bulk Batch Creator"
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>Send to Bulk ({filteredProjects.length || projects.length})</span>
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
+
+      {/* LOCKED VAULT SCREEN */}
+      {isLockedView ? (
+        <div
+          className={`max-w-lg mx-auto rounded-2xl border p-6 sm:p-8 space-y-5 shadow-lg ${
+            isDarkMode ? "bg-slate-900/90 border-slate-800" : "bg-white border-slate-200"
+          }`}
+        >
+          <div className="flex items-start gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-6 h-6 text-amber-500" />
+            </div>
+            <div className="min-w-0">
+              <h3 className={`text-lg sm:text-xl font-extrabold ${isDarkMode ? "text-white" : "text-slate-900"}`}>
+                Encrypted Vault Locked
+              </h3>
+              <p className={`text-xs mt-1 leading-relaxed ${isDarkMode ? "text-slate-400" : "text-slate-600"}`}>
+                Your {vaultStatus.itemCount} saved project{vaultStatus.itemCount === 1 ? "" : "s"} are encrypted locally using Web Crypto{" "}
+                <span className="font-semibold">AES-256-GCM</span> and{" "}
+                <span className="font-semibold">PBKDF2-SHA256</span>. Enter your local password to decrypt them in browser memory.
+              </p>
+              {vaultStatus.updatedAt && (
+                <p className={`text-[11px] mt-1.5 font-mono ${isDarkMode ? "text-slate-500" : "text-slate-500"}`}>
+                  Last encrypted: {new Date(vaultStatus.updatedAt).toLocaleString()}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <form onSubmit={handleUnlockSubmit} className="space-y-3">
+            <div>
+              <label
+                htmlFor="vault-unlock-password"
+                className={`block text-xs font-bold mb-1.5 ${isDarkMode ? "text-slate-300" : "text-slate-700"}`}
+              >
+                Local Vault Password
+              </label>
+              <div className="relative flex items-center">
+                <input
+                  id="vault-unlock-password"
+                  type={showUnlockPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  value={unlockPassword}
+                  onChange={(e) => {
+                    setUnlockPassword(e.target.value);
+                    if (unlockError) setUnlockError("");
+                  }}
+                  placeholder="Enter your local vault password..."
+                  className={`w-full min-w-0 pl-3.5 pr-12 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-amber-500 ${
+                    isDarkMode
+                      ? "bg-slate-950 border-slate-700 text-white placeholder-slate-500"
+                      : "bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400"
+                  }`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowUnlockPassword((prev) => !prev)}
+                  aria-label={showUnlockPassword ? "Hide vault password" : "Show vault password"}
+                  className="absolute right-1 min-w-[40px] min-h-[40px] flex items-center justify-center text-slate-400 hover:text-slate-200 cursor-pointer"
+                >
+                  {showUnlockPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            {unlockError && (
+              <div
+                role="alert"
+                className="p-3 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-400 text-xs font-semibold flex items-center gap-2"
+              >
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{unlockError}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={isCryptoBusy}
+              className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-60"
+            >
+              <Unlock className="w-4 h-4" />
+              <span>{isCryptoBusy ? "Deriving Key & Decrypting..." : "Unlock Vault"}</span>
+            </button>
+          </form>
+
+          <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <button
+              type="button"
+              onClick={handleDownloadEncryptedBackup}
+              className={`font-semibold underline cursor-pointer ${
+                isDarkMode ? "text-slate-300 hover:text-white" : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Download Encrypted Backup (.enc.json)
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setConfirmResetOpen((prev) => !prev)}
+              className="font-semibold text-rose-500 hover:text-rose-400 cursor-pointer"
+            >
+              Forgot Password? Reset Vault
+            </button>
+          </div>
+
+          {confirmResetOpen && (
+            <div className="p-3.5 rounded-xl border border-rose-500/40 bg-rose-500/10 space-y-2.5">
+              <p className="text-xs font-semibold text-rose-400 leading-relaxed">
+                Zero-knowledge notice: Because encryption keys never leave your browser, forgotten passwords cannot be recovered. Resetting clears the encrypted vault permanently.
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onResetLockedVault();
+                    setConfirmResetOpen(false);
+                    setUnlockPassword("");
+                    setUnlockError("");
+                  }}
+                  className="min-h-[36px] px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer"
+                >
+                  Confirm Reset &amp; Clear Vault
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmResetOpen(false)}
+                  className={`min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer ${
+                    isDarkMode ? "border-slate-700 text-slate-300" : "border-slate-300 text-slate-700"
+                  }`}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
 
       {/* Save Active Studio Configuration Card */}
       <form
@@ -859,6 +1227,234 @@ export const ProjectsDashboard: React.FC<ProjectsDashboardProps> = ({
               </div>
             );
           })}
+        </div>
+      )}
+        </>
+      )}
+
+      {/* VAULT LOCK ENABLE / SECURITY MODAL */}
+      {vaultModalMode && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="vault-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isCryptoBusy) {
+              setVaultModalMode(null);
+              resetModalInputs();
+            }
+          }}
+        >
+          <div
+            className={`w-full max-w-md rounded-2xl border p-6 space-y-4 shadow-2xl ${
+              isDarkMode ? "bg-slate-900 border-slate-800 text-white" : "bg-white border-slate-200 text-slate-900"
+            }`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-5 h-5 text-amber-500" />
+                </div>
+                <div className="min-w-0">
+                  <h3 id="vault-modal-title" className="text-base font-extrabold truncate">
+                    {vaultModalMode === "enable" ? "Enable Client-Side Vault Lock" : "Vault Lock Security"}
+                  </h3>
+                  <p className="text-[11px] text-slate-400">
+                    Web Crypto PBKDF2-SHA256 • AES-256-GCM
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={isCryptoBusy}
+                onClick={() => {
+                  setVaultModalMode(null);
+                  resetModalInputs();
+                }}
+                aria-label="Close vault security dialog"
+                className="min-w-[44px] min-h-[44px] -mr-2 -mt-2 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {vaultModalMode === "settings" && (
+              <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-950/40 border border-slate-800/60">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsTab("change");
+                    setModalError("");
+                  }}
+                  className={`py-2 px-3 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                    settingsTab === "change"
+                      ? "bg-amber-500 text-slate-950"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  Change Password
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsTab("disable");
+                    setModalError("");
+                  }}
+                  className={`py-2 px-3 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                    settingsTab === "disable"
+                      ? "bg-rose-600 text-white"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  Remove Vault Lock
+                </button>
+              </div>
+            )}
+
+            <form
+              onSubmit={vaultModalMode === "enable" ? handleEnableLockSubmit : handleSettingsSubmit}
+              className="space-y-3"
+            >
+              {vaultModalMode === "settings" && (
+                <div>
+                  <label
+                    htmlFor="vault-current-password"
+                    className="block text-xs font-bold mb-1 text-slate-300"
+                  >
+                    Current Vault Password
+                  </label>
+                  <input
+                    id="vault-current-password"
+                    type={showModalPasswords ? "text" : "password"}
+                    autoComplete="current-password"
+                    value={currentPwdInput}
+                    onChange={(e) => setCurrentPwdInput(e.target.value)}
+                    placeholder="Enter current password..."
+                    className={`w-full px-3.5 py-2.5 rounded-xl border text-xs outline-none focus:ring-2 focus:ring-amber-500 ${
+                      isDarkMode
+                        ? "bg-slate-950 border-slate-700 text-white"
+                        : "bg-slate-50 border-slate-300 text-slate-900"
+                    }`}
+                  />
+                </div>
+              )}
+
+              {(vaultModalMode === "enable" || settingsTab === "change") && (
+                <>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label htmlFor="vault-new-password" className="text-xs font-bold text-slate-300">
+                        {vaultModalMode === "enable" ? "Create Local Vault Password" : "New Vault Password"}
+                      </label>
+                      {newPwdInput.length > 0 && (
+                        <span
+                          className={`text-[10px] font-bold ${
+                            passwordStrength.score >= 4
+                              ? "text-emerald-400"
+                              : passwordStrength.score === 3
+                                ? "text-amber-400"
+                                : "text-rose-400"
+                          }`}
+                        >
+                          {passwordStrength.label}
+                        </span>
+                      )}
+                    </div>
+                    <input
+                      id="vault-new-password"
+                      type={showModalPasswords ? "text" : "password"}
+                      autoComplete="new-password"
+                      value={newPwdInput}
+                      onChange={(e) => setNewPwdInput(e.target.value)}
+                      placeholder="At least 4 characters (8+ recommended)..."
+                      className={`w-full px-3.5 py-2.5 rounded-xl border text-xs outline-none focus:ring-2 focus:ring-amber-500 ${
+                        isDarkMode
+                          ? "bg-slate-950 border-slate-700 text-white"
+                          : "bg-slate-50 border-slate-300 text-slate-900"
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="vault-confirm-password" className="block text-xs font-bold mb-1 text-slate-300">
+                      Confirm Password
+                    </label>
+                    <input
+                      id="vault-confirm-password"
+                      type={showModalPasswords ? "text" : "password"}
+                      autoComplete="new-password"
+                      value={confirmPwdInput}
+                      onChange={(e) => setConfirmPwdInput(e.target.value)}
+                      placeholder="Re-enter password..."
+                      className={`w-full px-3.5 py-2.5 rounded-xl border text-xs outline-none focus:ring-2 focus:ring-amber-500 ${
+                        isDarkMode
+                          ? "bg-slate-950 border-slate-700 text-white"
+                          : "bg-slate-50 border-slate-300 text-slate-900"
+                      }`}
+                    />
+                  </div>
+                </>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setShowModalPasswords((prev) => !prev)}
+                className="text-[11px] font-semibold text-slate-400 hover:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                {showModalPasswords ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                <span>{showModalPasswords ? "Hide passwords" : "Show passwords"}</span>
+              </button>
+
+              <div
+                className={`p-3 rounded-xl border text-[11px] leading-relaxed ${
+                  isDarkMode
+                    ? "bg-slate-950/60 border-slate-800 text-slate-400"
+                    : "bg-slate-50 border-slate-200 text-slate-600"
+                }`}
+              >
+                {vaultModalMode === "settings" && settingsTab === "disable"
+                  ? "Removing Vault Lock decrypts your saved projects back into standard local browser storage so they load without a password."
+                  : "100% Client-Side: Your password never leaves your browser. Because there is no server copy, lost passwords cannot be recovered."}
+              </div>
+
+              {modalError && (
+                <div
+                  role="alert"
+                  className="p-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-400 text-xs font-semibold"
+                >
+                  {modalError}
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="submit"
+                  disabled={isCryptoBusy}
+                  className={`flex-1 min-h-[42px] py-2.5 px-4 rounded-xl text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
+                    vaultModalMode === "settings" && settingsTab === "disable"
+                      ? "bg-rose-600 hover:bg-rose-500 text-white"
+                      : "bg-amber-500 hover:bg-amber-400 text-slate-950"
+                  }`}
+                >
+                  {vaultModalMode === "settings" && settingsTab === "disable" ? (
+                    <ShieldOff className="w-4 h-4" />
+                  ) : (
+                    <Lock className="w-4 h-4" />
+                  )}
+                  <span>
+                    {isCryptoBusy
+                      ? "Encrypting..."
+                      : vaultModalMode === "enable"
+                        ? "Encrypt & Enable Lock"
+                        : settingsTab === "change"
+                          ? "Update Vault Password"
+                          : "Decrypt & Remove Lock"}
+                  </span>
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

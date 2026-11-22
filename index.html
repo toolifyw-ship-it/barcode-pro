@@ -14,7 +14,7 @@
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
     <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large">
     <meta name="bingbot" content="index, follow, max-snippet:-1, max-image-preview:large">
-    <meta name="google-site-verification" content="selMzWOIiFn0ZoUxVxxFV2HPgPs7Y-j487wT491-_Uc" />
+    <meta name="google-site-verification" content="__GSC_VERIFICATION__" />
     <meta name="google-adsense-account" content="ca-pub-2742120971645455">
 
     <link rel="canonical" id="canonical-link" href="__SITE_ORIGIN__/" />
@@ -220,6 +220,20 @@
           if (twImg) twImg.setAttribute("content", origin + "/twitter-card.png");
         } catch (e) {}
       })();
+      (function () {
+        try {
+          window.__barcoderDeferredPrompt = null;
+          window.__barcoderAppInstalled = false;
+          window.addEventListener("beforeinstallprompt", function (e) {
+            e.preventDefault();
+            window.__barcoderDeferredPrompt = e;
+          });
+          window.addEventListener("appinstalled", function () {
+            window.__barcoderDeferredPrompt = null;
+            window.__barcoderAppInstalled = true;
+          });
+        } catch (e) {}
+      })();
     </script>
 </head>
 <body>
@@ -256,7 +270,7 @@
                 <ul style="line-height: 2;">
                     <li><a href="/about-us">About Us &amp; Architecture</a></li>
                     <li><a href="/author">Author Profile — Sukanta Singha</a></li>
-                    <li><a href="/sitemap">Complete HTML Sitemap</a></li>
+                    <li><a href="/search">Search All Barcode Tools &amp; Guides</a></li>
                     <li><a href="/privacy-policy">Privacy Policy &amp; GDPR / DPDP Compliance</a></li>
                     <li><a href="/terms-of-service">Terms of Service &amp; Free Commercial License</a></li>
                     <li><a href="/editorial-policy">Editorial Policy</a></li>
