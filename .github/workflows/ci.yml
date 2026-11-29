@@ -1,0 +1,48 @@
+name: Continuous Integration & Production Build Validation
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  build-and-verify:
+    name: Lint, Test Build & Verify Static Pre-renders
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run TypeScript Type Check (Lint)
+        run: npm run lint
+
+      - name: Build Production Bundle & Pre-render Static SEO Shells
+        run: npm run build
+        env:
+          NODE_ENV: production
+
+      - name: Verify Core Build Artifacts & Static SEO Files
+        run: |
+          test -f dist/index.html || { echo "Missing dist/index.html"; exit 1; }
+          test -f dist/sitemap.xml || { echo "Missing dist/sitemap.xml"; exit 1; }
+          test -f dist/feed.xml || { echo "Missing dist/feed.xml"; exit 1; }
+          test -f dist/robots.txt || { echo "Missing dist/robots.txt"; exit 1; }
+          test -f dist/llms.txt || { echo "Missing dist/llms.txt"; exit 1; }
+          test -f dist/sw.js || { echo "Missing dist/sw.js (PWA Service Worker)"; exit 1; }
+          test -f dist/code128-generator/index.html || { echo "Missing dist/code128-generator/index.html static shell"; exit 1; }
+          test -f dist/ean13-generator/index.html || { echo "Missing dist/ean13-generator/index.html static shell"; exit 1; }
+          test -f dist/qr-code-generator/index.html || { echo "Missing dist/qr-code-generator/index.html static shell"; exit 1; }
+          test -f dist/bulk-barcode-generator/index.html || { echo "Missing dist/bulk-barcode-generator/index.html static shell"; exit 1; }
+          echo "All production build artifacts and static SEO shells verified successfully!"

@@ -71,6 +71,7 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
       : 'selMzWOIiFn0ZoUxVxxFV2HPgPs7Y-j487wT491-_Uc';
   const seoFiles: Record<string, string> = {
     '/sitemap.xml': 'application/xml; charset=utf-8',
+    '/feed.xml': 'application/xml; charset=utf-8',
     '/robots.txt': 'text/plain; charset=utf-8',
     '/llms.txt': 'text/plain; charset=utf-8'
   };
@@ -311,6 +312,7 @@ export default defineConfig(({ mode }) => {
             /^\/ads\.txt$/,
             /^\/robots\.txt$/,
             /^\/sitemap\.xml$/,
+            /^\/feed\.xml$/,
             /^\/llms\.txt$/
           ],
           runtimeCaching: [
