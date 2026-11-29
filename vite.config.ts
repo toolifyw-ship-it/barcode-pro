@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { ROUTE_SEO_MAP } from './src/lib/routeSeoData';
+import { ROUTE_SEO_MAP } from './src/lib/routeSeoData.ts';
 
 /**
  * Resolves the production or custom domain origin dynamically at build/server time
@@ -93,7 +93,7 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
         return;
       }
 
-      const filePath = path.resolve(__dirname, 'public', cleanPath.slice(1));
+      const filePath = path.resolve(import.meta.dirname, 'public', cleanPath.slice(1));
       if (!fs.existsSync(filePath)) {
         next();
         return;
@@ -128,7 +128,7 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
       return hydrateTemplate(html, buildOrigin);
     },
     closeBundle() {
-      const distDir = path.resolve(__dirname, 'dist');
+      const distDir = path.resolve(import.meta.dirname, 'dist');
       for (const rel of Object.keys(seoFiles)) {
         const target = path.join(distDir, rel.slice(1));
         if (fs.existsSync(target)) {
@@ -354,12 +354,12 @@ export default defineConfig(({ mode }) => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, './src')
+        '@': path.resolve(import.meta.dirname, './src')
       }
     },
     build: {
       cssMinify: true,
-      minify: 'esbuild',
+      minify: true,
       chunkSizeWarningLimit: 1200,
       rollupOptions: {
         output: {
