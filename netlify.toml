@@ -19,6 +19,26 @@
   status = 200
 
 [[redirects]]
+  from = "/sitemap-index.xml"
+  to = "/sitemap-index.xml"
+  status = 200
+
+[[redirects]]
+  from = "/sitemap-barcodes.xml"
+  to = "/sitemap-barcodes.xml"
+  status = 200
+
+[[redirects]]
+  from = "/sitemap-blog.xml"
+  to = "/sitemap-blog.xml"
+  status = 200
+
+[[redirects]]
+  from = "/sitemap-pages.xml"
+  to = "/sitemap-pages.xml"
+  status = 200
+
+[[redirects]]
   from = "/llms.txt"
   to = "/llms.txt"
   status = 200
@@ -64,6 +84,12 @@
 
 [[headers]]
   for = "/feed.xml"
+  [headers.values]
+    Content-Type = "application/xml; charset=utf-8"
+    Cache-Control = "public, max-age=86400"
+
+[[headers]]
+  for = "/sitemap*.xml"
   [headers.values]
     Content-Type = "application/xml; charset=utf-8"
     Cache-Control = "public, max-age=86400"

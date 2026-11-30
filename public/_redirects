@@ -1,6 +1,11 @@
 # Relative SPA & Static SEO Routing Rules (Zero Hardcoded Domains)
 /ads.txt        /ads.txt        200
 /robots.txt     /robots.txt     200
-/sitemap.xml    /sitemap.xml    200
-/llms.txt       /llms.txt       200
-/*              /index.html     200
+/sitemap.xml           /sitemap.xml           200
+/sitemap-index.xml     /sitemap-index.xml     200
+/sitemap-barcodes.xml  /sitemap-barcodes.xml  200
+/sitemap-blog.xml      /sitemap-blog.xml      200
+/sitemap-pages.xml     /sitemap-pages.xml     200
+/feed.xml              /feed.xml              200
+/llms.txt              /llms.txt              200
+/*                     /index.html            200

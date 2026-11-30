@@ -7,7 +7,13 @@
 
 import React, { useState, useEffect } from "react";
 import { SITE_CONFIG } from "../lib/siteConfig";
-import { isOwnerSessionActive, lockOwnerSession, subscribeOwnerSession, verifyOwnerCredentials } from "../lib/ownerAuth";
+import {
+  isOwnerSessionActive,
+  lockOwnerSession,
+  recordOwnerFailAttempt,
+  subscribeOwnerSession,
+  verifyOwnerCredentials,
+} from "../lib/ownerAuth";
 import {
   ADSTERRA_DIRECT_LINK_STORAGE_KEY,
   areExtraBannersEnabled,
@@ -227,6 +233,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   setIsAuthenticated(true);
                   showToast("👑 Owner identity verified in memory.");
                 } else {
+                  if (!result.notConfigured) {
+                    recordOwnerFailAttempt();
+                  }
                   showToast(`❌ ${result.error || "Access Denied: Invalid owner credentials."}`);
                 }
               }}

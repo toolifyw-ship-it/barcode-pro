@@ -256,6 +256,10 @@ export const AdsterraAdSlot: React.FC<{
 
   useEffect(() => {
     if (!isNear || showFallback) return;
+    if (!/^[a-zA-Z0-9_-]{8,64}$/.test(adKey)) {
+      setShowFallback(true);
+      return;
+    }
     const container = containerRef.current;
     if (!container) return;
 
@@ -309,8 +313,8 @@ export const AdsterraAdSlot: React.FC<{
               <script 
                 type="text/javascript" 
                 src="https://www.highrevenueformat.com/${adKey}/invoke.js"
-                onload="window.parent.postMessage({ type: 'ADSTERRA_LOADED', key: '${adKey}' }, '*');"
-                onerror="window.parent.postMessage({ type: 'ADSTERRA_BLOCKED', key: '${adKey}' }, '*');"
+                onload="window.parent.postMessage({ type: 'ADSTERRA_LOADED', key: '${adKey}' }, window.location.origin || '*');"
+                onerror="window.parent.postMessage({ type: 'ADSTERRA_BLOCKED', key: '${adKey}' }, window.location.origin || '*');"
               ></script>
             </body>
           </html>
@@ -322,6 +326,7 @@ export const AdsterraAdSlot: React.FC<{
     }
 
     const handleMessage = (event: MessageEvent) => {
+      if (event.source !== iframe.contentWindow) return;
       if (event.data?.key !== adKey) return;
       if (event.data?.type === "ADSTERRA_BLOCKED") {
         setShowFallback(true);

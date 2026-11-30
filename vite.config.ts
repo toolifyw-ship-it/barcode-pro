@@ -70,10 +70,119 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
       ? rawGscToken
       : 'selMzWOIiFn0ZoUxVxxFV2HPgPs7Y-j487wT491-_Uc';
   const seoFiles: Record<string, string> = {
+    '/sitemap-index.xml': 'application/xml; charset=utf-8',
+    '/sitemap-barcodes.xml': 'application/xml; charset=utf-8',
+    '/sitemap-blog.xml': 'application/xml; charset=utf-8',
+    '/sitemap-pages.xml': 'application/xml; charset=utf-8',
     '/sitemap.xml': 'application/xml; charset=utf-8',
     '/feed.xml': 'application/xml; charset=utf-8',
     '/robots.txt': 'text/plain; charset=utf-8',
     '/llms.txt': 'text/plain; charset=utf-8'
+  };
+
+  const buildSegmentedSitemaps = (origin: string) => {
+    const today = new Date().toISOString().slice(0, 10);
+    const barcodeUrls: Array<{ loc: string; changefreq: string; priority: string }> = [];
+    const blogUrls: Array<{ loc: string; changefreq: string; priority: string }> = [];
+    const pageUrls: Array<{ loc: string; changefreq: string; priority: string }> = [];
+
+    const resolveSeoHints = (routePath: string): { changefreq: string; priority: string } => {
+      if (routePath === '/') return { changefreq: 'daily', priority: '1.0' };
+      if (routePath === '/qr-code-generator' || routePath === '/bulk-barcode-generator') {
+        return { changefreq: 'weekly', priority: '0.95' };
+      }
+      if (
+        routePath === '/code128-generator' ||
+        routePath === '/ean13-generator' ||
+        routePath === '/upca-generator' ||
+        routePath === '/gs1-barcode-generator' ||
+        routePath === '/barcode-scanner'
+      ) {
+        return { changefreq: 'weekly', priority: '0.9' };
+      }
+      if (
+        routePath === '/code39-generator' ||
+        routePath === '/code93-generator' ||
+        routePath === '/ean8-generator' ||
+        routePath === '/upce-generator' ||
+        routePath === '/itf-generator' ||
+        routePath === '/isbn-generator' ||
+        routePath === '/pdf417-generator' ||
+        routePath === '/datamatrix-generator' ||
+        routePath === '/aztec-generator' ||
+        routePath === '/saved-projects' ||
+        routePath === '/blog'
+      ) {
+        return { changefreq: 'weekly', priority: '0.85' };
+      }
+      if (routePath.endsWith('-generator')) return { changefreq: 'weekly', priority: '0.8' };
+      if (routePath.startsWith('/blog/')) return { changefreq: 'monthly', priority: '0.8' };
+      if (routePath === '/pricing' || routePath === '/reviews' || routePath === '/faq') {
+        return { changefreq: 'monthly', priority: '0.8' };
+      }
+      if (routePath === '/search') return { changefreq: 'monthly', priority: '0.7' };
+      return { changefreq: 'monthly', priority: '0.75' };
+    };
+
+    for (const [routePath, meta] of Object.entries(ROUTE_SEO_MAP)) {
+      if (routePath === '/index.html' || meta.noindex) continue;
+      if (meta.canonicalPath && meta.canonicalPath !== routePath) continue;
+
+      const loc = `${origin}${routePath}`;
+      const { changefreq, priority } = resolveSeoHints(routePath);
+      const entry = { loc, changefreq, priority };
+
+      if (routePath === '/blog' || routePath.startsWith('/blog/')) {
+        blogUrls.push(entry);
+      } else if (
+        routePath === '/' ||
+        routePath.endsWith('-generator') ||
+        routePath === '/barcode-scanner' ||
+        routePath === '/bulk-barcode-generator' ||
+        routePath === '/saved-projects'
+      ) {
+        barcodeUrls.push(entry);
+      } else {
+        pageUrls.push(entry);
+      }
+    }
+
+    const renderUrlSet = (entries: Array<{ loc: string; changefreq: string; priority: string }>) => {
+      const nodes = entries
+        .map(
+          (item) =>
+            `  <url>\n    <loc>${escapeHtmlAttr(item.loc)}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${item.changefreq}</changefreq>\n    <priority>${item.priority}</priority>\n  </url>`
+        )
+        .join('\n');
+      return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${nodes}\n</urlset>\n`;
+    };
+
+    const sitemapIndexXml = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      '  <sitemap>',
+      `    <loc>${escapeHtmlAttr(`${origin}/sitemap-barcodes.xml`)}</loc>`,
+      `    <lastmod>${today}</lastmod>`,
+      '  </sitemap>',
+      '  <sitemap>',
+      `    <loc>${escapeHtmlAttr(`${origin}/sitemap-blog.xml`)}</loc>`,
+      `    <lastmod>${today}</lastmod>`,
+      '  </sitemap>',
+      '  <sitemap>',
+      `    <loc>${escapeHtmlAttr(`${origin}/sitemap-pages.xml`)}</loc>`,
+      `    <lastmod>${today}</lastmod>`,
+      '  </sitemap>',
+      '</sitemapindex>',
+      ''
+    ].join('\n');
+
+    return {
+      'sitemap-index.xml': sitemapIndexXml,
+      'sitemap-barcodes.xml': renderUrlSet(barcodeUrls),
+      'sitemap-blog.xml': renderUrlSet(blogUrls),
+      'sitemap-pages.xml': renderUrlSet(pageUrls),
+      'sitemap.xml': renderUrlSet([...barcodeUrls, ...blogUrls, ...pageUrls])
+    };
   };
 
   const hydrateTemplate = (raw: string, origin: string) => {
@@ -109,6 +218,15 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
       const requestOrigin = host ? `${proto}://${host}`.replace(/\/+$/, '') : '';
       const effectiveOrigin = buildOrigin || requestOrigin;
 
+      const generatedMaps = buildSegmentedSitemaps(effectiveOrigin);
+      const fileName = cleanPath.slice(1) as keyof typeof generatedMaps;
+      if (fileName in generatedMaps) {
+        res.setHeader('Content-Type', contentType);
+        res.statusCode = 200;
+        res.end(generatedMaps[fileName]);
+        return;
+      }
+
       const raw = fs.readFileSync(filePath, 'utf-8');
       res.setHeader('Content-Type', contentType);
       res.statusCode = 200;
@@ -129,8 +247,14 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
     },
     closeBundle() {
       const distDir = path.resolve(import.meta.dirname, 'dist');
+      const generatedMaps = buildSegmentedSitemaps(buildOrigin);
+      for (const [name, xml] of Object.entries(generatedMaps)) {
+        fs.writeFileSync(path.join(distDir, name), xml, 'utf-8');
+      }
       for (const rel of Object.keys(seoFiles)) {
-        const target = path.join(distDir, rel.slice(1));
+        const name = rel.slice(1);
+        if (name in generatedMaps) continue;
+        const target = path.join(distDir, name);
         if (fs.existsSync(target)) {
           const content = fs.readFileSync(target, 'utf-8');
           fs.writeFileSync(target, hydrateTemplate(content, buildOrigin), 'utf-8');
@@ -312,6 +436,10 @@ export default defineConfig(({ mode }) => {
             /^\/ads\.txt$/,
             /^\/robots\.txt$/,
             /^\/sitemap\.xml$/,
+            /^\/sitemap-index\.xml$/,
+            /^\/sitemap-barcodes\.xml$/,
+            /^\/sitemap-blog\.xml$/,
+            /^\/sitemap-pages\.xml$/,
             /^\/feed\.xml$/,
             /^\/llms\.txt$/
           ],

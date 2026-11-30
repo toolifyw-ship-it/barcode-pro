@@ -11,7 +11,16 @@ import {
 } from "./lib/dynamicEngines";
 import { ScriptLoader } from "./components/ScriptLoader";
 import { SITE_CONFIG } from "./lib/siteConfig";
-import { isOwnerSessionActive, lockOwnerSession, subscribeOwnerSession, verifyOwnerCredentials } from "./lib/ownerAuth";
+import {
+  clearOwnerFailAttempts,
+  getOwnerFailAttempts,
+  getOwnerLockoutRemainingSeconds,
+  isOwnerSessionActive,
+  lockOwnerSession,
+  recordOwnerFailAttempt,
+  subscribeOwnerSession,
+  verifyOwnerCredentials,
+} from "./lib/ownerAuth";
 import { getBaseUrl, getDynamicUrl } from "./lib/urlHelper";
 import { recordBarcodeGeneration, recordBulkExport, recordCameraScan } from "./lib/analytics";
 import { 
@@ -31,7 +40,7 @@ import { sanitizeBarcodeInput, sanitizeBulkInput, escapeHtml } from "./lib/sanit
 import { AdsterraRectangle300x250, AdsterraResponsiveBanner, AdsterraNativeBanner } from "./components/AdsterraBanners";
 import { AdsterraDirectLinkWrapper } from "./lib/adsterraMonetization";
 import { SEOHead } from "./components/SEOHead";
-import { PWAInstallButton, OfflineReadyIndicator, PWADownloadBanner } from "./components/PWAInstallButton";
+import { OfflineReadyIndicator, PWADownloadBanner } from "./components/PWAInstallButton";
 import { SmartPayloadTemplates } from "./components/SmartPayloadTemplates";
 import type { ReferralState } from "./components/ReferralModal";
 import type { SavedBarcodeProject, ProjectCategory } from "./components/ProjectsDashboard";
@@ -1117,9 +1126,23 @@ export default function App() {
     }
   }, []);
 
+  // --- SAVED PROJECTS & FAVORITES VAULT STATE (WITH SUBTLECRYPTO VAULT LOCK) ---
+  const [savedProjects, setSavedProjects] = useState<SavedBarcodeProject[]>([]);
+  const [isVaultLockEnabled, setIsVaultLockEnabled] = useState<boolean>(false);
+  const [isVaultLocked, setIsVaultLocked] = useState<boolean>(false);
+  const [vaultMeta, setVaultMeta] = useState<{ itemCount: number; updatedAt: number | null }>({
+    itemCount: 0,
+    updatedAt: null,
+  });
+  const vaultSessionRef = useRef<VaultCryptoSession | null>(null);
+
   useEffect(() => {
     if (!workspaceHydratedRef.current) return;
     try {
+      if (isVaultLockEnabled) {
+        localStorage.removeItem("barcoderProLastWorkspace");
+        return;
+      }
       localStorage.setItem(
         "barcoderProLastWorkspace",
         JSON.stringify({
@@ -1131,17 +1154,7 @@ export default function App() {
         })
       );
     } catch {}
-  }, [userInput, currentType, foregroundColor, backgroundColor]);
-
-  // --- SAVED PROJECTS & FAVORITES VAULT STATE (WITH SUBTLECRYPTO VAULT LOCK) ---
-  const [savedProjects, setSavedProjects] = useState<SavedBarcodeProject[]>([]);
-  const [isVaultLockEnabled, setIsVaultLockEnabled] = useState<boolean>(false);
-  const [isVaultLocked, setIsVaultLocked] = useState<boolean>(false);
-  const [vaultMeta, setVaultMeta] = useState<{ itemCount: number; updatedAt: number | null }>({
-    itemCount: 0,
-    updatedAt: null,
-  });
-  const vaultSessionRef = useRef<VaultCryptoSession | null>(null);
+  }, [userInput, currentType, foregroundColor, backgroundColor, isVaultLockEnabled]);
 
   useEffect(() => {
     try {
@@ -1203,6 +1216,9 @@ export default function App() {
     setIsVaultLockEnabled(true);
     setIsVaultLocked(false);
     setVaultMeta({ itemCount: res.envelope.itemCount, updatedAt: res.envelope.updatedAt });
+    try {
+      localStorage.removeItem("barcoderProLastWorkspace");
+    } catch {}
     showToast("🔒 AES-256 Vault Lock enabled! Projects are now encrypted locally.");
   };
 
@@ -1220,8 +1236,43 @@ export default function App() {
     vaultSessionRef.current = null;
     setSavedProjects([]);
     setIsVaultLocked(true);
+    try {
+      localStorage.removeItem("barcoderProLastWorkspace");
+    } catch {}
     showToast("🔒 Vault locked and decrypted data cleared from memory.");
   };
+
+  // Auto-lock encrypted vault on tab close (pagehide) or 15 minutes of inactivity
+  useEffect(() => {
+    if (!isVaultLockEnabled || isVaultLocked) return;
+
+    let idleTimer: number | null = null;
+    const autoLock = () => {
+      vaultSessionRef.current = null;
+      setSavedProjects([]);
+      setIsVaultLocked(true);
+    };
+
+    const resetTimer = () => {
+      if (idleTimer !== null) window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(autoLock, 15 * 60 * 1000);
+    };
+
+    const handlePageHide = () => {
+      autoLock();
+    };
+
+    resetTimer();
+    const events: Array<keyof WindowEventMap> = ["pointerdown", "keydown", "scroll"];
+    events.forEach((evt) => window.addEventListener(evt, resetTimer, { passive: true }));
+    window.addEventListener("pagehide", handlePageHide);
+
+    return () => {
+      if (idleTimer !== null) window.clearTimeout(idleTimer);
+      events.forEach((evt) => window.removeEventListener(evt, resetTimer));
+      window.removeEventListener("pagehide", handlePageHide);
+    };
+  }, [isVaultLockEnabled, isVaultLocked]);
 
   const handleChangeVaultPassword = async (currentPassword: string, newPassword: string) => {
     const res = await changeVaultPassword(currentPassword, newPassword);
@@ -1420,43 +1471,16 @@ export default function App() {
 
   const logoTapRef = useRef<{ count: number; lastTime: number }>({ count: 0, lastTime: 0 });
 
-  const OWNER_LOCKOUT_KEY = "barcoder_owner_lockout_until";
-  const OWNER_FAIL_COUNT_KEY = "barcoder_owner_fail_count";
+  const getOwnerLockoutSeconds = (): number => getOwnerLockoutRemainingSeconds();
 
-  const getOwnerLockoutSeconds = (): number => {
-    try {
-      const until = Number(localStorage.getItem(OWNER_LOCKOUT_KEY) || "0");
-      const diff = until - Date.now();
-      return diff > 0 ? Math.ceil(diff / 1000) : 0;
-    } catch {
-      return 0;
-    }
-  };
-
-  const getOwnerFailCount = (): number => {
-    try {
-      return Number(localStorage.getItem(OWNER_FAIL_COUNT_KEY) || "0");
-    } catch {
-      return 0;
-    }
-  };
+  const getOwnerFailCount = (): number => getOwnerFailAttempts();
 
   const recordOwnerFail = () => {
-    try {
-      const current = getOwnerFailCount() + 1;
-      localStorage.setItem(OWNER_FAIL_COUNT_KEY, String(current));
-      if (current >= 3) {
-        const lockoutUntil = Date.now() + 15 * 60 * 1000; // 15 mins
-        localStorage.setItem(OWNER_LOCKOUT_KEY, String(lockoutUntil));
-      }
-    } catch {}
+    recordOwnerFailAttempt();
   };
 
   const clearOwnerFails = () => {
-    try {
-      localStorage.removeItem(OWNER_FAIL_COUNT_KEY);
-      localStorage.removeItem(OWNER_LOCKOUT_KEY);
-    } catch {}
+    clearOwnerFailAttempts();
   };
 
   const checkIsOwnerAuthenticated = (): boolean => {
@@ -5081,9 +5105,9 @@ export default function App() {
       <OfflineReadyIndicator />
       
       {/* Header element */}
-      <header className="premium-header sticky top-0 z-50 w-full max-w-full overflow-x-clip" role="banner">
-        <div className="max-w-6xl w-full mx-auto flex items-center justify-between gap-2 px-3 sm:px-6 py-2 sm:py-3 animate-fade-in min-w-0">
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+      <header className="premium-header sticky top-0 z-50 w-full max-w-[100vw] min-w-0 box-border overflow-x-clip" role="banner">
+        <div className="max-w-6xl w-full max-w-[100vw] mx-auto flex items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-6 py-2 sm:py-3 animate-fade-in min-w-0 box-border">
+            <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 max-w-[100vw] flex-1">
                 <div 
                   onClick={handleLogoTap} 
                   className="shield-logo shadow-md shrink-0 animate-pulse cursor-pointer select-none" 
@@ -5091,30 +5115,27 @@ export default function App() {
                 >
                   B
                 </div>
-                <div className="min-w-0 flex-1">
-                    <h1 className={`font-display font-black text-sm sm:text-xl md:text-2xl tracking-tight leading-none uppercase truncate ${isDarkMode ? "text-white" : "text-[#0f172a]"}`}>BarcoderPro</h1>
+                <div className="min-w-0 max-w-[100vw] flex-1">
+                    <h1 className={`font-display font-black text-xs sm:text-xl md:text-2xl tracking-tight leading-none uppercase truncate ${isDarkMode ? "text-white" : "text-[#0f172a]"}`}>BarcoderPro</h1>
                     <p className={`text-[8px] sm:text-[9px] font-bold uppercase tracking-wider mt-0.5 truncate ${isDarkMode ? "text-slate-400" : "text-slate-800"}`}>Free & Privacy-First Barcode Maker</p>
                 </div>
             </div>
             
-            {/* Day / Night dynamic switcher, PWA Install / Bookmark & Referral controls - Clean compact design */}
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <div className="hidden md:flex">
-                  <PWAInstallButton onShowToast={showToast} />
-                </div>
+            {/* Day / Night dynamic switcher & Referral controls - Clean compact design */}
+            <div className="flex items-center justify-end gap-1.5 sm:gap-2 min-w-0 max-w-[100vw] shrink-0">
 
                 <button
                   type="button"
                   onClick={() => setIsReferralModalOpen(true)}
-                  className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 shadow-md shadow-amber-500/20 active:scale-95 cursor-pointer transition-all whitespace-nowrap min-h-[32px] sm:min-h-[34px]"
+                  className="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1 rounded-full text-[9px] sm:text-[11px] font-extrabold uppercase tracking-wider bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 shadow-md shadow-amber-500/20 active:scale-95 cursor-pointer transition-all whitespace-nowrap shrink-0 min-w-0 max-w-[100vw] min-h-[30px] sm:min-h-[34px]"
                   title="Invite Friends & Unlock Pro Batch Quotas + VIP Vector Packs"
                   aria-label="Open Referral Program"
                 >
-                  <span className="text-xs">🎁</span>
-                  <span className="hidden xs:inline">Refer & Earn</span>
-                  <span className="xs:hidden">Refer</span>
+                  <span className="text-[11px] sm:text-xs">🎁</span>
+                  <span className="hidden sm:inline">Refer & Earn</span>
+                  <span className="sm:hidden">Refer</span>
                   {referralState.referralCount > 0 && (
-                    <span className="w-4 h-4 rounded-full bg-slate-950 text-amber-400 text-[9px] flex items-center justify-center font-black">
+                    <span className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-slate-950 text-amber-400 text-[8px] sm:text-[9px] flex items-center justify-center font-black shrink-0">
                       {referralState.referralCount}
                     </span>
                   )}
@@ -5122,7 +5143,7 @@ export default function App() {
 
                 <button
                   onClick={() => setIsDarkMode(!isDarkMode)}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-full border transition-all text-[10px] sm:text-[11px] font-bold select-none cursor-pointer whitespace-nowrap min-h-[32px] sm:min-h-[34px] shadow-sm ${
+                  className={`flex items-center gap-1 px-1.5 sm:px-2.5 py-1 rounded-full border transition-all text-[9px] sm:text-[11px] font-bold select-none cursor-pointer whitespace-nowrap shrink-0 min-w-0 max-w-[100vw] min-h-[30px] sm:min-h-[34px] shadow-sm ${
                     isDarkMode 
                       ? "bg-slate-800/80 hover:bg-slate-700 text-amber-400 border-slate-700" 
                       : "bg-white hover:bg-slate-100 text-[#0f172a] border-slate-300"
@@ -5131,7 +5152,7 @@ export default function App() {
                 >
                   <span>{isDarkMode ? "☀️ Day" : "🌙 Night"}</span>
                 </button>
-                <div className="bg-black/30 backdrop-blur-sm px-2 py-1 rounded-full border border-white/20 flex items-center gap-1 shrink-0 min-h-[32px] sm:min-h-[34px]" title="System Status: Operational & Verified">
+                <div className="bg-black/30 backdrop-blur-sm px-1.5 sm:px-2 py-1 rounded-full border border-white/20 flex items-center gap-1 shrink-0 min-w-0 max-w-[100vw] min-h-[30px] sm:min-h-[34px]" title="System Status: Operational & Verified">
                     <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse shadow-[0_0_5px_#2dd4bf]" aria-label="Status Online"></span>
                 </div>
             </div>
