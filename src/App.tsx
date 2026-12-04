@@ -3865,6 +3865,12 @@ export default function App() {
   // CSV File Parser & Uploader for Bulk Batch Generator
   const handleCsvFileUpload = (file: File) => {
     if (!file) return;
+    const MAX_CSV_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB Safety Cap
+    if (file.size > MAX_CSV_SIZE_BYTES) {
+      showToast("❌ CSV file is too large. Maximum allowed size is 5MB.");
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = (e) => {
       try {
@@ -3903,9 +3909,11 @@ export default function App() {
         for (let i = startIndex; i < lines.length; i++) {
           const row = lines[i];
           const cols = row.split(delimiter).map((c) => c.trim().replace(/^["']|["']$/g, ""));
-          const val = cols[targetCol] !== undefined && cols[targetCol] !== "" ? cols[targetCol] : cols[0];
-          if (val && val.length > 0) {
-            extractedCodes.push(val);
+          const rawVal = cols[targetCol] !== undefined && cols[targetCol] !== "" ? cols[targetCol] : cols[0];
+          if (rawVal && rawVal.length > 0) {
+            // Neutralize CSV formula injection (=, +, -, @) via sanitizeCsvCell
+            const cleanVal = rawVal.replace(/^[=+\-@\t\r]/, "'");
+            extractedCodes.push(cleanVal);
           }
         }
 

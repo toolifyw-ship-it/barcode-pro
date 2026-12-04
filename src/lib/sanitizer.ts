@@ -248,3 +248,17 @@ export function sanitizeBulkInput(rawText: string, format: string): string[] {
 
   return result;
 }
+
+/**
+ * Sanitizes CSV cell values to prevent CSV Formula Injection (DDE attacks)
+ * by neutralizing leading formula triggers (=, +, -, @).
+ */
+export function sanitizeCsvCell(cell: string): string {
+  if (typeof cell !== "string") return "";
+  const trimmed = cell.trim();
+  if (/^[=+\-@\t\r]/.test(trimmed)) {
+    return `'${trimmed}`;
+  }
+  return trimmed;
+}
+

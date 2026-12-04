@@ -110,16 +110,16 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
     <>
       {isVisible && (
         <aside
-          className="fixed bottom-3 left-3 right-3 sm:bottom-5 sm:left-auto sm:right-6 sm:max-w-lg z-[9990] animate-fade"
+          className="fixed bottom-3 left-3 right-3 sm:bottom-5 sm:left-auto sm:right-6 sm:max-w-md z-[9990] animate-fade max-w-[calc(100vw-24px)] box-border"
           role="dialog"
           aria-labelledby="cookie-consent-title"
           aria-describedby="cookie-consent-desc"
         >
-          <div className="bg-[#141721]/98 border border-slate-700/80 rounded-2xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl backdrop-blur-xl text-slate-100 relative">
+          <div className="bg-[#141721]/98 border border-slate-700/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-2xl backdrop-blur-xl text-slate-100 relative max-h-[88vh] overflow-y-auto">
             <button
               type="button"
               onClick={handleClose}
-              className="absolute top-2.5 right-2.5 w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-white transition-colors rounded-full hover:bg-slate-800/80 cursor-pointer"
+              className="absolute top-3 right-3 w-10 h-10 min-w-[40px] min-h-[40px] flex items-center justify-center text-slate-400 hover:text-white transition-colors rounded-xl hover:bg-slate-800/80 cursor-pointer"
               aria-label="Close cookie consent dialog"
               title="Close notification"
             >

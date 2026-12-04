@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react";
 
-const InteractiveTutorialVideo = React.lazy(() => import("./InteractiveTutorialVideo"));
+import { InteractiveTutorialVideo } from "./InteractiveTutorialVideo";
 
 interface EducationalGuideProps {
   isDarkMode: boolean;
