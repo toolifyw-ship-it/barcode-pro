@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=Orbitron:wght@700&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -264,6 +263,13 @@ img, canvas, iframe, svg {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    touch-action: manipulation;
+  }
+
+  /* Action-bar touch targets for mobile viewports without ballooning compact or close buttons */
+  .barcode-control-bar button,
+  .generator-action-btn {
+    min-height: 40px;
     touch-action: manipulation;
   }
 }
@@ -598,6 +604,17 @@ img {
 @keyframes shimmer {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
+}
+
+/* Accessibility & Battery Optimization: Pause non-essential animations when user prefers reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .marquee-content,
+  .animate-pulse,
+  .ad-skeleton-wrapper,
+  .ad-skeleton-shimmer,
+  .loading-spinner {
+    animation: none !important;
+  }
 }
 
 /* Print Optimization */

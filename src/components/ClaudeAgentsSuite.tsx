@@ -8,7 +8,11 @@
 
 import React, { useState, useEffect } from "react";
 import { SITE_CONFIG } from "../lib/siteConfig";
-import { lockOwnerSession } from "../lib/ownerAuth";
+import {
+  isOwnerSessionActive,
+  lockOwnerSession,
+  subscribeOwnerSession,
+} from "../lib/ownerAuth";
 import { getISTTimestamp } from "../lib/safetyBackup";
 import { getDynamicUrl } from "../lib/urlHelper";
 
@@ -31,8 +35,13 @@ export const ClaudeAgentsSuite: React.FC<ClaudeAgentsSuiteProps> = ({
   onOpenSeoHub,
   onOpenOwnerDashboard
 }) => {
+  const [isOwnerVerified, setIsOwnerVerified] = useState<boolean>(() => isOwnerSessionActive());
   const [activeCategory, setActiveCategory] = useState<string>("overview");
   const [activeAgentId, setActiveAgentId] = useState<number>(1);
+
+  useEffect(() => {
+    return subscribeOwnerSession(setIsOwnerVerified);
+  }, []);
   
   // Title & Meta character counter state
   const [testTitle, setTestTitle] = useState("Free Barcode Generator Online - Barcoder Pro");
@@ -228,6 +237,8 @@ export const ClaudeAgentsSuite: React.FC<ClaudeAgentsSuiteProps> = ({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
 
+  if (!isOwnerVerified) return null;
+
   return (
     <div
       className="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4"
@@ -310,7 +321,7 @@ export const ClaudeAgentsSuite: React.FC<ClaudeAgentsSuiteProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close Claude Agents Suite"
-              className="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold text-base transition-colors min-h-[44px] min-w-[44px] cursor-pointer"
+              className="relative w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold text-xs transition-colors cursor-pointer shrink-0 after:content-[''] after:absolute after:-inset-2"
               title="Close Claude Agents Suite"
             >
               ✕
@@ -326,7 +337,7 @@ export const ClaudeAgentsSuite: React.FC<ClaudeAgentsSuiteProps> = ({
               type="button"
               onClick={() => setWelcomeBack(false)}
               aria-label="Dismiss welcome back notice"
-              className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-blue-400 hover:text-white font-bold cursor-pointer"
+              className="relative w-6 h-6 rounded-md flex items-center justify-center text-blue-400 hover:text-white font-bold text-xs cursor-pointer shrink-0 transition-colors after:content-[''] after:absolute after:-inset-2"
             >
               ✕
             </button>
@@ -395,14 +406,14 @@ export const ClaudeAgentsSuite: React.FC<ClaudeAgentsSuiteProps> = ({
                 </div>
               </div>
 
-              {/* Urgency Batch Callout & Clickable Hashtags */}
+              {/* Organic Growth Syndicate & Clickable Hashtags */}
               <div className="p-4 rounded-2xl border border-amber-500/40 bg-gradient-to-r from-amber-950/30 via-purple-950/30 to-indigo-950/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded bg-red-600 text-white font-black text-[10px] uppercase animate-pulse">
-                      URGENT • 4 SEATS LEFT
+                    <span className="px-2 py-0.5 rounded bg-emerald-600 text-white font-black text-[10px] uppercase">
+                      ORGANIC CHANNEL
                     </span>
-                    <h4 className="text-sm font-bold text-white">OFF-PAGE: Join 32th Batch Growth Syndicate</h4>
+                    <h4 className="text-sm font-bold text-white">OFF-PAGE: Organic Growth &amp; Backlink Syndicate</h4>
                   </div>
                   <p className="text-xs text-slate-300 mt-1">
                     Direct syndication &amp; backlink network for <strong>{liveSiteUrl}</strong> to reach 15,000+ daily real visitors.

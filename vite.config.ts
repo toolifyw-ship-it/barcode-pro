@@ -61,6 +61,7 @@ function escapeHtmlAttr(value: string): string {
 
 function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin {
   const buildOrigin = resolveBuildOrigin(env);
+  let resolvedOutDir = path.resolve(import.meta.dirname, 'dist');
   const rawGscToken = (env.VITE_GSC_VERIFICATION || '').trim();
   const gscVerificationToken =
     rawGscToken &&
@@ -236,6 +237,9 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
 
   return {
     name: 'custom-domain-seo-plugin',
+    configResolved(config) {
+      resolvedOutDir = path.resolve(config.root, config.build.outDir || 'dist');
+    },
     configureServer(server) {
       attachDynamicSeoMiddleware(server.middlewares);
     },
@@ -246,7 +250,8 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
       return hydrateTemplate(html, buildOrigin);
     },
     closeBundle() {
-      const distDir = path.resolve(import.meta.dirname, 'dist');
+      const distDir = resolvedOutDir;
+      if (!fs.existsSync(distDir)) return;
       const generatedMaps = buildSegmentedSitemaps(buildOrigin);
       for (const [name, xml] of Object.entries(generatedMaps)) {
         fs.writeFileSync(path.join(distDir, name), xml, 'utf-8');
@@ -433,6 +438,7 @@ export default defineConfig(({ mode }) => {
           maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [
+            /^\/api\//,
             /^\/ads\.txt$/,
             /^\/robots\.txt$/,
             /^\/sitemap\.xml$/,
@@ -498,6 +504,12 @@ export default defineConfig(({ mode }) => {
               }
               if (id.includes('jspdf') || id.includes('jszip')) {
                 return 'vendor-pdf';
+              }
+              if (id.includes('lucide-react')) {
+                return 'vendor-icons';
+              }
+              if (id.includes('/react/') || id.includes('/react-dom/')) {
+                return 'vendor-react';
               }
             }
           }

@@ -1,6 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /sitemap
 Disallow: /*?admin=
 Disallow: /*?manage=
 
@@ -29,5 +28,4 @@ Allow: /
 User-agent: Applebot-Extended
 Allow: /
 
-Sitemap: __SITE_ORIGIN__/sitemap-index.xml
 Sitemap: __SITE_ORIGIN__/sitemap.xml

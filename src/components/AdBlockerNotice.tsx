@@ -140,7 +140,7 @@ export const AdBlockerNotice: React.FC = () => {
           <button
             type="button"
             onClick={handleSnoozeSevenDays}
-            className="inline-flex items-center gap-1 min-h-[44px] min-w-[44px] text-[11px] font-semibold text-slate-400 hover:text-white bg-slate-800/50 hover:bg-slate-800 px-3 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-white bg-slate-800/50 hover:bg-slate-800 px-2.5 py-1 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
             title="Hide this reminder for 7 days"
             aria-label="Dismiss and snooze notice for 7 days"
           >

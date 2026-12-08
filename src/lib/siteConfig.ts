@@ -24,7 +24,6 @@ export interface SiteConfig {
   adsenseId: string;
   adsterraSocialBarSrc: string;
   adsterraDirectLink: string;
-  razorpayKey: string;
   apiEndpoint: string;
   supportEmail: string;
   grievanceName: string;
@@ -41,16 +40,10 @@ export interface SiteConfig {
   version: string;
 }
 
-declare global {
-  interface Window {
-    SITE_CONFIG: SiteConfig;
-  }
-}
-
 const resolvedDomain = getSiteDomain();
 const envMeta = (import.meta as unknown as { env?: Record<string, string | undefined> }).env || {};
 
-// Initialized dynamically at runtime — zero hardcoded domains
+// Initialized dynamically at runtime — zero hardcoded domains or global window leaks
 export const SITE_CONFIG: SiteConfig = {
   siteName: "BarcoderPro",
   domain: resolvedDomain || "current-host",
@@ -60,13 +53,12 @@ export const SITE_CONFIG: SiteConfig = {
     envMeta.VITE_ADSTERRA_SOCIAL_BAR_SRC?.trim() ||
     "https://pl31448936.profitableratecpmnetwork.com/85/1f/b8/851fb8794f404a907d4cce667d40fc8b.js",
   adsterraDirectLink: envMeta.VITE_ADSTERRA_DIRECT_LINK?.trim() || "",
-  razorpayKey: "REPLACE_WITH_ENV_KEY",
   apiEndpoint: getApiBaseUrl(),
   supportEmail: "sukanta.singha786@gmail.com",
   grievanceName: "Sukanta Singha",
   grievanceAddress: "Berhampore Town, WB 742101, IN",
   isolationPrefix: "barcoderpro_v1_",
-  ownerWhatsApp: "+91-XXXXXXXXXX",
+  ownerWhatsApp: envMeta.VITE_OWNER_WHATSAPP?.trim() || "",
   ownerEmail: "sukanta.singha786@gmail.com",
   plans: {
     free_7: { limit: 5, days: 7 },
@@ -76,7 +68,3 @@ export const SITE_CONFIG: SiteConfig = {
   },
   version: "2026.billion.final.v2"
 };
-
-if (typeof window !== "undefined") {
-  window.SITE_CONFIG = SITE_CONFIG;
-}

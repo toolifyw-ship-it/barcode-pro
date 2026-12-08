@@ -262,3 +262,17 @@ export function sanitizeCsvCell(cell: string): string {
   return trimmed;
 }
 
+/**
+ * Defense-in-depth HTML sanitizer for rich content containers before rendering.
+ * Strips script/iframe/object/embed tags, inline event handlers, and dangerous URL protocols.
+ */
+export function sanitizeStaticHtml(html: string): string {
+  if (typeof html !== "string") return "";
+  return html
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
+    .replace(/<(iframe|object|embed|meta|link|base|form)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/<(iframe|object|embed|meta|link|base|form)\b[^>]*\/?>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/(href|src)\s*=\s*(['"])\s*(javascript:|vbscript:|data:text\/html)/gi, "$1=$2#blocked:");
+}
+

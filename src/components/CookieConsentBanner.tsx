@@ -119,11 +119,11 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
             <button
               type="button"
               onClick={handleClose}
-              className="absolute top-3 right-3 w-10 h-10 min-w-[40px] min-h-[40px] flex items-center justify-center text-slate-400 hover:text-white transition-colors rounded-xl hover:bg-slate-800/80 cursor-pointer"
+              className="absolute after:content-[''] after:absolute after:-inset-2 top-3 right-3 w-7 h-7 min-w-[28px] min-h-[28px] flex items-center justify-center text-slate-400 hover:text-white transition-colors rounded-lg hover:bg-slate-800/80 cursor-pointer"
               aria-label="Close cookie consent dialog"
               title="Close notification"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
 
             <div className="flex items-center gap-2.5 mb-3 pr-8">
@@ -256,9 +256,9 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
               type="button"
               onClick={() => setShowStatusModal(false)}
               aria-label="Close privacy verification dialog"
-              className="absolute top-2.5 right-2.5 w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-white rounded-full hover:bg-slate-800/80 cursor-pointer"
+              className="absolute after:content-[''] after:absolute after:-inset-2 top-3 right-3 w-7 h-7 min-w-[28px] min-h-[28px] flex items-center justify-center text-slate-400 hover:text-white rounded-lg hover:bg-slate-800/80 cursor-pointer transition-colors"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
             <div className="flex items-center gap-3 mb-3">
               <ShieldCheck className="w-6 h-6 text-emerald-400" />

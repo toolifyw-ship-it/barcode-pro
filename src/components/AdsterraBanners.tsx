@@ -313,8 +313,8 @@ export const AdsterraAdSlot: React.FC<{
               <script 
                 type="text/javascript" 
                 src="https://www.highrevenueformat.com/${adKey}/invoke.js"
-                onload="window.parent.postMessage({ type: 'ADSTERRA_LOADED', key: '${adKey}' }, window.location.origin || '*');"
-                onerror="window.parent.postMessage({ type: 'ADSTERRA_BLOCKED', key: '${adKey}' }, window.location.origin || '*');"
+                onload="if(window.location.origin && window.location.origin !== 'null'){window.parent.postMessage({ type: 'ADSTERRA_LOADED', key: '${adKey}' }, window.location.origin);}"
+                onerror="if(window.location.origin && window.location.origin !== 'null'){window.parent.postMessage({ type: 'ADSTERRA_BLOCKED', key: '${adKey}' }, window.location.origin);}"
               ></script>
             </body>
           </html>
@@ -326,6 +326,7 @@ export const AdsterraAdSlot: React.FC<{
     }
 
     const handleMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
       if (event.source !== iframe.contentWindow) return;
       if (event.data?.key !== adKey) return;
       if (event.data?.type === "ADSTERRA_BLOCKED") {

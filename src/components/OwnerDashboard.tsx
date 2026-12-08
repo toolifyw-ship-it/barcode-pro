@@ -10,7 +10,9 @@ import { SITE_CONFIG } from "../lib/siteConfig";
 import {
   isOwnerSessionActive,
   lockOwnerSession,
+  purgeAllLocalSessionData,
   recordOwnerFailAttempt,
+  requireOwnerSession,
   subscribeOwnerSession,
   verifyOwnerCredentials,
 } from "../lib/ownerAuth";
@@ -18,6 +20,7 @@ import {
   ADSTERRA_DIRECT_LINK_STORAGE_KEY,
   areExtraBannersEnabled,
   getAdsterraDirectLinkUrl,
+  isApprovedDirectLinkUrl,
   setExtraBannersEnabled,
 } from "../lib/adsterraMonetization";
 import { 
@@ -146,6 +149,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
   // Health check across active site configuration
   const checkAllSitesHealth = async () => {
+    if (!requireOwnerSession()) {
+      showToast("🔒 Owner session required.");
+      return;
+    }
     setIsHealthChecking(true);
     showToast("🔍 Running diagnostics on active site...");
     await new Promise((r) => setTimeout(r, 400));
@@ -164,18 +171,26 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
   // Restore site backup
   const handleRestore = async (siteName: string) => {
+    if (!requireOwnerSession()) {
+      showToast("🔒 Owner session required.");
+      return;
+    }
     const perm = await requestOwnerPermission(`Restore ${siteName} from 5-Layer Backup`, 0, siteName);
     if (!perm.approved) {
       showToast(perm.message);
       return;
     }
 
-    const restored = await restoreFromLatestBackup("barcoderProGenCount");
+    await restoreFromLatestBackup("barcoderProGenCount");
     showToast(`✅ Successfully restored latest snapshot for ${siteName}!`);
   };
 
   // Trigger manual 5-layer safety backup
   const handleCreateSnapshot = async () => {
+    if (!requireOwnerSession()) {
+      showToast("🔒 Owner session required.");
+      return;
+    }
     showToast("💾 Creating 5-Layer Disaster Recovery Snapshot...");
     await createSafetyBackup(JSON.stringify(sites), "all_50_sites_snapshot");
     showToast("✅ 5-Layer Backup stored across localStorage, IndexedDB & JSON manifest.");
@@ -258,6 +273,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 <input
                   type="password"
                   required
+                  autoComplete="new-password"
+                  spellCheck={false}
                   value={authPinInput}
                   onChange={(e) => setAuthPinInput(e.target.value)}
                   placeholder="••••••••"
@@ -338,7 +355,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close Single Owner Command Center"
-              className="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold text-base transition-colors min-h-[44px] min-w-[44px] cursor-pointer"
+              className="relative after:content-[''] after:absolute after:-inset-2 w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold text-xs transition-colors cursor-pointer shrink-0"
               title="Close Command Center"
             >
               ✕
@@ -538,6 +555,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     <button
                       type="button"
                       onClick={() => {
+                        if (!requireOwnerSession()) {
+                          showToast("🔒 Owner session required.");
+                          return;
+                        }
                         const next = !bannersActive;
                         setExtraBannersEnabled(next);
                         setBannersActive(next);
@@ -574,9 +595,17 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => {
+                      if (!requireOwnerSession()) {
+                        showToast("🔒 Owner session required.");
+                        return;
+                      }
                       const clean = directLinkInput.trim();
                       try {
                         if (clean) {
+                          if (!isApprovedDirectLinkUrl(clean)) {
+                            showToast("❌ Blocked: Only approved HTTPS Adsterra domains are allowed.");
+                            return;
+                          }
                           localStorage.setItem(ADSTERRA_DIRECT_LINK_STORAGE_KEY, clean);
                           showToast("✅ Adsterra Direct Link saved on Download PNG buttons!");
                         } else {
@@ -875,9 +904,23 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
-                  <span className="text-xs text-slate-300 font-bold">Soft-Delete Policy Active:</span>
-                  <span className="text-xs text-emerald-400 font-bold">Never Overwritten • isDeleted Flag Enforced</span>
+                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <span className="text-xs text-slate-300 font-bold block">Soft-Delete Policy &amp; Shared-Browser Wipe:</span>
+                    <span className="text-[11px] text-emerald-400 font-semibold">Backups never overwrite silently; wipe all local caches when leaving a shared device.</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!requireOwnerSession()) return;
+                      await purgeAllLocalSessionData();
+                      onClose();
+                      showToast("🧹 All local browser caches, session tokens & IndexedDB traces wiped.");
+                    }}
+                    className="px-4 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/35 text-rose-300 border border-rose-500/40 text-xs font-extrabold cursor-pointer transition-colors min-h-[44px]"
+                  >
+                    🧹 Panic Wipe Local Data
+                  </button>
                 </div>
               </div>
             </div>

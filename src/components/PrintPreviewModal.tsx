@@ -376,7 +376,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-slate-400 hover:text-white bg-slate-800/60 hover:bg-slate-700 font-bold transition-all cursor-pointer shrink-0"
+            className="relative after:content-[''] after:absolute after:-inset-2 w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white bg-slate-800/60 hover:bg-slate-700 font-bold text-xs transition-colors cursor-pointer shrink-0"
             aria-label="Close Print Preview"
             title="Close Print Preview"
           >

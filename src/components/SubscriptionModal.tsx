@@ -146,7 +146,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close Commercial Licensing Modal"
-            className="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold text-base transition-colors min-h-[44px] min-w-[44px] cursor-pointer"
+            className="relative after:content-[''] after:absolute after:-inset-2 w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold text-xs transition-colors cursor-pointer shrink-0"
             title="Close"
           >
             ✕

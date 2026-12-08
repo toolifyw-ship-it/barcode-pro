@@ -36,7 +36,7 @@ import {
   requestOwnerPermission, 
   getDPDPAct2023ComplianceText 
 } from "./lib/safetyBackup";
-import { sanitizeBarcodeInput, sanitizeBulkInput, escapeHtml } from "./lib/sanitizer";
+import { sanitizeBarcodeInput, sanitizeBulkInput, escapeHtml, sanitizeStaticHtml } from "./lib/sanitizer";
 import { AdsterraRectangle300x250, AdsterraResponsiveBanner, AdsterraNativeBanner } from "./components/AdsterraBanners";
 import { AdsterraDirectLinkWrapper } from "./lib/adsterraMonetization";
 import { SEOHead } from "./components/SEOHead";
@@ -2455,9 +2455,7 @@ export default function App() {
     setFormatError(false);
 
     // IST Midnight reset check
-    if (isISTMidnightResetNeeded("last_ist_daily_reset")) {
-      console.log("[IST Daily Cycle]: Daily midnight IST cycle triggered for Asia/Kolkata.");
-    }
+    isISTMidnightResetNeeded("last_ist_daily_reset");
 
     // Rate Limiter Throttle (10 req/min)
     const rate = checkRateLimit(10);
@@ -2767,14 +2765,15 @@ export default function App() {
   useEffect(() => {
     try {
       const urlParams = new URLSearchParams(window.location.search);
-      const refParam = urlParams.get("ref");
-      if (refParam && refParam.trim()) {
+      const rawRefParam = urlParams.get("ref") || "";
+      const refParam = rawRefParam.trim().replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24);
+      if (refParam) {
         const storedReferredBy = localStorage.getItem("barcoder_referred_by");
         if (!storedReferredBy) {
-          localStorage.setItem("barcoder_referred_by", refParam.trim());
+          localStorage.setItem("barcoder_referred_by", refParam);
           setReferralState(prev => ({
             ...prev,
-            referredBy: refParam.trim(),
+            referredBy: refParam,
           }));
           setTimeout(() => {
             showToast(`🎁 Referral Gift Activated via ${refParam}! +500 Free Bulk Quotas Unlocked!`);
@@ -3591,9 +3590,9 @@ export default function App() {
           <span className="px-3 py-1 bg-blue-600/10 text-blue-500 font-bold rounded-full text-[10px] uppercase tracking-widest">
             Privacy-First Decryption Suite
           </span>
-          <h2 className={`text-2xl sm:text-3xl font-extrabold mt-2 ${isDarkMode ? "text-white" : "text-slate-900"}`}>
+          <h1 className={`text-2xl sm:text-3xl font-extrabold mt-2 ${isDarkMode ? "text-white" : "text-slate-900"}`}>
             📸 High-Accuracy Barcode & QR Code Scanner
-          </h2>
+          </h1>
           <p className={`text-xs sm:text-sm mt-2 max-w-xl mx-auto ${isDarkMode ? "text-slate-400" : "text-slate-600"}`}>
             Use your device's webcam lens or upload code exports directly. 100% cloud-free, secure, and processes everything locally in browser sandbox memory.
           </p>
@@ -3990,9 +3989,9 @@ export default function App() {
           <span className="px-3 py-1 bg-blue-600/10 text-blue-500 font-bold rounded-full text-[10px] uppercase tracking-widest">
             Enterprise Batch Facility
           </span>
-          <h2 className={`text-2xl sm:text-3xl font-extrabold mt-2 ${isDarkMode ? "text-white" : "text-slate-900"}`}>
+          <h1 className={`text-2xl sm:text-3xl font-extrabold mt-2 ${isDarkMode ? "text-white" : "text-slate-900"}`}>
             📦 Multi-Format Bulk Barcode Batch Creator
-          </h2>
+          </h1>
           <p className={`text-xs sm:text-sm mt-3 max-w-2xl mx-auto ${isDarkMode ? "text-slate-400" : "text-slate-600"}`}>
             Generate up to 250 barcodes in 1-click! Use our <strong>Sequential Range Generator</strong> (start to last) to create 100 or 200 barcodes instantly, or paste custom data. Supports all 18+ formats with auto-calculated Modulo-10 checksums and high-res ZIP export.
           </p>
@@ -4864,7 +4863,7 @@ export default function App() {
                 </h3>
                 <button
                   onClick={() => setIsBulkSettingsModalOpen(false)}
-                  className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-sm font-bold transition-all cursor-pointer ${
+                  className={`relative after:content-[''] after:absolute after:-inset-2 w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-xs font-bold transition-colors cursor-pointer shrink-0 ${
                     isDarkMode ? "text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-750" : "text-slate-500 hover:text-slate-900 bg-slate-100 hover:bg-slate-200"
                   }`}
                   aria-label="Close bulk batch settings"
@@ -5090,9 +5089,17 @@ export default function App() {
   const getProgrammaticButtonClass = (type: string) => {
     const isActive = currentType === type;
     if (isDarkMode) {
-      return `programmatic-link font-medium ${isActive ? "active bg-blue-600 text-white" : "bg-slate-900/60 text-slate-300 hover:bg-slate-850"}`;
+      return `px-2.5 py-1 sm:px-4 sm:py-2 rounded-full text-[11px] sm:text-xs font-semibold transition-all border ${
+        isActive 
+          ? "bg-blue-600 text-white border-blue-500 shadow-md shadow-blue-500/20" 
+          : "bg-slate-900/80 text-slate-300 hover:text-white border-slate-800 hover:border-slate-700"
+      }`;
     } else {
-      return `programmatic-link font-semibold ${isActive ? "active bg-blue-600 text-white" : "bg-slate-200 text-slate-800 hover:bg-slate-300"}`;
+      return `px-2.5 py-1 sm:px-4 sm:py-2 rounded-full text-[11px] sm:text-xs font-semibold transition-all border ${
+        isActive 
+          ? "bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20" 
+          : "bg-slate-100 text-slate-700 hover:text-slate-900 border-slate-300 hover:border-slate-400"
+      }`;
     }
   };
 
@@ -5124,7 +5131,7 @@ export default function App() {
                   B
                 </div>
                 <div className="min-w-0 max-w-[100vw] flex-1">
-                    <h1 className={`font-display font-black text-xs sm:text-xl md:text-2xl tracking-tight leading-none uppercase truncate ${isDarkMode ? "text-white" : "text-[#0f172a]"}`}>BarcoderPro</h1>
+                    <div className={`font-display font-black text-xs sm:text-xl md:text-2xl tracking-tight leading-none uppercase truncate ${isDarkMode ? "text-white" : "text-[#0f172a]"}`}>BarcoderPro</div>
                     <p className={`text-[8px] sm:text-[9px] font-bold uppercase tracking-wider mt-0.5 truncate ${isDarkMode ? "text-slate-400" : "text-slate-800"}`}>Free & Privacy-First Barcode Maker</p>
                 </div>
             </div>
@@ -5135,13 +5142,12 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setIsReferralModalOpen(true)}
-                  className="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1 rounded-full text-[9px] sm:text-[11px] font-extrabold uppercase tracking-wider bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 shadow-md shadow-amber-500/20 active:scale-95 cursor-pointer transition-all whitespace-nowrap shrink-0 min-w-0 max-w-[100vw] min-h-[30px] sm:min-h-[34px]"
+                  className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 shadow-md shadow-amber-500/20 active:scale-95 cursor-pointer transition-all whitespace-nowrap shrink-0 min-w-0 max-w-[100vw] min-h-[30px] sm:min-h-[34px]"
                   title="Invite Friends & Unlock Pro Batch Quotas + VIP Vector Packs"
                   aria-label="Open Referral Program"
                 >
                   <span className="text-[11px] sm:text-xs">🎁</span>
-                  <span className="hidden sm:inline">Refer & Earn</span>
-                  <span className="sm:hidden">Refer</span>
+                  <span>REFER</span>
                   {referralState.referralCount > 0 && (
                     <span className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-slate-950 text-amber-400 text-[8px] sm:text-[9px] flex items-center justify-center font-black shrink-0">
                       {referralState.referralCount}
@@ -5173,49 +5179,53 @@ export default function App() {
       </React.Suspense>
 
       {/* Main page content body */}
-      <main className="max-w-6xl w-full min-w-0 mx-auto px-3 sm:px-6 py-6 sm:py-8 flex-1" role="main">
+      <main className="max-w-6xl w-full min-w-0 mx-auto px-3 sm:px-6 py-5 sm:py-8 flex-1" role="main">
         
-        {/* Dynamic Responsive Sub-header Switcher */}
-        <div className="flex justify-center items-center gap-2 mb-6 select-none flex-wrap px-1 max-w-full">
+        {/* Dynamic Responsive Sub-header Switcher: 2x2 Grid on Mobile, Flex on Desktop */}
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-center items-center gap-1.5 sm:gap-2.5 mb-5 sm:mb-6 select-none px-1 max-w-xl sm:max-w-full mx-auto">
             <button 
               onClick={() => navigate("/")} 
-              className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-[10px] sm:text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
+              className={`px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-xl sm:rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 ${
                 currentPath === "/" || (currentPath.endsWith("-generator") && !["/barcode-scanner", "/bulk-barcode-generator"].includes(currentPath))
-                  ? "bg-blue-600 text-white shadow-lg shadow-blue-500/20 scale-[1.02]" 
-                  : isDarkMode ? "bg-slate-900/60 text-slate-300 hover:bg-slate-800" : "bg-slate-200 text-slate-755 hover:bg-slate-300"
+                  ? "bg-blue-600 text-white shadow-lg shadow-blue-500/25 scale-[1.02]" 
+                  : isDarkMode ? "bg-slate-900/80 border border-slate-800 text-slate-300 hover:bg-slate-800" : "bg-slate-200 text-slate-800 hover:bg-slate-300"
               }`}
             >
-              📊 Single Generator
+              <span>📊</span>
+              <span>SINGLE GENERATOR</span>
             </button>
             <button 
               onClick={() => navigate("/bulk-barcode-generator")} 
-              className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-[10px] sm:text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
+              className={`px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-xl sm:rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 ${
                 currentPath === "/bulk-barcode-generator" 
-                  ? "bg-blue-600 text-white shadow-lg shadow-blue-500/20 scale-[1.02]" 
-                  : isDarkMode ? "bg-slate-900/60 text-slate-300 hover:bg-slate-800" : "bg-slate-200 text-slate-755 hover:bg-slate-300"
+                  ? "bg-blue-600 text-white shadow-lg shadow-blue-500/25 scale-[1.02]" 
+                  : isDarkMode ? "bg-slate-900/80 border border-slate-800 text-slate-300 hover:bg-slate-800" : "bg-slate-200 text-slate-800 hover:bg-slate-300"
               }`}
             >
-              📦 Bulk Creator
+              <span>📦</span>
+              <span>BULK CREATOR</span>
             </button>
             <button 
               onClick={() => navigate("/barcode-scanner")} 
-              className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-[10px] sm:text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
+              className={`px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-xl sm:rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 ${
                 currentPath === "/barcode-scanner" 
-                  ? "bg-blue-600 text-white shadow-lg shadow-blue-500/20 scale-[1.02]" 
-                  : isDarkMode ? "bg-slate-900/60 text-slate-300 hover:bg-slate-800" : "bg-slate-200 text-slate-755 hover:bg-slate-300"
+                  ? "bg-blue-600 text-white shadow-lg shadow-blue-500/25 scale-[1.02]" 
+                  : isDarkMode ? "bg-slate-900/80 border border-slate-800 text-slate-300 hover:bg-slate-800" : "bg-slate-200 text-slate-800 hover:bg-slate-300"
               }`}
             >
-              📸 Scanner Lens
+              <span>📷</span>
+              <span>SCANNER LENS</span>
             </button>
             <button 
               onClick={() => navigate("/saved-projects")} 
-              className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-[10px] sm:text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+              className={`px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-xl sm:rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 min-w-0 ${
                 isProjectsPath(currentPath)
-                  ? "bg-blue-600 text-white shadow-lg shadow-blue-500/20 scale-[1.02]" 
-                  : isDarkMode ? "bg-slate-900/60 text-amber-300 hover:bg-slate-800" : "bg-slate-200 text-slate-800 hover:bg-slate-300"
+                  ? "bg-blue-600 text-white shadow-lg shadow-blue-500/25 scale-[1.02]" 
+                  : isDarkMode ? "bg-slate-900/80 border border-slate-800 text-amber-300 hover:bg-slate-800" : "bg-slate-200 text-slate-800 hover:bg-slate-300"
               }`}
             >
-              <span>{isVaultLockEnabled && isVaultLocked ? "🔒 Saved Projects" : "⭐ Saved Projects"}</span>
+              <span className="shrink-0">⭐</span>
+              <span className="min-w-0 truncate">SAVED PROJECTS</span>
               {isVaultLockEnabled && isVaultLocked ? (
                 <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-black ${
                   isProjectsPath(currentPath) ? "bg-white/25 text-white" : "bg-amber-500/20 text-amber-400"
@@ -5248,30 +5258,30 @@ export default function App() {
           renderStaticPage(currentPath)
         ) : (
           <>
-            <div className="text-center mb-6 sm:mb-8 max-w-2xl mx-auto">
-                <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-blue-500 to-indigo-600 bg-clip-text text-transparent px-2">
+            <div className="text-center mb-5 sm:mb-8 max-w-2xl mx-auto">
+                <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-[#38bdf8] text-center tracking-tight leading-snug sm:leading-tight px-2">
                   {PATH_TO_FORMAT_MAP[currentPath] ? (
                     <>
                       Free {getSelectedTypeName().split(" (")[0]}{" "}
-                      <span className={isDarkMode ? "text-blue-400" : "text-blue-600"}>
+                      <span className="text-[#38bdf8]">
                         {currentType === "QR" ? "Maker" : "Barcode Generator"}
                       </span>
                     </>
                   ) : (
                     <>
-                      Free Barcode &amp; <span className={isDarkMode ? "text-blue-400" : "text-blue-600"}>QR Code Generator</span>
+                      Free Barcode &amp; QR Code Generator
                     </>
                   )}
-                </h2>
-                <p className={`text-[11px] sm:text-xs md:text-sm mt-2 sm:mt-3 px-4 transition-colors ${isDarkMode ? "text-slate-400" : "text-slate-600"}`}>
+                </h1>
+                <p className={`text-[11px] sm:text-xs md:text-sm mt-2 sm:mt-3 px-3 sm:px-4 max-w-xl mx-auto leading-relaxed transition-colors ${isDarkMode ? "text-slate-400" : "text-slate-600"}`}>
                   {PATH_TO_FORMAT_MAP[currentPath]
                     ? `Create ISO/GS1 compliant ${getSelectedTypeName()} graphics locally in your browser. Export crisp 300+ DPI PNG, vector SVG, or print-ready PDF labels instantly.`
                     : "Fast, professional barcode and QR code creator. Generate vector-quality labels for retail, e-commerce, and logistics instantly."}
                 </p>
             </div>
 
-            {/* Quick Link selection shortcuts — Semantic Crawlable Anchors */}
-            <nav aria-label="Popular barcode formats" className="programmatic-links mb-6 max-w-full">
+            {/* Quick Link selection shortcuts — Semantic Crawlable Anchors matching screenshot */}
+            <nav aria-label="Popular barcode formats" className="flex flex-wrap justify-center items-center gap-2 sm:gap-2.5 mb-6 max-w-2xl mx-auto px-1">
                 {[
                   { path: "/code128-generator", type: "CODE128", label: "Code 128", aria: "Code 128 Generator" },
                   { path: "/qr-code-generator", type: "QR", label: "QR Code", aria: "QR Code Generator" },
@@ -5291,7 +5301,7 @@ export default function App() {
                         navigate(linkItem.path);
                       }
                     }}
-                    className={`${getProgrammaticButtonClass(linkItem.type)} no-underline`}
+                    className={`${getProgrammaticButtonClass(linkItem.type)} no-underline cursor-pointer`}
                     aria-label={linkItem.aria}
                   >
                     {linkItem.label}
@@ -5304,14 +5314,14 @@ export default function App() {
             
             {/* LEFT SIDEBAR: Barcode Symbologies (3 columns on lg viewports) */}
             <div className="lg:col-span-3 lg:sticky lg:top-6 space-y-4 min-w-0 max-w-full">
-              <div className={`p-4 rounded-2rem border transition-all duration-300 max-w-full overflow-hidden ${
-                isDarkMode ? "bg-slate-900/60 border-slate-850" : "bg-white border-slate-200 shadow-xs"
+              <div className={`p-4 rounded-2xl border transition-all duration-300 max-w-full overflow-hidden ${
+                isDarkMode ? "bg-slate-900/60 border-slate-800" : "bg-white border-slate-200 shadow-xs"
               }`}>
-                <div className="px-2 py-2 mb-3 border-b border-dashed border-slate-800 flex items-center justify-between">
-                  <span className={`text-[11px] font-black uppercase tracking-wider ${isDarkMode ? "text-slate-400" : "text-slate-500"}`}>Symbology Formats</span>
-                  <span className="text-[10px] bg-blue-500/10 text-blue-500 px-2 py-0.5 rounded-full font-bold uppercase tracking-widest">18 Active</span>
+                <div className="px-1 py-1 mb-3 border-b border-dashed border-slate-800/80 flex items-center justify-between">
+                  <span className={`text-xs font-black uppercase tracking-wider ${isDarkMode ? "text-slate-300" : "text-slate-700"}`}>Symbology Formats</span>
+                  <span className="text-[10px] bg-blue-950/80 text-blue-400 border border-blue-800/40 px-2.5 py-0.5 rounded-full font-black uppercase tracking-widest">18 Active</span>
                 </div>
-                <div className="space-y-1.5 flex flex-row lg:flex-col overflow-x-auto lg:overflow-x-visible pb-2 lg:pb-0 scrollbar-none gap-2 lg:gap-0 max-w-full">
+                <div className="space-y-1.5 flex flex-row lg:flex-col overflow-x-auto lg:overflow-x-visible pb-2 lg:pb-0 scrollbar-none gap-2 lg:gap-1.5 max-w-full">
                   {BARCODE_TYPES.map((type) => {
                     const isActive = currentType === type.id;
                     return (
@@ -5325,12 +5335,12 @@ export default function App() {
                             setCurrentType(type.id);
                           }
                         }}
-                        className={`w-auto lg:w-full text-left px-3.5 py-3 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer flex items-center justify-between gap-3 shrink-0 lg:shrink whitespace-nowrap lg:whitespace-normal border ${
+                        className={`w-auto lg:w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer flex items-center justify-between gap-3 shrink-0 lg:shrink whitespace-nowrap lg:whitespace-normal border ${
                           isActive
-                            ? "bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/10"
+                            ? "bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20"
                             : isDarkMode
-                              ? "bg-slate-950/40 hover:bg-slate-900/60 text-slate-300 border-transparent"
-                              : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-transparent"
+                              ? "bg-slate-950/70 hover:bg-slate-900 text-slate-300 border-slate-800/80 hover:border-slate-700"
+                              : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
                         }`}
                         aria-label={`Switch to ${type.name}`}
                       >
@@ -5340,8 +5350,8 @@ export default function App() {
                         </div>
                         <span className={`text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded shrink-0 ${
                           isActive 
-                            ? "bg-white/20 text-white" 
-                            : isDarkMode ? "bg-slate-900 text-slate-500" : "bg-slate-200 text-slate-500"
+                            ? "bg-blue-700 text-blue-100" 
+                            : isDarkMode ? "bg-slate-900 text-slate-400" : "bg-slate-200 text-slate-600"
                         }`}>
                           {type.id === "QR" || type.id === "PDF417" || type.id === "DATAMATRIX" || type.id === "AZTEC" ? "2D" : "1D"}
                         </span>
@@ -7193,13 +7203,13 @@ export default function App() {
                   <span className="text-yellow-400 font-bold text-xs uppercase tracking-wider">{REAL_DATA[activeDropdown].title}</span>
                   <button 
                     onClick={() => setActiveDropdown(null)} 
-                    className="text-slate-400 hover:text-red-500 font-extrabold text-sm flex items-center justify-center w-11 h-11 min-w-[44px] min-h-[44px] rounded-full hover:bg-slate-800 transition-all cursor-pointer"
+                    className="relative after:content-[''] after:absolute after:-inset-2 text-slate-400 hover:text-white font-bold text-xs flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
                     aria-label="Close information dialog"
                   >
                     ✕
                   </button>
               </div>
-              <div className="text-slate-200 text-xs leading-relaxed mt-2" dangerouslySetInnerHTML={{ __html: REAL_DATA[activeDropdown].content }}></div>
+              <div className="text-slate-200 text-xs leading-relaxed mt-2" dangerouslySetInnerHTML={{ __html: sanitizeStaticHtml(REAL_DATA[activeDropdown].content) }}></div>
           </div>
         </>
       )}
@@ -7214,7 +7224,7 @@ export default function App() {
                     type="button"
                     onClick={() => { setIsTypeModalOpen(false); setTypeSearchQuery(""); }}
                     aria-label="Close barcode format selector"
-                    className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-red-500 hover:bg-slate-200/70 font-extrabold cursor-pointer text-sm transition-colors"
+                    className="relative after:content-[''] after:absolute after:-inset-2 w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 font-bold cursor-pointer text-xs transition-colors shrink-0"
                   >
                     ✕
                   </button>
@@ -7273,7 +7283,7 @@ export default function App() {
                     type="button"
                     onClick={() => { setIsBulkTypeModalOpen(false); setTypeSearchQuery(""); }}
                     aria-label="Close bulk barcode format selector"
-                    className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-red-500 hover:bg-slate-200/70 font-extrabold cursor-pointer text-sm transition-colors"
+                    className="relative after:content-[''] after:absolute after:-inset-2 w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 font-bold cursor-pointer text-xs transition-colors shrink-0"
                   >
                     ✕
                   </button>
@@ -7348,7 +7358,7 @@ export default function App() {
                         <button 
                           type="button"
                           onClick={() => setIsSheetModalOpen(false)}
-                          className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-red-500 font-extrabold text-sm transition-all cursor-pointer shrink-0"
+                          className="relative after:content-[''] after:absolute after:-inset-2 w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-200 font-bold text-xs transition-colors cursor-pointer shrink-0"
                           aria-label="Close A4 Label Wizard"
                           title="Close A4 Label Wizard"
                         >
@@ -7789,7 +7799,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setToastMessage(null)}
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-black/20 hover:bg-black/40 flex items-center justify-center text-white text-xs font-extrabold cursor-pointer shrink-0 transition-all"
+            className="relative after:content-[''] after:absolute after:-inset-2 w-7 h-7 min-w-[28px] min-h-[28px] rounded-full bg-black/20 hover:bg-black/35 flex items-center justify-center text-white text-xs font-bold cursor-pointer shrink-0 transition-colors"
             aria-label="Dismiss notification"
           >
             ✕
@@ -7822,7 +7832,7 @@ export default function App() {
                 setOwnerGateError("");
               }}
               aria-label="Close Owner Verification Gate"
-              className="absolute top-3 right-3 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-sm font-bold text-slate-400 hover:text-white bg-slate-800/60 hover:bg-slate-700 cursor-pointer transition-colors"
+              className="absolute after:content-[''] after:absolute after:-inset-2 top-3 right-3 w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-xs font-bold text-slate-400 hover:text-white bg-slate-800/60 hover:bg-slate-700 cursor-pointer transition-colors shrink-0"
             >
               ✕
             </button>
@@ -7920,6 +7930,8 @@ export default function App() {
                 <input
                   type="password"
                   required
+                  autoComplete="new-password"
+                  spellCheck={false}
                   value={ownerGatePin}
                   onChange={(e) => {
                     setOwnerGatePin(e.target.value);

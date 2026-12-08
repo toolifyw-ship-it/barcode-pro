@@ -9,6 +9,7 @@
 // ============================================================================
 
 import { SITE_CONFIG } from "./siteConfig";
+import { isOwnerSessionActive } from "./ownerAuth";
 
 const DB_NAME = "BarcoderPro_SafetyDB";
 const STORE_NAME = "safety_backup";
@@ -126,7 +127,6 @@ export function quarantineInput(raw: string): { safe: boolean; sanitized: string
 
   for (const pattern of xssPatterns) {
     if (pattern.test(raw)) {
-      console.warn("[Quarantine Security] Malicious pattern detected and isolated:", pattern);
       return {
         safe: false,
         sanitized: raw.replace(pattern, "[QUARANTINED]"),
@@ -162,18 +162,14 @@ export async function createSafetyBackup(oldData: any, key: string): Promise<str
   try {
     localStorage.setItem(backupId, JSON.stringify(payload));
     localStorage.setItem(`_latest_backup_${key}`, backupId);
-  } catch (err) {
-    console.warn("[Layer 1 localStorage Backup Warning]:", err);
-  }
+  } catch {}
 
   // Layer 2: IndexedDB safety_backup store
   try {
     const db = await getDB();
     const tx = db.transaction(STORE_NAME, "readwrite");
     tx.objectStore(STORE_NAME).put(payload);
-  } catch (err) {
-    console.warn("[Layer 2 IndexedDB Backup Warning]:", err);
-  }
+  } catch {}
 
   // Layer 3: Virtual JSON structure (/backups/backup_{site}_{date}.json)
   const virtualPath = `/backups/backup_${site}_${dateSlug}.json`;
@@ -200,7 +196,6 @@ export async function safeSetItem(key: string, value: string): Promise<void> {
     }
     localStorage.setItem(key, value);
   } catch (err) {
-    console.error("[SafeSetItem Error]:", err);
     throw err;
   }
 }
@@ -221,9 +216,7 @@ export async function safeSoftDelete(key: string): Promise<void> {
       parsed.deletedAtIST = getISTTimestamp();
       localStorage.setItem(key, JSON.stringify(parsed));
     }
-  } catch (err) {
-    console.error("[SafeSoftDelete Error]:", err);
-  }
+  } catch {}
 }
 
 // Restore from latest backup
@@ -287,20 +280,26 @@ export function requestOwnerPermission(
   site = SITE_CONFIG.siteName
 ): Promise<{ approved: boolean; message: string }> {
   return new Promise((resolve) => {
+    if (!isOwnerSessionActive()) {
+      resolve({
+        approved: false,
+        message: "🛡️ Action Blocked: Active Owner session verification required."
+      });
+      return;
+    }
     const istTime = getISTTimestamp();
-    const promptMsg = 
+    const whatsappChannel = SITE_CONFIG.ownerWhatsApp
+      ? `Owner WhatsApp (${SITE_CONFIG.ownerWhatsApp}) and `
+      : "";
+    const promptMsg =
       `🚨 [OWNER PERMISSION LOCK - 50 SITES SAAS]\n\n` +
       `Site: ${site}\n` +
       `Feature: ${feature}\n` +
       `Cost / Pricing Upgrade: ₹${cost}\n` +
       `Time: ${istTime} IST\n\n` +
       `Security Protocol: Automatic plan upgrades are BLOCKED.\n` +
-      `An alert has been dispatched to Owner WhatsApp (${SITE_CONFIG.ownerWhatsApp}) and Email (${SITE_CONFIG.ownerEmail}).\n\n` +
+      `Authorization alert is scoped to ${whatsappChannel}Email (${SITE_CONFIG.ownerEmail}).\n\n` +
       `Do you (Owner Sukanta Singha) authorize this change? Type "YES" to approve:`;
-
-    // Alert simulation & prompt verification
-    console.log(`[Dispatched Owner WhatsApp Alert] to ${SITE_CONFIG.ownerWhatsApp}: "Permission Request for ${feature} - Cost ₹${cost}"`);
-    console.log(`[Dispatched Owner Email Alert] to ${SITE_CONFIG.ownerEmail}: "Permission Request for ${feature} - Cost ₹${cost}"`);
 
     const ownerResponse = window.prompt(promptMsg, "NO");
 

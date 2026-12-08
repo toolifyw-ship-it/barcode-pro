@@ -47,7 +47,7 @@ const MobileInstallGuideModal: React.FC<MobileInstallGuideModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs font-bold cursor-pointer"
+            className="relative after:content-[''] after:absolute after:-inset-2 w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs font-bold cursor-pointer transition-colors"
             aria-label="Close app install guide"
           >
             ✕
@@ -135,7 +135,7 @@ export const PWADownloadBanner: React.FC<{ onShowToast?: (msg: string) => void }
               } catch {}
             }}
             aria-label="Close install banner"
-            className="w-5 h-5 rounded-md bg-white/10 hover:bg-white/20 text-slate-300 flex items-center justify-center text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+            className="relative after:content-[''] after:absolute after:-inset-2 w-6 h-6 min-w-[24px] min-h-[24px] rounded-md bg-white/10 hover:bg-white/20 text-slate-300 flex items-center justify-center text-xs font-bold transition-colors cursor-pointer shrink-0"
             title="Close"
           >
             ✕

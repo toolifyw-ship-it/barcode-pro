@@ -80,13 +80,77 @@ export function lockOwnerSession(): void {
   notifyListeners();
 }
 
-// Automatically wipe owner clearance from memory on tab unload / incognito close
+// Automatically wipe owner clearance from memory on tab unload / incognito close or extended hide
 if (typeof window !== "undefined") {
-  window.addEventListener("pagehide", () => {
+  const wipeSession = () => {
     if (inMemoryOwnerVerified) {
       lockOwnerSession();
     }
+  };
+  window.addEventListener("pagehide", wipeSession);
+  window.addEventListener("beforeunload", wipeSession);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden" && inMemoryOwnerVerified) {
+      // Tighten idle lock to 2 minutes whenever owner switches tabs or minimizes browser
+      clearIdleTimer();
+      idleTimerId = window.setTimeout(() => {
+        lockOwnerSession();
+      }, 2 * 60 * 1000);
+    } else if (document.visibilityState === "visible" && inMemoryOwnerVerified) {
+      touchOwnerSession();
+    }
   });
+}
+
+export function requireOwnerSession(): boolean {
+  if (!inMemoryOwnerVerified) return false;
+  touchOwnerSession();
+  return true;
+}
+
+export async function purgeAllLocalSessionData(): Promise<void> {
+  lockOwnerSession();
+  if (typeof window === "undefined") return;
+
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      if (!k) continue;
+      if (
+        k.startsWith("barcoder") ||
+        k.startsWith("_backup_") ||
+        k.startsWith("_latest_backup_") ||
+        k.startsWith("_manifest_backups_") ||
+        k.startsWith("seo_") ||
+        k === "daily_streak_ist" ||
+        k === "last_visit_ist_date" ||
+        k === "last_visit_timestamp" ||
+        k === "real_search_count" ||
+        k === "real_reel_plays" ||
+        k === "real_hook_copies" ||
+        k === "owner_access_sukanta"
+      ) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => window.localStorage.removeItem(k));
+  } catch {}
+
+  try {
+    window.sessionStorage.clear();
+  } catch {}
+
+  try {
+    if (window.indexedDB && typeof window.indexedDB.deleteDatabase === "function") {
+      await new Promise<void>((resolve) => {
+        const req = window.indexedDB.deleteDatabase("BarcoderPro_SafetyDB");
+        req.onsuccess = () => resolve();
+        req.onerror = () => resolve();
+        req.onblocked = () => resolve();
+      });
+    }
+  } catch {}
 }
 
 export function getOwnerFailAttempts(): number {
@@ -136,9 +200,21 @@ export function getExpectedOwnerHash(): string {
   return (envMeta.VITE_OWNER_PASSCODE_HASH || "").trim().toLowerCase();
 }
 
+const PBKDF2_HASH_PATTERN = /^pbkdf2\$sha256\$(\d+)\$([a-f0-9]{16,64})\$([a-f0-9]{64})$/;
+const LEGACY_SHA256_PATTERN = /^[a-f0-9]{64}$/;
+
 export function isOwnerVerificationConfigured(): boolean {
   const expected = getExpectedOwnerHash();
-  return /^[a-f0-9]{64}$/.test(expected);
+  return PBKDF2_HASH_PATTERN.test(expected) || LEGACY_SHA256_PATTERN.test(expected);
+}
+
+function hexToBytes(hex: string): Uint8Array<ArrayBuffer> {
+  const buffer = new ArrayBuffer(hex.length / 2);
+  const bytes = new Uint8Array(buffer);
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return bytes;
 }
 
 async function sha256Hex(value: string): Promise<string> {
@@ -148,6 +224,32 @@ async function sha256Hex(value: string): Promise<string> {
   const encoded = new TextEncoder().encode(value);
   const digest = await window.crypto.subtle.digest("SHA-256", encoded);
   return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function pbkdf2Sha256Hex(value: string, saltHex: string, iterations: number): Promise<string> {
+  if (typeof window === "undefined" || !window.crypto?.subtle) {
+    throw new Error("Web Crypto API is unavailable in this browser context.");
+  }
+  const keyMaterial = await window.crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(value),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const derivedBits = await window.crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt: hexToBytes(saltHex),
+      iterations,
+      hash: "SHA-256",
+    },
+    keyMaterial,
+    256
+  );
+  return Array.from(new Uint8Array(derivedBits))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
 }
@@ -180,12 +282,15 @@ export async function verifyOwnerCredentials(
   }
 
   const expectedHash = getExpectedOwnerHash();
-  if (!/^[a-f0-9]{64}$/.test(expectedHash)) {
+  const pbkdf2Match = expectedHash.match(PBKDF2_HASH_PATTERN);
+  const isLegacySha256 = LEGACY_SHA256_PATTERN.test(expectedHash);
+
+  if (!pbkdf2Match && !isLegacySha256) {
     return {
       ok: false,
       notConfigured: true,
       error:
-        "Owner verification hash is not configured. Set VITE_OWNER_PASSCODE_HASH (64-char SHA-256 hex) in your hosting environment variables.",
+        "Owner verification hash is not configured. Set VITE_OWNER_PASSCODE_HASH (PBKDF2 or 64-char SHA-256 hex) in your hosting environment variables.",
     };
   }
 
@@ -198,8 +303,19 @@ export async function verifyOwnerCredentials(
   }
 
   try {
-    const inputHash = await sha256Hex(trimmedPasscode);
-    if (!timingSafeHexEqual(inputHash, expectedHash)) {
+    let valid = false;
+    if (pbkdf2Match) {
+      const iterations = Math.min(Math.max(parseInt(pbkdf2Match[1], 10) || 100000, 50000), 1000000);
+      const saltHex = pbkdf2Match[2];
+      const targetHex = pbkdf2Match[3];
+      const computedHex = await pbkdf2Sha256Hex(trimmedPasscode, saltHex, iterations);
+      valid = timingSafeHexEqual(computedHex, targetHex);
+    } else {
+      const inputHash = await sha256Hex(trimmedPasscode);
+      valid = timingSafeHexEqual(inputHash, expectedHash);
+    }
+
+    if (!valid) {
       return { ok: false, error: "Invalid owner credentials." };
     }
     clearOwnerFailAttempts();

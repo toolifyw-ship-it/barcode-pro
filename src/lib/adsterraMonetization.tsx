@@ -1,5 +1,6 @@
 import React from "react";
 import { SITE_CONFIG } from "./siteConfig";
+import { isOwnerSessionActive } from "./ownerAuth";
 
 export const ADSTERRA_DIRECT_LINK_STORAGE_KEY = "barcoder_adsterra_direct_link";
 export const ADSTERRA_EXTRA_BANNERS_STORAGE_KEY = "barcoder_enable_extra_banners";
@@ -7,10 +8,33 @@ export const ADSTERRA_BANNERS_EVENT = "barcoder-adsterra-banners-changed";
 const DIRECT_LINK_COOLDOWN_KEY = "barcoder_direct_link_last_ts";
 const DIRECT_LINK_COOLDOWN_MS = 3 * 60 * 1000; // 3-minute smart session cap to keep UX smooth
 
+const APPROVED_MONETIZATION_HOST_SUFFIXES = [
+  "profitableratecpmnetwork.com",
+  "profitablecpmrate.com",
+  "highrevenueformat.com",
+  "alwingulla.com",
+  "tsyndicate.com",
+];
+
+export function isApprovedDirectLinkUrl(rawUrl: string): boolean {
+  const candidate = rawUrl.trim();
+  if (!candidate) return false;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    return APPROVED_MONETIZATION_HOST_SUFFIXES.some(
+      (suffix) => host === suffix || host.endsWith(`.${suffix}`)
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Checks whether display banners (728x90, 320x50, 300x250, Native) are enabled.
  * Defaults to TRUE so all Adsterra ads display immediately out-of-the-box like before,
- * unless the Owner explicitly sets "false" in Owner Dashboard.
+ * unless the verified Owner explicitly sets "false" in Owner Dashboard.
  */
 export function areExtraBannersEnabled(): boolean {
   if (typeof window === "undefined") return true;
@@ -22,7 +46,7 @@ export function areExtraBannersEnabled(): boolean {
 }
 
 export function setExtraBannersEnabled(enabled: boolean): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !isOwnerSessionActive()) return;
   try {
     localStorage.setItem(ADSTERRA_EXTRA_BANNERS_STORAGE_KEY, enabled ? "true" : "false");
     window.dispatchEvent(new CustomEvent(ADSTERRA_BANNERS_EVENT, { detail: enabled }));
@@ -41,25 +65,26 @@ export function isAdsterraProtectedSession(): boolean {
 
 /**
  * Resolves the active Adsterra Direct Link URL dynamically:
- * 1. Live Owner Dashboard override in localStorage
+ * 1. Approved Adsterra domain override in localStorage (blocks malicious third-party hijacking)
  * 2. Vercel / Netlify VITE_ADSTERRA_DIRECT_LINK environment variable (via SITE_CONFIG)
  */
 export function getAdsterraDirectLinkUrl(): string {
   if (typeof window === "undefined") return SITE_CONFIG.adsterraDirectLink || "";
 
-  let candidate = "";
+  let localCandidate = "";
   try {
-    candidate = localStorage.getItem(ADSTERRA_DIRECT_LINK_STORAGE_KEY)?.trim() || "";
+    localCandidate = localStorage.getItem(ADSTERRA_DIRECT_LINK_STORAGE_KEY)?.trim() || "";
   } catch {
-    candidate = "";
+    localCandidate = "";
   }
 
-  if (!candidate) {
-    candidate = SITE_CONFIG.adsterraDirectLink?.trim() || "";
+  if (localCandidate && isApprovedDirectLinkUrl(localCandidate)) {
+    return localCandidate;
   }
 
-  if (candidate && /^https:\/\/[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(\/.*)?$/.test(candidate)) {
-    return candidate;
+  const envCandidate = SITE_CONFIG.adsterraDirectLink?.trim() || "";
+  if (envCandidate && /^https:\/\/[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(\/.*)?$/.test(envCandidate)) {
+    return envCandidate;
   }
 
   return "";

@@ -6,12 +6,26 @@
   <meta name="robots" content="noindex, nofollow">
   <title>404 Page Not Found - Barcoder Pro</title>
   <script>
-    // Universal Single Page Application 404 Rescue Handler (Zero Hardcoded Domains, Zero Redirect Loop)
+    // Known SPA route rescue handler: only forwards valid tool/blog/policy paths cleanly; genuine invalid URLs stay on 404
     (function () {
       var pathname = window.location.pathname || "/";
       var search = window.location.search || "";
       var hash = window.location.hash || "";
-      if (pathname !== "/" && pathname !== "/index.html") {
+      if (pathname === "/" || pathname === "/index.html") return;
+      var normalized = "/" + pathname.replace(/^\/+|\/+$/g, "").toLowerCase();
+      var validRoutes = [
+        "/code128-generator","/code39-generator","/code93-generator","/ean13-generator","/ean8-generator",
+        "/upca-generator","/upc-generator","/upce-generator","/itf-generator","/msi-generator",
+        "/pharmacode-generator","/codabar-generator","/gs1-barcode-generator","/isbn-generator","/postnet-generator",
+        "/qr-code-generator","/pdf417-generator","/datamatrix-generator","/aztec-generator",
+        "/barcode-scanner","/bulk-barcode-generator","/saved-projects","/favorites",
+        "/blog","/blog/what-is-code128","/blog/what-is-ean13","/blog/what-is-upc","/blog/barcode-vs-qr-code",
+        "/blog/gs1-guide","/blog/ean13-vs-code128","/blog/print-quality-dpi-guide","/blog/barcode-scanner-app-guide",
+        "/pricing","/reviews","/feedback","/about-us","/about","/privacy-policy","/privacy",
+        "/terms-of-service","/terms","/editorial-policy","/disclaimer","/cookies-policy",
+        "/author","/sitemap","/search","/contact-us","/contact","/faq"
+      ];
+      if (validRoutes.indexOf(normalized) !== -1) {
         try {
           sessionStorage.setItem("spa_redirect_path", pathname + search + hash);
         } catch (e) {}
@@ -24,7 +38,7 @@
   <main style="max-width:520px;width:100%;background:#111827;border:1px solid #1f2937;border-radius:16px;padding:28px;">
     <div style="width:48px;height:48px;background:#2563eb;color:#fff;font-weight:900;font-size:24px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;margin-bottom:16px;">B</div>
     <h1 style="font-size:22px;font-weight:800;margin:0 0 8px 0;color:#ffffff;">404 — Page Not Found</h1>
-    <p style="font-size:13px;color:#94a3b8;margin:0 0 18px 0;">Routing to Barcoder Pro... If you are not redirected automatically, search below or open a popular tool.</p>
+    <p style="font-size:13px;color:#94a3b8;margin:0 0 18px 0;">The page you requested could not be found. Search for a barcode format below or launch one of our core generators.</p>
     <form action="/search" method="get" style="display:flex;gap:8px;margin-bottom:18px;">
       <label for="f404-search" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Search barcode tools</label>
       <input id="f404-search" type="search" name="q" placeholder="Search Code 128, EAN-13, QR..." style="flex:1;min-width:0;padding:10px 12px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:13px;">

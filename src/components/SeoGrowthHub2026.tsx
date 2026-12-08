@@ -5,7 +5,7 @@
 // 1. seo_checklist_2026 with localStorage persistence
 // 2. Live Title Character Counter (50-60 chars target)
 // 3. Live Meta Description Counter (150-160 chars target)
-// 4. OFF-PAGE Growth Section: "Join 32th Batch" urgency & Clickable #SEO #AEO #GEO hashtags
+// 4. OFF-PAGE Growth Section: Organic Syndicate & Clickable #SEO #AEO #GEO hashtags
 // 5. 5 Optimization Cards: AEO, GEO, AIO, SXO, VSO
 // 6. Local / Social / Video Reels & Shorts Hook (Play icon ▶️, Real Actions, NO Fake Likes)
 // 7. MILLION LOOP Engine: daily_streak_ist, real_search_count, welcome >24h
@@ -14,6 +14,8 @@
 import React, { useState, useEffect } from "react";
 import { SITE_CONFIG } from "../lib/siteConfig";
 import { getDynamicUrl, getSiteDomain } from "../lib/urlHelper";
+import { getActiveGaMeasurementId } from "../lib/analytics";
+import { isOwnerSessionActive, subscribeOwnerSession } from "../lib/ownerAuth";
 
 interface SeoGrowthHub2026Props {
   isDarkMode: boolean;
@@ -34,7 +36,12 @@ export const SeoGrowthHub2026: React.FC<SeoGrowthHub2026Props> = ({
   onOpenClaudeAgents,
   onOpenOwnerDashboard,
 }) => {
+  const [isOwnerVerified, setIsOwnerVerified] = useState<boolean>(() => isOwnerSessionActive());
   const [activeTab, setActiveTab] = useState<"checklist" | "cards" | "offpage" | "ai_visibility" | "reels" | "traffic_loop">("checklist");
+
+  useEffect(() => {
+    return subscribeOwnerSession(setIsOwnerVerified);
+  }, []);
 
   // 1. Title (50-60) and Meta (150-160) Live Counters
   const [titleInput, setTitleInput] = useState<string>(() => {
@@ -236,6 +243,8 @@ export const SeoGrowthHub2026: React.FC<SeoGrowthHub2026Props> = ({
   const passedChecks = Object.values(seoChecklist).filter(Boolean).length;
   const scorePercent = Math.round((passedChecks / totalChecks) * 100);
 
+  if (!isOwnerVerified) return null;
+
   return (
     <div className={`w-full rounded-2xl border transition-all duration-300 shadow-xl overflow-hidden ${
       isDarkMode ? "bg-slate-950 border-slate-800 text-slate-200" : "bg-white border-slate-200 text-slate-850"
@@ -281,7 +290,7 @@ export const SeoGrowthHub2026: React.FC<SeoGrowthHub2026Props> = ({
           </div>
         </div>
 
-        {/* Urgency Badge: Join 32th Batch & Quick Nav */}
+        {/* Organic Growth Badge & Quick Nav */}
         <div className="flex items-center gap-2 flex-wrap">
           {onOpenOwnerDashboard && (
             <button
@@ -307,16 +316,16 @@ export const SeoGrowthHub2026: React.FC<SeoGrowthHub2026Props> = ({
               🤖 50 Agents
             </button>
           )}
-          <div className="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-center gap-1.5 shadow-sm">
-            <span className="animate-pulse">🔥</span>
-            <span>Join 32th Batch: <strong>Only 4 Seats Left</strong></span>
+          <div className="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center gap-1.5 shadow-sm">
+            <span>📈</span>
+            <span>Organic Growth: <strong>SEO &amp; GEO Engine</strong></span>
           </div>
           {onClose && (
             <button
               type="button"
               onClick={onClose}
               aria-label="Close SEO Growth Hub"
-              className="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold text-sm min-h-[44px] min-w-[44px] cursor-pointer"
+              className="relative w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold text-xs transition-colors cursor-pointer shrink-0 after:content-[''] after:absolute after:-inset-2"
               title="Close Hub"
             >
               ✕
@@ -779,34 +788,36 @@ export const SeoGrowthHub2026: React.FC<SeoGrowthHub2026Props> = ({
         {activeTab === "offpage" && (
           <div className="space-y-6">
             
-            {/* Urgency Card: Join 32th Batch */}
-            <div className="p-5 rounded-2xl bg-gradient-to-r from-amber-600/20 via-orange-600/20 to-red-600/20 border border-amber-500/40 space-y-3">
+            {/* Organic Syndicate Card */}
+            <div className="p-5 rounded-2xl bg-gradient-to-r from-amber-600/20 via-orange-600/20 to-blue-600/20 border border-amber-500/40 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-2xl">🔥</span>
+                  <span className="text-2xl">🚀</span>
                   <h3 className="text-base font-black text-amber-300">
-                    OFF-PAGE Traffic Acceleration: Join 32th Batch
+                    OFF-PAGE Traffic Acceleration: Organic Backlink Syndicate
                   </h3>
                 </div>
-                <span className="px-3 py-1 rounded-full text-xs font-black bg-red-600 text-white animate-pulse">
-                  URGENT: 4 SEATS LEFT
+                <span className="px-3 py-1 rounded-full text-xs font-black bg-emerald-600 text-white">
+                  ACTIVE STRATEGY
                 </span>
               </div>
               <p className={`text-xs leading-relaxed ${isDarkMode ? "text-slate-300" : "text-slate-700"}`}>
-                The 32th Batch Organic Backlink &amp; Traffic Syndicate focuses on driving high-intent retail, logistics, and kirana store owners to <strong>{liveSiteUrl}</strong> with dynamic custom-domain canonical portability.
+                The Organic Backlink &amp; Traffic Syndicate focuses on driving high-intent retail, logistics, and kirana store owners to <strong>{liveSiteUrl}</strong> with dynamic custom-domain canonical portability.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <button
                   onClick={() => {
-                    showToast("🎉 Registered interest for 32th Batch! Seat reserved.");
+                    const msg = `Generate 18+ commercial barcodes & QR codes free at ${liveSiteUrl} — instant SVG/PNG export with 100% browser privacy.`;
+                    navigator.clipboard?.writeText(msg);
+                    showToast("📋 Outreach pitch copied to clipboard!");
                   }}
                   className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs rounded-xl min-h-[44px] cursor-pointer shadow-lg transition-all"
                 >
-                  Join 32th Batch Now (Free)
+                  📋 Copy Backlink Outreach Pitch
                 </button>
                 <span className="text-xs text-amber-400 font-mono font-semibold">
-                  Cohort: Sept 2026 • Curated by Sukanta Singha
+                  Zero-Cost Channel • Curated by Sukanta Singha
                 </span>
               </div>
             </div>
@@ -861,7 +872,7 @@ export const SeoGrowthHub2026: React.FC<SeoGrowthHub2026Props> = ({
                   <div className="flex items-center gap-2">
                     <span className="text-xl">🔗</span>
                     <h4 className={`text-base font-black ${isDarkMode ? "text-amber-300" : "text-amber-900"}`}>
-                      Off Page SEO - Profile Backlink || 31th Batch (Screenshot 5 Launchpad)
+                      Off Page SEO - High-Authority Profile Backlink Launchpad
                     </h4>
                   </div>
                   <p className={`text-xs mt-0.5 ${isDarkMode ? "text-slate-400" : "text-slate-600"}`}>
@@ -1300,7 +1311,7 @@ export const SeoGrowthHub2026: React.FC<SeoGrowthHub2026Props> = ({
                     <span>Google Analytics GA4</span>
                     <span className="text-emerald-400">✓ ACTIVE</span>
                   </div>
-                  <p className="font-mono text-[11px] text-slate-300">G-59JGW43VDT</p>
+                  <p className="font-mono text-[11px] text-slate-300">{getActiveGaMeasurementId()}</p>
                   <p className="text-[10px] text-slate-400">
                     Live session tracking, user retention, and referral attribution from search &amp; AI engines.
                   </p>

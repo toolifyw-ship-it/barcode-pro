@@ -1,139 +1,91 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>Barcoder Pro - Free Barcode &amp; QR Code Generator Feed</title>
+    <title>Barcoder Pro Engineering &amp; Symbology Journal</title>
     <link>__SITE_ORIGIN__/</link>
-    <description>Latest commercial barcode generators, Smart QR templates, bulk batch utilities, and ISO/GS1 engineering guides from Barcoder Pro.</description>
+    <description>Technical specifications, ISO/IEC standards, retail GTIN compliance, and barcode printing guides by Sukanta Singha.</description>
     <language>en-us</language>
-    <lastBuildDate>Sun, 29 Nov 2026 00:00:00 GMT</lastBuildDate>
+    <lastBuildDate>2026-11-22T00:00:00Z</lastBuildDate>
     <atom:link href="__SITE_ORIGIN__/feed.xml" rel="self" type="application/rss+xml"/>
-    
-    <item>
-      <title>Code 128 Barcode Generator Online</title>
-      <link>__SITE_ORIGIN__/code128-generator</link>
-      <guid>__SITE_ORIGIN__/code128-generator</guid>
-      <pubDate>Sun, 29 Nov 2026 00:00:00 GMT</pubDate>
-      <description>Generate high-density ISO/IEC 15417 Code 128 shipping, Amazon FNSKU, and SKU barcodes instantly. Free vector SVG, PDF, and 300+ DPI PNG export.</description>
-    </item>
 
     <item>
-      <title>EAN-13 Retail Barcode Generator Online</title>
-      <link>__SITE_ORIGIN__/ean13-generator</link>
-      <guid>__SITE_ORIGIN__/ean13-generator</guid>
-      <pubDate>Sun, 29 Nov 2026 00:00:00 GMT</pubDate>
-      <description>Generate GS1-compliant 13-digit EAN-13 product barcodes with automatic Modulo-10 checksum calculation for supermarket POS and Amazon FBA.</description>
-    </item>
-
-    <item>
-      <title>UPC-A Retail Barcode Generator Online</title>
-      <link>__SITE_ORIGIN__/upca-generator</link>
-      <guid>__SITE_ORIGIN__/upca-generator</guid>
-      <pubDate>Sun, 29 Nov 2026 00:00:00 GMT</pubDate>
-      <description>Create GS1-compliant 12-digit USA and Canada retail POS barcodes with automatic Modulo-10 check digits in high-resolution 300+ DPI PNG and vector SVG.</description>
-    </item>
-
-    <item>
-      <title>GS1-128 Supply Chain Barcode Maker</title>
-      <link>__SITE_ORIGIN__/gs1-barcode-generator</link>
-      <guid>__SITE_ORIGIN__/gs1-barcode-generator</guid>
-      <pubDate>Sun, 29 Nov 2026 00:00:00 GMT</pubDate>
-      <description>Generate compliant GS1-128 logistics barcodes with Application Identifiers for SSCC-18 pallets, GTIN-14 cartons, batch lots, and expiry dates.</description>
-    </item>
-
-    <item>
-      <title>Smart QR Code Studio with Logo, Wi-Fi &amp; UPI</title>
-      <link>__SITE_ORIGIN__/qr-code-generator</link>
-      <guid>__SITE_ORIGIN__/qr-code-generator</guid>
-      <pubDate>Sun, 29 Nov 2026 00:00:00 GMT</pubDate>
-      <description>Create permanent, non-expiring static QR codes for URLs, Guest Wi-Fi, UPI payments, WhatsApp chat, and vCards with center logo branding.</description>
-    </item>
-
-    <item>
-      <title>Bulk Barcode &amp; QR Batch ZIP Creator</title>
-      <link>__SITE_ORIGIN__/bulk-barcode-generator</link>
-      <guid>__SITE_ORIGIN__/bulk-barcode-generator</guid>
-      <pubDate>Sun, 29 Nov 2026 00:00:00 GMT</pubDate>
-      <description>Generate hundreds of sequential SKU or CSV spreadsheet barcodes at once and export as a client-side ZIP archive or calibrated A4 printable sticker sheets.</description>
-    </item>
-
-    <item>
-      <title>Online Camera Barcode &amp; QR Scanner</title>
-      <link>__SITE_ORIGIN__/barcode-scanner</link>
-      <guid>__SITE_ORIGIN__/barcode-scanner</guid>
-      <pubDate>Sun, 29 Nov 2026 00:00:00 GMT</pubDate>
-      <description>Scan and decode 1D retail barcodes and 2D QR, DataMatrix, PDF417, or Aztec codes from your phone camera or local image files with 100% browser privacy.</description>
-    </item>
-
-    <item>
-      <title>Saved Projects Vault - Local Encrypted SKU Storage</title>
-      <link>__SITE_ORIGIN__/saved-projects</link>
-      <guid>__SITE_ORIGIN__/saved-projects</guid>
-      <pubDate>Sun, 29 Nov 2026 00:00:00 GMT</pubDate>
-      <description>Manage, search, pin, and re-export your recurring retail SKU barcodes and custom branded QR code configurations locally offline inside your browser vault.</description>
-    </item>
-
-    <item>
-      <title>What is Code 128 Barcode? Industry Specification Guide</title>
+      <title>Understanding Code 128: The Industry Standard for Shipping &amp; Logistics</title>
       <link>__SITE_ORIGIN__/blog/what-is-code128</link>
-      <guid>__SITE_ORIGIN__/blog/what-is-code128</guid>
-      <pubDate>Sun, 29 Nov 2026 00:00:00 GMT</pubDate>
-      <description>Complete ISO/IEC 15417 specification of Code 128 barcodes: character subsets A/B/C, Modulo-103 check digits, Amazon FNSKU rules, and warehouse standards.</description>
+      <guid isPermaLink="true">__SITE_ORIGIN__/blog/what-is-code128</guid>
+      <description>Symbology specifications, Character Subsets A/B/C packing algorithms, and modern e-commerce warehousing.</description>
+      <author>sukanta.singha786@gmail.com (Sukanta Singha)</author>
+      <category>Logistics &amp; Shipping</category>
+      <pubDate>Sun, 22 Nov 2026 00:00:00 GMT</pubDate>
     </item>
 
     <item>
-      <title>What is EAN-13 Barcode? Retail POS &amp; Checksum Guide</title>
+      <title>The Anatomy of EAN-13 Product Barcodes: From Country Prefix to Checksum Calculation</title>
       <link>__SITE_ORIGIN__/blog/what-is-ean13</link>
-      <guid>__SITE_ORIGIN__/blog/what-is-ean13</guid>
-      <pubDate>Sun, 29 Nov 2026 00:00:00 GMT</pubDate>
-      <description>Discover the structure of international 13-digit EAN-13 product barcodes, GS1 company prefixes, quiet-zone dimensions, and Modulo-10 check-digit math.</description>
+      <guid isPermaLink="true">__SITE_ORIGIN__/blog/what-is-ean13</guid>
+      <description>A complete technical specification of retail GTIN-13 standards, GS1 country prefixes, and Modulo-10 checksums.</description>
+      <author>sukanta.singha786@gmail.com (Sukanta Singha)</author>
+      <category>Retail POS</category>
+      <pubDate>Sun, 22 Nov 2026 00:00:00 GMT</pubDate>
     </item>
 
     <item>
-      <title>What is UPC Barcode? North American Retail Standards</title>
+      <title>Master Guide to UPC-A and UPC-E Retail Barcodes in North America</title>
       <link>__SITE_ORIGIN__/blog/what-is-upc</link>
-      <guid>__SITE_ORIGIN__/blog/what-is-upc</guid>
-      <pubDate>Sun, 29 Nov 2026 00:00:00 GMT</pubDate>
-      <description>Understand 12-digit UPC-A and zero-suppressed UPC-E retail barcodes, exact differences with EAN-13, GS1 US licensing, and Amazon FBA packaging rules.</description>
+      <guid isPermaLink="true">__SITE_ORIGIN__/blog/what-is-upc</guid>
+      <description>How 12-digit UPC systems work, zero-suppression packing for small products, and Amazon FBA compliance.</description>
+      <author>sukanta.singha786@gmail.com (Sukanta Singha)</author>
+      <category>E-Commerce</category>
+      <pubDate>Sun, 22 Nov 2026 00:00:00 GMT</pubDate>
     </item>
 
     <item>
-      <title>1D Linear Barcodes vs 2D QR Codes Technical Guide</title>
+      <title>Linear (1D) Barcodes vs. 2D QR Codes: Quantitative Technical Comparison</title>
       <link>__SITE_ORIGIN__/blog/barcode-vs-qr-code</link>
-      <guid>__SITE_ORIGIN__/blog/barcode-vs-qr-code</guid>
-      <pubDate>Sun, 29 Nov 2026 00:00:00 GMT</pubDate>
-      <description>Technical comparison of 1D linear barcodes and 2D QR matrix codes across payload capacity, POS laser vs imager optics, print size, and Reed-Solomon recovery.</description>
+      <guid isPermaLink="true">__SITE_ORIGIN__/blog/barcode-vs-qr-code</guid>
+      <description>Data density benchmarks, optical scanner mechanics, and Reed-Solomon error correction breakdown.</description>
+      <author>sukanta.singha786@gmail.com (Sukanta Singha)</author>
+      <category>Technical Analysis</category>
+      <pubDate>Sun, 22 Nov 2026 00:00:00 GMT</pubDate>
     </item>
 
     <item>
-      <title>GS1 Barcode Compliance Step-by-Step Guide</title>
+      <title>Universal GS1 Compliance: How to Properly Register Commercial Goods</title>
       <link>__SITE_ORIGIN__/blog/gs1-guide</link>
-      <guid>__SITE_ORIGIN__/blog/gs1-guide</guid>
-      <pubDate>Sun, 29 Nov 2026 00:00:00 GMT</pubDate>
-      <description>Learn how to license official GS1 company prefixes, assign GTIN-12/GTIN-13 numbers accurately, calculate check digits, and pass retail POS verification.</description>
+      <guid isPermaLink="true">__SITE_ORIGIN__/blog/gs1-guide</guid>
+      <description>Step-by-step guide to assigning company prefixes, allocating GTIN numbers, and configuring printing setups.</description>
+      <author>sukanta.singha786@gmail.com (Sukanta Singha)</author>
+      <category>GS1 Compliance</category>
+      <pubDate>Sun, 22 Nov 2026 00:00:00 GMT</pubDate>
     </item>
 
     <item>
-      <title>EAN-13 vs Code 128: Which Barcode to Choose?</title>
+      <title>EAN-13 vs. Code 128: Choosing the Right Barcode for Your Business</title>
       <link>__SITE_ORIGIN__/blog/ean13-vs-code128</link>
-      <guid>__SITE_ORIGIN__/blog/ean13-vs-code128</guid>
-      <pubDate>Sun, 29 Nov 2026 00:00:00 GMT</pubDate>
-      <description>Compare fixed-length EAN-13 retail checkout barcodes against alphanumeric Code 128 logistics labels to choose the right symbology for your supply chain.</description>
+      <guid isPermaLink="true">__SITE_ORIGIN__/blog/ean13-vs-code128</guid>
+      <description>Key differences in character capacity, scanner compatibility, and point-of-sale checkout requirements.</description>
+      <author>sukanta.singha786@gmail.com (Sukanta Singha)</author>
+      <category>Symbology Comparison</category>
+      <pubDate>Sun, 22 Nov 2026 00:00:00 GMT</pubDate>
     </item>
 
     <item>
-      <title>Barcode Thermal Print Quality &amp; DPI Guide</title>
+      <title>Barcode Print Quality &amp; Thermal DPI Guide: Preventing Scan Errors</title>
       <link>__SITE_ORIGIN__/blog/print-quality-dpi-guide</link>
-      <guid>__SITE_ORIGIN__/blog/print-quality-dpi-guide</guid>
-      <pubDate>Sun, 29 Nov 2026 00:00:00 GMT</pubDate>
-      <description>Eliminate POS scan failures by matching X-dimensions, bar width tolerance, and quiet zones precisely to 203, 300, and 600 DPI thermal label printers.</description>
+      <guid isPermaLink="true">__SITE_ORIGIN__/blog/print-quality-dpi-guide</guid>
+      <description>Essential DPI requirements (203 vs 300 vs 600 DPI), bar width reduction (BWR), and ISO/IEC 15416 verification.</description>
+      <author>sukanta.singha786@gmail.com (Sukanta Singha)</author>
+      <category>Thermal Printing</category>
+      <pubDate>Sun, 22 Nov 2026 00:00:00 GMT</pubDate>
     </item>
 
     <item>
-      <title>Camera Barcode Scanning Optics &amp; Best Practices</title>
+      <title>Mobile Camera Barcode Scanning: Best Practices &amp; Optical Physics</title>
       <link>__SITE_ORIGIN__/blog/barcode-scanner-app-guide</link>
-      <guid>__SITE_ORIGIN__/blog/barcode-scanner-app-guide</guid>
-      <pubDate>Sun, 29 Nov 2026 00:00:00 GMT</pubDate>
-      <description>Optimize ambient lighting, symbol contrast ratios, quiet-zone margins, and focal distance for instant smartphone and industrial 2D camera decoding.</description>
+      <guid isPermaLink="true">__SITE_ORIGIN__/blog/barcode-scanner-app-guide</guid>
+      <description>How optical image decoders handle low-light environments, glare, focus distance, and skew angles.</description>
+      <author>sukanta.singha786@gmail.com (Sukanta Singha)</author>
+      <category>Optical Scanning</category>
+      <pubDate>Sun, 22 Nov 2026 00:00:00 GMT</pubDate>
     </item>
   </channel>
 </rss>

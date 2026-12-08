@@ -2,6 +2,7 @@ import React from "react";
 import { renderQRCode, renderJsBarcode } from "../lib/dynamicEngines";
 import { getDynamicUrl } from "../lib/urlHelper";
 import { AdsterraDirectLinkWrapper } from "../lib/adsterraMonetization";
+import { sanitizeStaticHtml } from "../lib/sanitizer";
 
 const InteractiveTutorialVideo = React.lazy(() => import("./InteractiveTutorialVideo"));
 
@@ -617,7 +618,7 @@ export const BlogSystem: React.FC<BlogSystemProps> = ({ path, isDarkMode, naviga
 
           <div
             className="blog-main-content mt-6 text-xs sm:text-[13px] leading-relaxed space-y-4 overflow-x-hidden"
-            dangerouslySetInnerHTML={{ __html: blogBody }}
+            dangerouslySetInnerHTML={{ __html: sanitizeStaticHtml(blogBody) }}
           ></div>
 
           {/* Direct Action Link to Matching Tool */}
