@@ -161,7 +161,10 @@ export function recordBarcodeGeneration(symbology: string): void {
   }, 1500);
 }
 
-export function recordBulkExport(format: "zip" | "csv", itemCount: number): void {
+export function recordBulkExport(
+  format: "zip" | "csv" | "svg_zip" | "pdf_booklet",
+  itemCount: number
+): void {
   updateLocalStats((curr) => ({
     ...curr,
     bulkBatchesExported: curr.bulkBatchesExported + 1,

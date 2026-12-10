@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { getBaseUrl } from "../lib/urlHelper";
 import { getSymbologySeoSpec } from "../lib/symbologySeoSpecs";
 import { ROUTE_SEO_MAP, type RouteMetadata } from "../lib/routeSeoData";
+import { PROGRAMMATIC_USE_CASES } from "./MultilingualSeoHub";
 
 export { ROUTE_SEO_MAP, type RouteMetadata };
 
@@ -332,6 +333,34 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ currentPath }) => {
         "@type": "FAQPage",
         "@id": `${canonicalUrl}#faq`,
         mainEntity: symbologySpec.faqs.map((item) => ({
+          "@type": "Question",
+          name: item.question,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: item.answer
+          }
+        }))
+      });
+    } else if (PROGRAMMATIC_USE_CASES[effectiveCanonicalPath]) {
+      const seoSource = PROGRAMMATIC_USE_CASES[effectiveCanonicalPath];
+      graphNodes.push({
+        "@type": "SoftwareApplication",
+        "@id": `${canonicalUrl}#software`,
+        name: meta.title.split(" - ")[0],
+        applicationCategory: "BusinessApplication",
+        operatingSystem: "All",
+        url: canonicalUrl,
+        offers: {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "USD"
+        },
+        author: { "@id": `${origin}/author#sukanta-singha` }
+      });
+      graphNodes.push({
+        "@type": "FAQPage",
+        "@id": `${canonicalUrl}#faq`,
+        mainEntity: seoSource.faqs.map((item) => ({
           "@type": "Question",
           name: item.question,
           acceptedAnswer: {

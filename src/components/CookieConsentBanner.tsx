@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Cookie, X, ShieldCheck } from "lucide-react";
+import { Cookie, X, ShieldCheck, SlidersHorizontal } from "lucide-react";
 
 interface CookieConsentBannerProps {
   onOpenPrivacy?: () => void;
@@ -15,6 +15,7 @@ export interface CookiePreferences {
 
 const CONSENT_STORAGE_KEY = "cookie_consent_accepted";
 const CONSENT_PREFS_KEY = "cookie_consent_preferences";
+const CONSENT_SESSION_DISMISS_KEY = "cookie_banner_dismissed_session";
 
 function loadStoredPreferences(): CookiePreferences {
   try {
@@ -38,22 +39,24 @@ function loadStoredPreferences(): CookiePreferences {
 }
 
 /**
- * Enterprise Cookie Consent & Privacy Bottom Banner
- * Supports granular Essential / Analytics / Marketing toggles, 1-click Reject Non-Essential,
- * Save Preferences, and Accept All under GDPR / CCPA / India DPDP Act 2023.
+ * Compact Enterprise Cookie Consent & Privacy Dock
+ * Non-intrusive bottom dock across mobile, tablet, laptop & desktop with clear X close control
+ * and expandable Essential / Analytics / Marketing toggles under GDPR / CCPA / India DPDP Act 2023.
  */
 export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
   onOpenPrivacy,
   onOpenTerms,
 }) => {
   const [isVisible, setIsVisible] = useState<boolean>(false);
+  const [isExpanded, setIsExpanded] = useState<boolean>(false);
   const [showStatusModal, setShowStatusModal] = useState<boolean>(false);
   const [prefs, setPrefs] = useState<CookiePreferences>(() => loadStoredPreferences());
 
   useEffect(() => {
     try {
       const consent = localStorage.getItem(CONSENT_STORAGE_KEY);
-      if (consent !== "true") {
+      const dismissedThisSession = sessionStorage.getItem(CONSENT_SESSION_DISMISS_KEY) === "1";
+      if (consent !== "true" && !dismissedThisSession) {
         const timer = setTimeout(() => setIsVisible(true), 600);
         return () => clearTimeout(timer);
       }
@@ -68,6 +71,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
       if (e.key === "Escape") {
         setShowStatusModal(false);
         setIsVisible(false);
+        setIsExpanded(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -90,6 +94,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
     } catch (e) {
       console.warn("Storage not available:", e);
     }
+    setIsExpanded(false);
     setIsVisible(false);
   };
 
@@ -98,11 +103,16 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
   const handleSavePreferences = () => persistConsent(prefs.analytics, prefs.marketing);
 
   const handleClose = () => {
+    try {
+      sessionStorage.setItem(CONSENT_SESSION_DISMISS_KEY, "1");
+    } catch {}
+    setIsExpanded(false);
     setIsVisible(false);
   };
 
   const handleReopen = () => {
     setPrefs(loadStoredPreferences());
+    setIsExpanded(false);
     setIsVisible(true);
   };
 
@@ -110,117 +120,137 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
     <>
       {isVisible && (
         <aside
-          className="fixed bottom-3 left-3 right-3 sm:bottom-5 sm:left-auto sm:right-6 sm:max-w-md z-[9990] animate-fade max-w-[calc(100vw-24px)] box-border"
+          className="fixed bottom-2.5 left-2.5 right-2.5 sm:bottom-4 sm:left-auto sm:right-4 sm:w-[390px] md:w-[410px] z-[9990] animate-fade max-w-[calc(100vw-20px)] box-border"
           role="dialog"
           aria-labelledby="cookie-consent-title"
           aria-describedby="cookie-consent-desc"
         >
-          <div className="bg-[#141721]/98 border border-slate-700/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-2xl backdrop-blur-xl text-slate-100 relative max-h-[88vh] overflow-y-auto">
-            <button
-              type="button"
-              onClick={handleClose}
-              className="absolute after:content-[''] after:absolute after:-inset-2 top-3 right-3 w-7 h-7 min-w-[28px] min-h-[28px] flex items-center justify-center text-slate-400 hover:text-white transition-colors rounded-lg hover:bg-slate-800/80 cursor-pointer"
-              aria-label="Close cookie consent dialog"
-              title="Close notification"
-            >
-              <X className="w-4 h-4" />
-            </button>
+          <div className="bg-[#141721]/95 border border-slate-700/80 rounded-2xl p-3 sm:p-3.5 shadow-2xl backdrop-blur-xl text-slate-100 relative max-h-[75vh] overflow-y-auto">
+            {/* Compact Header with Crisp X Close Button (44px accessible hit target) */}
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="flex items-center justify-center w-6 h-6 rounded-full bg-orange-500/20 text-orange-500 shrink-0">
+                  <Cookie className="w-3.5 h-3.5 text-orange-500" />
+                </span>
+                <h2
+                  id="cookie-consent-title"
+                  className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-white select-none m-0 truncate"
+                >
+                  Cookie Consent &amp; Privacy
+                </h2>
+              </div>
 
-            <div className="flex items-center gap-2.5 mb-3 pr-8">
-              <span className="flex items-center justify-center w-7 h-7 rounded-full bg-orange-500/20 text-orange-500 shrink-0">
-                <Cookie className="w-4 h-4 text-orange-500" />
-              </span>
-              <h2
-                id="cookie-consent-title"
-                className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white select-none m-0"
+              <button
+                type="button"
+                onClick={handleClose}
+                className="relative after:content-[''] after:absolute after:-inset-2 w-7 h-7 min-w-[28px] min-h-[28px] flex items-center justify-center text-slate-200 hover:text-white bg-slate-800/80 hover:bg-slate-700 border border-slate-700/80 transition-colors rounded-lg cursor-pointer shrink-0"
+                aria-label="Close cookie consent dialog"
+                title="Close"
               >
-                COOKIE CONSENT &amp; PRIVACY
-              </h2>
+                <X className="w-3.5 h-3.5" />
+              </button>
             </div>
 
             <p
               id="cookie-consent-desc"
-              className="text-xs sm:text-[13px] leading-relaxed text-slate-300/90 mb-4 font-normal"
+              className="text-[11px] leading-snug text-slate-300/90 mb-2.5 font-normal"
             >
-              Manage your consent preferences under GDPR &amp; India DPDP Act 2023. Barcode generation always stays 100% local in your browser. Learn more in our{" "}
+              100% local barcode generation (GDPR &amp; India DPDP 2023).{" "}
               <button
                 type="button"
                 onClick={onOpenPrivacy}
-                className="text-orange-500 hover:text-orange-400 underline decoration-orange-500/80 underline-offset-4 font-semibold transition-colors cursor-pointer bg-transparent border-none p-0 inline"
+                className="text-orange-400 hover:text-orange-300 underline decoration-orange-500/70 underline-offset-2 font-semibold transition-colors cursor-pointer bg-transparent border-none p-0 inline"
               >
                 Privacy Policy
               </button>{" "}
-              and{" "}
+              &amp;{" "}
               <button
                 type="button"
                 onClick={onOpenTerms}
-                className="text-orange-500 hover:text-orange-400 underline decoration-orange-500/80 underline-offset-4 font-semibold transition-colors cursor-pointer bg-transparent border-none p-0 inline"
+                className="text-orange-400 hover:text-orange-300 underline decoration-orange-500/70 underline-offset-2 font-semibold transition-colors cursor-pointer bg-transparent border-none p-0 inline"
               >
                 Terms of Service
               </button>
               .
             </p>
 
-            {/* Granular Cookie Preference Toggles */}
-            <div className="space-y-2 mb-4 bg-slate-900/80 border border-slate-800 rounded-2xl p-3 text-xs">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <div className="font-bold text-white">Essential Storage</div>
-                  <div className="text-[11px] text-slate-400">Theme, Saved Vault &amp; offline PWA cache (Always Active)</div>
+            {/* Expandable Granular Cookie Preference Toggles */}
+            {isExpanded && (
+              <div className="space-y-1.5 mb-2.5 bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 text-[11px]">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-bold text-white leading-tight">Essential Storage</div>
+                    <div className="text-[10px] text-slate-400 leading-tight">Theme, Saved Vault &amp; offline PWA cache</div>
+                  </div>
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[9px] font-extrabold uppercase shrink-0">
+                    Always On
+                  </span>
                 </div>
-                <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] font-extrabold uppercase shrink-0">
-                  Always On
-                </span>
+
+                <label className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800 cursor-pointer">
+                  <div className="min-w-0">
+                    <div className="font-bold text-slate-200 leading-tight">Analytics</div>
+                    <div className="text-[10px] text-slate-400 leading-tight">Optional anonymized page telemetry</div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={prefs.analytics}
+                    onChange={(e) => setPrefs((prev) => ({ ...prev, analytics: e.target.checked }))}
+                    aria-label="Enable optional analytics cookies"
+                    className="w-4 h-4 accent-orange-500 cursor-pointer shrink-0"
+                  />
+                </label>
+
+                <label className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800 cursor-pointer">
+                  <div className="min-w-0">
+                    <div className="font-bold text-slate-200 leading-tight">Marketing &amp; Ads</div>
+                    <div className="text-[10px] text-slate-400 leading-tight">Personalized ad delivery consent</div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={prefs.marketing}
+                    onChange={(e) => setPrefs((prev) => ({ ...prev, marketing: e.target.checked }))}
+                    aria-label="Enable optional marketing cookies"
+                    className="w-4 h-4 accent-orange-500 cursor-pointer shrink-0"
+                  />
+                </label>
               </div>
+            )}
 
-              <label className="flex items-center justify-between gap-3 pt-2 border-t border-slate-800 cursor-pointer">
-                <div>
-                  <div className="font-bold text-slate-200">Analytics</div>
-                  <div className="text-[11px] text-slate-400">Optional anonymized page telemetry</div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={prefs.analytics}
-                  onChange={(e) => setPrefs((prev) => ({ ...prev, analytics: e.target.checked }))}
-                  aria-label="Enable optional analytics cookies"
-                  className="w-4 h-4 accent-orange-500 cursor-pointer shrink-0"
-                />
-              </label>
-
-              <label className="flex items-center justify-between gap-3 pt-2 border-t border-slate-800 cursor-pointer">
-                <div>
-                  <div className="font-bold text-slate-200">Marketing &amp; Ads</div>
-                  <div className="text-[11px] text-slate-400">Personalized ad delivery consent</div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={prefs.marketing}
-                  onChange={(e) => setPrefs((prev) => ({ ...prev, marketing: e.target.checked }))}
-                  aria-label="Enable optional marketing cookies"
-                  className="w-4 h-4 accent-orange-500 cursor-pointer shrink-0"
-                />
-              </label>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
+            {/* Compact Single-Row Action Bar */}
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleAcceptAll}
-                className="flex-1 min-w-[110px] min-h-[44px] bg-[#ea580c] hover:bg-[#c2410c] active:bg-[#9a3412] text-white font-bold text-xs py-2.5 px-4 rounded-xl transition-all shadow-lg shadow-orange-600/25 cursor-pointer text-center"
+                className="flex-1 min-w-[90px] min-h-[36px] bg-[#ea580c] hover:bg-[#c2410c] active:bg-[#9a3412] text-white font-bold text-[11px] py-1.5 px-2.5 rounded-lg transition-all shadow-md shadow-orange-600/20 cursor-pointer text-center whitespace-nowrap"
               >
                 Accept All
               </button>
-              <button
-                type="button"
-                onClick={handleSavePreferences}
-                className="flex-1 min-w-[110px] min-h-[44px] bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs py-2.5 px-4 rounded-xl transition-all cursor-pointer text-center"
-              >
-                Save Choices
-              </button>
+
+              {isExpanded ? (
+                <button
+                  type="button"
+                  onClick={handleSavePreferences}
+                  className="flex-1 min-w-[90px] min-h-[36px] bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] py-1.5 px-2.5 rounded-lg transition-all cursor-pointer text-center whitespace-nowrap"
+                >
+                  Save Choices
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIsExpanded(true)}
+                  aria-expanded={isExpanded}
+                  className="min-h-[36px] px-2.5 bg-slate-800/70 hover:bg-slate-700/80 text-slate-200 font-semibold text-[11px] py-1.5 rounded-lg transition-all border border-slate-700/70 cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap"
+                >
+                  <SlidersHorizontal className="w-3 h-3 text-slate-400 shrink-0" />
+                  <span>Options</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={handleRejectOptional}
-                className="min-h-[44px] px-4 bg-slate-800/90 hover:bg-slate-700 text-slate-200 font-semibold text-xs py-2.5 rounded-xl transition-all border border-slate-700/60 cursor-pointer text-center"
+                className="min-h-[36px] px-2.5 bg-slate-800/90 hover:bg-slate-700 text-slate-200 font-semibold text-[11px] py-1.5 rounded-lg transition-all border border-slate-700/60 cursor-pointer text-center whitespace-nowrap"
               >
                 Essential Only
               </button>
@@ -229,19 +259,21 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
         </aside>
       )}
 
-      {/* Floating Monogram 'S' Badge */}
-      <div className="fixed bottom-4 right-4 z-[9985] group select-none">
-        <button
-          type="button"
-          onClick={handleReopen}
-          className="relative w-11 h-11 rounded-full bg-[#ea580c] hover:bg-[#c2410c] text-white flex items-center justify-center shadow-xl border-2 border-slate-900 transition-transform hover:scale-105 active:scale-95 cursor-pointer"
-          title="Privacy & Cookie Preferences"
-          aria-label="Open Privacy and Cookie Settings"
-        >
-          <span className="font-serif italic font-bold text-lg leading-none">S</span>
-          <span className="absolute top-0 right-0 w-3 h-3 bg-emerald-400 rounded-full border-2 border-slate-900 shadow-xs animate-pulse" />
-        </button>
-      </div>
+      {/* Floating Monogram 'S' Badge (hidden while compact cookie dock is visible) */}
+      {!isVisible && (
+        <div className="fixed bottom-4 right-4 z-[9985] group select-none">
+          <button
+            type="button"
+            onClick={handleReopen}
+            className="relative w-11 h-11 rounded-full bg-[#ea580c] hover:bg-[#c2410c] text-white flex items-center justify-center shadow-xl border-2 border-slate-900 transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+            title="Privacy & Cookie Preferences"
+            aria-label="Open Privacy and Cookie Settings"
+          >
+            <span className="font-serif italic font-bold text-lg leading-none">S</span>
+            <span className="absolute top-0 right-0 w-3 h-3 bg-emerald-400 rounded-full border-2 border-slate-900 shadow-xs animate-pulse" />
+          </button>
+        </div>
+      )}
 
       {showStatusModal && (
         <div

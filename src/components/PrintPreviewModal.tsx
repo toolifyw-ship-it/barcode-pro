@@ -12,6 +12,7 @@ export interface PrintPreviewModalProps {
   displayValue: boolean;
   foregroundColor: string;
   backgroundColor: string;
+  customLabelTag?: string;
   showToast: (msg: string) => void;
 }
 
@@ -46,6 +47,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   displayValue,
   foregroundColor,
   backgroundColor,
+  customLabelTag = "",
   showToast,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -149,13 +151,16 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
             const contentWidth = cellWidth - padX * 2;
             const contentHeight = cellHeight - padY * 2;
 
+            const trimmedTag = customLabelTag.trim();
             if (barcodeImg && barcodeImg.complete && barcodeImg.naturalWidth > 0) {
               // Calculate aspect-ratio fit for the barcode
               const imgAspect = barcodeImg.naturalWidth / barcodeImg.naturalHeight;
               let drawW = contentWidth;
               let drawH = drawW / imgAspect;
 
-              const maxAllowedH = showHumanText ? contentHeight - 20 : contentHeight;
+              const humanReserveH = showHumanText ? 18 : 0;
+              const tagReserveH = trimmedTag ? 18 : 0;
+              const maxAllowedH = Math.max(20, contentHeight - humanReserveH - tagReserveH);
               if (drawH > maxAllowedH) {
                 drawH = maxAllowedH;
                 drawW = drawH * imgAspect;
@@ -169,9 +174,21 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
               // Draw optional human-readable text code under barcode if enabled
               if (showHumanText) {
                 ctx.fillStyle = foregroundColor || "#0f172a";
-                ctx.font = `bold ${Math.max(11, Math.min(16, Math.round(cellHeight * 0.12)))}px 'JetBrains Mono', monospace`;
+                ctx.font = `bold ${Math.max(11, Math.min(15, Math.round(cellHeight * 0.11)))}px 'JetBrains Mono', monospace`;
                 ctx.textAlign = "center";
-                ctx.fillText(userInput || "1234567890", x + cellWidth / 2, y + cellHeight - padY + 2);
+                ctx.fillText(
+                  userInput || "1234567890",
+                  x + cellWidth / 2,
+                  y + cellHeight - padY - (trimmedTag ? 14 : 0) + 2,
+                  contentWidth
+                );
+              }
+
+              if (trimmedTag) {
+                ctx.fillStyle = foregroundColor || "#0f172a";
+                ctx.font = `700 ${Math.max(10, Math.min(13, Math.round(cellHeight * 0.095)))}px system-ui, -apple-system, sans-serif`;
+                ctx.textAlign = "center";
+                ctx.fillText(trimmedTag, x + cellWidth / 2, y + cellHeight - padY + 3, contentWidth);
               }
             } else {
               // Fallback placeholder rendering
@@ -206,7 +223,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
     } else {
       renderCells();
     }
-  }, [A4_WIDTH_PX, A4_HEIGHT_PX, barcodeCanvas, cols, rows, copies, showGridLines, showMargins, showHumanText, totalCells, foregroundColor, userInput, currentType]);
+  }, [A4_WIDTH_PX, A4_HEIGHT_PX, barcodeCanvas, cols, rows, copies, showGridLines, showMargins, showHumanText, totalCells, foregroundColor, userInput, currentType, customLabelTag]);
 
   useEffect(() => {
     if (isOpen) {

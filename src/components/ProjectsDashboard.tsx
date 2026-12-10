@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { renderQRCode, renderBwipJs, renderJsBarcode } from "../lib/dynamicEngines";
 import { evaluatePasswordStrength, exportEncryptedVaultRawJson } from "../lib/vaultCrypto";
+import { VaultJsonBackup } from "./VaultJsonBackup";
 
 export type ProjectCategory =
   | "Retail SKU"
@@ -45,6 +46,7 @@ export interface SavedBarcodeProject {
   qrErrorCorrectionLevel: "L" | "M" | "Q" | "H";
   qrFrameStyle: string;
   qrFrameText: string;
+  customLabelTag?: string;
   isFavorite: boolean;
   createdAt: number;
   updatedAt: number;
@@ -425,7 +427,36 @@ export const ProjectsDashboard: React.FC<ProjectsDashboardProps> = ({
         });
       }
 
-      const dataUrl = tempCanvas.toDataURL("image/png");
+      const cleanTag = (project.customLabelTag || "").trim();
+      let exportCanvas: HTMLCanvasElement = tempCanvas;
+      if (cleanTag) {
+        const tagHeight = Math.max(28, Math.round(tempCanvas.width * 0.1));
+        const fontSize = Math.max(11, Math.min(18, Math.round(tempCanvas.width * 0.045)));
+        const composite = document.createElement("canvas");
+        composite.width = tempCanvas.width;
+        composite.height = tempCanvas.height + tagHeight;
+        const ctx = composite.getContext("2d");
+        if (ctx) {
+          ctx.fillStyle = project.backgroundColor || "#ffffff";
+          ctx.fillRect(0, 0, composite.width, composite.height);
+          ctx.drawImage(tempCanvas, 0, 0);
+          ctx.strokeStyle = project.foregroundColor || "#000000";
+          ctx.globalAlpha = 0.2;
+          ctx.beginPath();
+          ctx.moveTo(8, tempCanvas.height + 2);
+          ctx.lineTo(composite.width - 8, tempCanvas.height + 2);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = project.foregroundColor || "#000000";
+          ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(cleanTag, composite.width / 2, tempCanvas.height + tagHeight / 2 + 1, composite.width - 16);
+          exportCanvas = composite;
+        }
+      }
+
+      const dataUrl = exportCanvas.toDataURL("image/png");
       const a = document.createElement("a");
       const safeSlug = project.name.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 28) || "project";
       a.download = `BarcoderPro_${safeSlug}_${project.type}.png`;
@@ -510,6 +541,7 @@ export const ProjectsDashboard: React.FC<ProjectsDashboardProps> = ({
               : "H",
             qrFrameStyle: typeof item.qrFrameStyle === "string" ? item.qrFrameStyle : "none",
             qrFrameText: typeof item.qrFrameText === "string" ? item.qrFrameText : "SCAN ME",
+            customLabelTag: typeof item.customLabelTag === "string" ? item.customLabelTag.slice(0, 64) : "",
             isFavorite: Boolean(item.isFavorite),
             createdAt: typeof item.createdAt === "number" ? item.createdAt : Date.now(),
             updatedAt: typeof item.updatedAt === "number" ? item.updatedAt : Date.now(),
@@ -539,7 +571,8 @@ export const ProjectsDashboard: React.FC<ProjectsDashboardProps> = ({
         p.name.toLowerCase().includes(q) ||
         p.data.toLowerCase().includes(q) ||
         p.type.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q)
+        p.category.toLowerCase().includes(q) ||
+        (p.customLabelTag || "").toLowerCase().includes(q)
       );
     })
     .sort((a, b) => {
@@ -865,6 +898,7 @@ export const ProjectsDashboard: React.FC<ProjectsDashboardProps> = ({
           >
             {currentDraft.type} • {currentDraft.data.slice(0, 28)}
             {currentDraft.data.length > 28 ? "…" : ""}
+            {currentDraft.customLabelTag?.trim() ? ` • 🏷️ ${currentDraft.customLabelTag.trim().slice(0, 24)}` : ""}
           </span>
         </div>
 
@@ -1169,22 +1203,36 @@ export const ProjectsDashboard: React.FC<ProjectsDashboardProps> = ({
                   <ProjectPreviewCanvas project={project} />
 
                   {/* Payload & Config Summary */}
-                  <div className="flex items-center justify-between gap-2 text-[11px] min-w-0">
-                    <span
-                      className={`font-mono truncate min-w-0 ${
-                        isDarkMode ? "text-slate-300" : "text-slate-700"
-                      }`}
-                      title={project.data}
-                    >
-                      {project.data}
-                    </span>
-                    <span
-                      className={`text-[10px] font-bold shrink-0 px-1.5 py-0.5 rounded ${
-                        isDarkMode ? "bg-slate-800 text-slate-300" : "bg-slate-100 text-slate-600"
-                      }`}
-                    >
-                      {project.scaleFactor}x
-                    </span>
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex items-center justify-between gap-2 text-[11px] min-w-0">
+                      <span
+                        className={`font-mono truncate min-w-0 ${
+                          isDarkMode ? "text-slate-300" : "text-slate-700"
+                        }`}
+                        title={project.data}
+                      >
+                        {project.data}
+                      </span>
+                      <span
+                        className={`text-[10px] font-bold shrink-0 px-1.5 py-0.5 rounded ${
+                          isDarkMode ? "bg-slate-800 text-slate-300" : "bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        {project.scaleFactor}x
+                      </span>
+                    </div>
+                    {project.customLabelTag && project.customLabelTag.trim() && (
+                      <div
+                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border truncate ${
+                          isDarkMode
+                            ? "bg-amber-500/10 border-amber-500/30 text-amber-300"
+                            : "bg-amber-50 border-amber-200 text-amber-800"
+                        }`}
+                        title={`Label Tag: ${project.customLabelTag.trim()}`}
+                      >
+                        🏷️ {project.customLabelTag.trim()}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -1231,6 +1279,15 @@ export const ProjectsDashboard: React.FC<ProjectsDashboardProps> = ({
       )}
         </>
       )}
+
+      {/* LOCAL VAULT JSON BACKUP & RESTORE MODULE */}
+      <VaultJsonBackup
+        isDarkMode={isDarkMode}
+        projects={projects}
+        vaultStatus={vaultStatus}
+        onImportProjects={onImportProjects}
+        showToast={showToast}
+      />
 
       {/* VAULT LOCK ENABLE / SECURITY MODAL */}
       {vaultModalMode && (

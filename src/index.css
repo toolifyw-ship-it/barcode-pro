@@ -188,6 +188,22 @@ img, canvas, iframe, svg {
   box-sizing: border-box;
 }
 
+@keyframes barcodePreviewPop {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.barcode-preview-animate {
+  animation: barcodePreviewPop 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: opacity, transform;
+}
+
 #qrcode-canvas-wrapper {
   position: relative;
   overflow: hidden;
@@ -612,7 +628,8 @@ img {
   .animate-pulse,
   .ad-skeleton-wrapper,
   .ad-skeleton-shimmer,
-  .loading-spinner {
+  .loading-spinner,
+  .barcode-preview-animate {
     animation: none !important;
   }
 }

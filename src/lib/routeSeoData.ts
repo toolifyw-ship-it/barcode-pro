@@ -423,5 +423,53 @@ export const ROUTE_SEO_MAP: Record<string, RouteMetadata> = {
     type: "website",
     category: "FAQPage",
     breadcrumbLabel: "Technical FAQ"
+  },
+  "/developer-sdk": {
+    title: "Developer JS SDK & Embeddable Barcode Widget - Barcoder Pro",
+    description:
+      "Integrate zero-tracking client-side barcode and QR code generation into billing, POS, and ERP apps with embeddable HTML widgets and JS SDK helpers.",
+    type: "website",
+    category: "DeveloperApplication",
+    breadcrumbLabel: "Developer JS SDK"
+  },
+  "/courier-logistics-barcode-labels": {
+    title: "Courier & Freight Tracking Barcode Label Generator - Barcoder Pro",
+    description:
+      "Generate Code 128 and ITF-14 courier airwaybill and parcel tracking labels calibrated for 203/300 DPI thermal printers with zero tracking.",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "Courier & Logistics Labels"
+  },
+  "/warehouse-inventory-audit-scanner": {
+    title: "Warehouse Inventory Audit & Scanner-to-Excel Tool - Barcoder Pro",
+    description:
+      "Continuously scan warehouse bin and SKU barcodes with your phone camera and export timestamped CSV/Excel audit sheets 100% offline.",
+    type: "website",
+    category: "UtilityApplication",
+    breadcrumbLabel: "Warehouse Inventory Audit"
+  },
+  "/amazon-fba-fnsku-label-maker": {
+    title: "Amazon FBA FNSKU & Code 128 Label Generator - Barcoder Pro",
+    description:
+      "Create compliant Code 128 FNSKU product labels and multi-column A4 self-adhesive sticker sheets in 300 DPI vector SVG and PDF.",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "Amazon FBA FNSKU Labels"
+  },
+  "/gs1-supply-chain-labels": {
+    title: "GS1-128 Supply Chain & Pharma Expiry Label Builder - Barcoder Pro",
+    description:
+      "Build GS1-128 FNC1 labels for (01) GTIN-14, (10) Batch/Lot, (17) Expiry Date, (21) Serial Number, and (00) SSCC-18 pallets with Modulo-10 checks.",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "GS1 Supply Chain Labels"
+  },
+  "/sku-generator": {
+    title: "Warehouse SKU Barcode Generator (Prefix & Batch) - Barcoder Pro",
+    description:
+      "Generate sequential warehouse SKU barcode labels with aisle/bin prefix support, live Code 128/39/GS1-128 previews, CSV export, and bulk batch printing.",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "Warehouse SKU Generator"
   }
 };
