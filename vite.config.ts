@@ -5,6 +5,10 @@ import path from 'path';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { ROUTE_SEO_MAP } from './src/lib/routeSeoData.ts';
+import {
+  buildPrerenderedRootHtml,
+  buildPrerenderedRouteLdJson
+} from './src/lib/routePrerenderer.ts';
 
 /**
  * Resolves the production or custom domain origin dynamically at build/server time
@@ -70,6 +74,10 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
     rawGscToken !== 'VITE_GSC_VERIFICATION'
       ? rawGscToken
       : 'selMzWOIiFn0ZoUxVxxFV2HPgPs7Y-j487wT491-_Uc';
+  const rawIndexNowKey = (env.VITE_INDEXNOW_KEY || env.INDEXNOW_KEY || '').trim();
+  const indexNowKey = /^[a-zA-Z0-9-]{8,128}$/.test(rawIndexNowKey)
+    ? rawIndexNowKey
+    : '4b8f9c2e1d7a60358f4b9c2e1d7a6035';
   const seoFiles: Record<string, string> = {
     '/sitemap-index.xml': 'application/xml; charset=utf-8',
     '/sitemap-barcodes.xml': 'application/xml; charset=utf-8',
@@ -78,7 +86,8 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
     '/sitemap.xml': 'application/xml; charset=utf-8',
     '/feed.xml': 'application/xml; charset=utf-8',
     '/robots.txt': 'text/plain; charset=utf-8',
-    '/llms.txt': 'text/plain; charset=utf-8'
+    '/llms.txt': 'text/plain; charset=utf-8',
+    '/llms-full.txt': 'text/plain; charset=utf-8'
   };
 
   const buildSegmentedSitemaps = (origin: string) => {
@@ -112,6 +121,12 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
         routePath === '/datamatrix-generator' ||
         routePath === '/aztec-generator' ||
         routePath === '/saved-projects' ||
+        routePath === '/sku-generator' ||
+        routePath === '/developer-sdk' ||
+        routePath === '/amazon-fba-fnsku-label-maker' ||
+        routePath === '/gs1-supply-chain-labels' ||
+        routePath === '/courier-logistics-barcode-labels' ||
+        routePath === '/warehouse-inventory-audit-scanner' ||
         routePath === '/blog'
       ) {
         return { changefreq: 'weekly', priority: '0.85' };
@@ -197,6 +212,12 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
   }) => {
     middlewares.use((req, res, next) => {
       const cleanPath = (req.url || '').split('?')[0];
+      if (cleanPath === `/${indexNowKey}.txt`) {
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        res.statusCode = 200;
+        res.end(indexNowKey);
+        return;
+      }
       const contentType = seoFiles[cleanPath];
       if (!contentType) {
         next();
@@ -265,13 +286,25 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
           fs.writeFileSync(target, hydrateTemplate(content, buildOrigin), 'utf-8');
         }
       }
+      fs.writeFileSync(path.join(distDir, `${indexNowKey}.txt`), indexNowKey, 'utf-8');
 
       // Pre-render static per-route HTML shells so search crawlers & AI bots receive route-specific
       // <title>, <meta description>, <link canonical>, OpenGraph, Twitter & hreflang with HTTP 200.
       const baseHtmlPath = path.join(distDir, 'index.html');
       if (!fs.existsSync(baseHtmlPath)) return;
 
-      const baseHtml = fs.readFileSync(baseHtmlPath, 'utf-8');
+      let baseHtml = fs.readFileSync(baseHtmlPath, 'utf-8');
+      if (buildOrigin && !/hreflang=/i.test(baseHtml)) {
+        const rootCanonical = escapeHtmlAttr(`${buildOrigin}/`);
+        const rootHreflangBlock = [
+          `    <link rel="alternate" hreflang="en" href="${rootCanonical}" />`,
+          `    <link rel="alternate" hreflang="en-IN" href="${rootCanonical}" />`,
+          `    <link rel="alternate" hreflang="x-default" href="${rootCanonical}" />`
+        ].join('\n');
+        baseHtml = baseHtml.replace('</head>', () => `${rootHreflangBlock}\n</head>`);
+        fs.writeFileSync(baseHtmlPath, baseHtml, 'utf-8');
+      }
+
       for (const [routePath, meta] of Object.entries(ROUTE_SEO_MAP)) {
         if (routePath === '/' || routePath === '/index.html' || meta.noindex) continue;
 
@@ -282,39 +315,51 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
         const safeCanonical = escapeHtmlAttr(canonicalUrl);
         const ogType = meta.type === 'article' ? 'article' : 'website';
 
+        const routeLdJson = buildPrerenderedRouteLdJson(routePath, meta, buildOrigin);
+        const routeRootHtml = buildPrerenderedRootHtml(routePath, meta);
+
         let routeHtml = baseHtml
-          .replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`)
+          .replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${safeTitle}</title>`)
           .replace(
             /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
-            `<meta name="description" content="${safeDesc}">`
+            () => `<meta name="description" content="${safeDesc}">`
           )
           .replace(
             /<link\s+rel="canonical"\s+id="canonical-link"\s+href="[^"]*"\s*\/?>/i,
-            `<link rel="canonical" id="canonical-link" href="${safeCanonical}" />`
+            () => `<link rel="canonical" id="canonical-link" href="${safeCanonical}" />`
           )
           .replace(
             /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
-            `<meta property="og:title" content="${safeTitle}" />`
+            () => `<meta property="og:title" content="${safeTitle}" />`
           )
           .replace(
             /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
-            `<meta property="og:description" content="${safeDesc}" />`
+            () => `<meta property="og:description" content="${safeDesc}" />`
           )
           .replace(
             /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
-            `<meta property="og:url" content="${safeCanonical}" />`
+            () => `<meta property="og:url" content="${safeCanonical}" />`
           )
           .replace(
             /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i,
-            `<meta property="og:type" content="${ogType}" />`
+            () => `<meta property="og:type" content="${ogType}" />`
           )
           .replace(
             /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
-            `<meta name="twitter:title" content="${safeTitle}" />`
+            () => `<meta name="twitter:title" content="${safeTitle}" />`
           )
           .replace(
             /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i,
-            `<meta name="twitter:description" content="${safeDesc}" />`
+            () => `<meta name="twitter:description" content="${safeDesc}" />`
+          )
+          .replace(
+            /<script\s+id="barcoder-dynamic-ldjson"\s+type="application\/ld\+json">[\s\S]*?<\/script>/i,
+            () =>
+              `<script id="barcoder-dynamic-ldjson" type="application/ld+json">\n    ${routeLdJson}\n    </script>`
+          )
+          .replace(
+            /<!-- PRERENDER_ROOT_START -->[\s\S]*?<!-- PRERENDER_ROOT_END -->/,
+            () => `<!-- PRERENDER_ROOT_START -->\n${routeRootHtml}\n    <!-- PRERENDER_ROOT_END -->`
           );
 
         if (buildOrigin && !/hreflang=/i.test(routeHtml)) {
@@ -323,7 +368,7 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
             `    <link rel="alternate" hreflang="en-IN" href="${safeCanonical}" />`,
             `    <link rel="alternate" hreflang="x-default" href="${safeCanonical}" />`
           ].join('\n');
-          routeHtml = routeHtml.replace('</head>', `${hreflangBlock}\n</head>`);
+          routeHtml = routeHtml.replace('</head>', () => `${hreflangBlock}\n</head>`);
         }
 
         const relRouteDir = routePath.replace(/^\/+/, '').replace(/\/+$/, '');
@@ -447,7 +492,9 @@ export default defineConfig(({ mode }) => {
             /^\/sitemap-blog\.xml$/,
             /^\/sitemap-pages\.xml$/,
             /^\/feed\.xml$/,
-            /^\/llms\.txt$/
+            /^\/llms\.txt$/,
+            /^\/llms-full\.txt$/,
+            /^\/[a-zA-Z0-9-]{8,128}\.txt$/
           ],
           runtimeCaching: [
             {
@@ -481,7 +528,7 @@ export default defineConfig(({ mode }) => {
           ]
         },
         devOptions: {
-          enabled: true,
+          enabled: false,
           type: 'module'
         }
       })

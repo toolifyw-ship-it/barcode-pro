@@ -133,7 +133,43 @@
   </url>
   <url>
     <loc>__SITE_ORIGIN__/saved-projects</loc>
-    <lastmod>2026-11-22</lastmod>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/sku-generator</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/developer-sdk</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/amazon-fba-fnsku-label-maker</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/gs1-supply-chain-labels</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/courier-logistics-barcode-labels</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/warehouse-inventory-audit-scanner</loc>
+    <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -269,13 +305,7 @@
   </url>
   <url>
     <loc>__SITE_ORIGIN__/feedback</loc>
-    <lastmod>2026-11-22</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-  <url>
-    <loc>__SITE_ORIGIN__/sitemap</loc>
-    <lastmod>2026-11-22</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>

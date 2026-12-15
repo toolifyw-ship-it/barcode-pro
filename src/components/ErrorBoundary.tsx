@@ -1,4 +1,5 @@
 import React, { Component, ErrorInfo, ReactNode } from "react";
+import { isDynamicImportError } from "../lib/lazyWithRetry";
 
 interface Props {
   children?: ReactNode;
@@ -39,15 +40,20 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public render() {
     if (this.state.hasError) {
+      const isChunkError = isDynamicImportError(this.state.error);
       return (
         <div className="min-h-screen bg-[#0b0f1a] text-white flex items-center justify-center p-4">
           <div className="max-w-md w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-6 text-center shadow-2xl backdrop-blur-md">
             <div className="w-16 h-16 bg-red-500/10 text-red-400 border border-red-500/20 rounded-2xl mx-auto flex items-center justify-center text-3xl mb-4 font-bold">
               !
             </div>
-            <h2 className="text-xl font-bold text-slate-100 mb-2">Something went wrong</h2>
+            <h2 className="text-xl font-bold text-slate-100 mb-2">
+              {isChunkError ? "App Update Available" : "Something went wrong"}
+            </h2>
             <p className="text-sm text-slate-400 mb-6 leading-relaxed">
-              Barcoder Pro encountered an unexpected issue. Your barcode data is securely stored locally in your browser.
+              {isChunkError
+                ? "A module update was deployed while this tab was open. Reload to fetch the latest bundle cleanly—your saved barcodes remain intact."
+                : "Barcoder Pro encountered an unexpected issue. Your barcode data is securely stored locally in your browser."}
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <button

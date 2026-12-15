@@ -34,9 +34,5 @@ jobs:
       - name: Build Production Bundle & Pre-render Static Routes
         run: npm run build
 
-      - name: Verify Build Artifacts
-        run: |
-          test -f dist/index.html || (echo "dist/index.html missing" && exit 1)
-          test -f dist/sitemap.xml || (echo "dist/sitemap.xml missing" && exit 1)
-          test -f dist/robots.txt || (echo "dist/robots.txt missing" && exit 1)
-          echo "Production build and static pre-rendering verified successfully."
+      - name: Verify Build, Pre-Render HTML, Sitemaps, AI Discovery & IndexNow
+        run: npm run verify:seo

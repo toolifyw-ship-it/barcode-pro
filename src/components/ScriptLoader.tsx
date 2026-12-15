@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { SITE_CONFIG } from "../lib/siteConfig";
 import { detectLaunchMode, detectPlatform, getActiveGaMeasurementId } from "../lib/analytics";
 
@@ -19,15 +19,25 @@ declare global {
   }
 }
 
-function readAnalyticsConsent(): boolean {
-  if (typeof window === "undefined") return false;
+interface StoredConsentFlags {
+  analytics: boolean;
+  marketing: boolean;
+}
+
+function readConsentFlags(): StoredConsentFlags {
+  if (typeof window === "undefined") {
+    return { analytics: false, marketing: false };
+  }
   try {
     const raw = localStorage.getItem("cookie_consent_preferences");
-    if (!raw) return false;
-    const parsed = JSON.parse(raw) as { analytics?: boolean };
-    return Boolean(parsed.analytics);
+    if (!raw) return { analytics: false, marketing: false };
+    const parsed = JSON.parse(raw) as { analytics?: boolean; marketing?: boolean };
+    return {
+      analytics: Boolean(parsed.analytics),
+      marketing: Boolean(parsed.marketing),
+    };
   } catch {
-    return false;
+    return { analytics: false, marketing: false };
   }
 }
 
@@ -105,25 +115,39 @@ interface ScriptLoaderProps {
 }
 
 /**
- * Centralized Monetization & Consent-Gated Analytics Loader
- * - GA4 loads only after explicit user Analytics cookie consent + fires SPA route page_views
- * - Supports VITE_GA_MEASUREMENT_ID env var override without code edits
- * - Keeps Google AdSense optional via VITE_ENABLE_ADSENSE
+ * Centralized Monetization & Consent Mode v2 Analytics Loader
+ * - Initializes Google Consent Mode v2 defaults before gtag('config') so GA4 receives
+ *   cookieless behavioral pings even prior to consent & upgrades seamlessly upon grant
+ * - Syncs all 4 Consent Mode v2 signals (analytics_storage, ad_storage, ad_user_data, ad_personalization)
+ * - Fires accurate SPA route page_view events without duplicating the initial mount hit
  */
 export const ScriptLoader: React.FC<ScriptLoaderProps> = ({ currentPath }) => {
   const envMeta = (import.meta as unknown as { env?: Record<string, string | undefined> }).env || {};
   const enableAdSense = envMeta.VITE_ENABLE_ADSENSE === "true";
   const gaMeasurementId = getActiveGaMeasurementId();
-  const [analyticsConsented, setAnalyticsConsented] = useState<boolean>(() => readAnalyticsConsent());
+  const [consentFlags, setConsentFlags] = useState<StoredConsentFlags>(() => readConsentFlags());
+  const lastTrackedPathRef = useRef<string | null>(null);
 
   useEffect(() => {
     const syncConsent = () => {
-      const granted = readAnalyticsConsent();
-      setAnalyticsConsented(granted);
+      const next = readConsentFlags();
+      setConsentFlags(next);
       if (typeof window !== "undefined" && typeof window.gtag === "function") {
+        const analyticsState = next.analytics ? "granted" : "denied";
+        const adState = next.marketing ? "granted" : "denied";
         window.gtag("consent", "update", {
-          analytics_storage: granted ? "granted" : "denied",
+          analytics_storage: analyticsState,
+          ad_storage: adState,
+          ad_user_data: adState,
+          ad_personalization: adState,
         });
+        if (next.analytics) {
+          window.gtag("event", "page_view", {
+            page_path: currentPath || window.location.pathname || "/",
+            page_location: window.location.href,
+            page_title: typeof document !== "undefined" ? document.title : undefined,
+          });
+        }
       }
     };
 
@@ -133,42 +157,67 @@ export const ScriptLoader: React.FC<ScriptLoaderProps> = ({ currentPath }) => {
       window.removeEventListener("barcoder:consent-updated", syncConsent);
       window.removeEventListener("storage", syncConsent);
     };
-  }, []);
+  }, [currentPath]);
 
-  // Track SPA route navigation page_views once Analytics consent is granted
+  // Track subsequent SPA route navigations (initial mount is sent by gtag('config', ..., { send_page_view: true }))
   useEffect(() => {
-    if (!analyticsConsented || !gaMeasurementId || !currentPath) return;
+    if (!gaMeasurementId || !currentPath) return;
+    if (lastTrackedPathRef.current === null) {
+      lastTrackedPathRef.current = currentPath;
+      return;
+    }
+    if (lastTrackedPathRef.current === currentPath) return;
+    lastTrackedPathRef.current = currentPath;
+
     if (typeof window !== "undefined" && typeof window.gtag === "function") {
-      window.gtag("config", gaMeasurementId, {
+      window.gtag("event", "page_view", {
         page_path: currentPath,
+        page_location: window.location.href,
         page_title: typeof document !== "undefined" ? document.title : undefined,
       });
     }
-  }, [analyticsConsented, gaMeasurementId, currentPath]);
+  }, [gaMeasurementId, currentPath]);
 
-  const gaEnabled = Boolean(gaMeasurementId) && analyticsConsented;
+  const gaEnabled = Boolean(gaMeasurementId);
   const launchMode = detectLaunchMode();
   const devicePlatform = detectPlatform();
+  const safeGaId = gaMeasurementId.replace(/'/g, "");
+  const initialAnalyticsState = consentFlags.analytics ? "granted" : "denied";
+  const initialAdState = consentFlags.marketing ? "granted" : "denied";
 
   return (
     <>
-      {/* 1. Google Analytics 4 (Consent-Gated afterInteractive + SPA route & PWA tracking) */}
-      <AfterInteractiveScript
-        id="gtag-script"
-        src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaMeasurementId)}`}
-        target="head"
-        enabled={gaEnabled}
-      />
+      {/* 1. Google Analytics 4 with Google Consent Mode v2 (Privacy-First Cookieless Pings + Full Consent Upgrade) */}
       <AfterInteractiveScript
         id="gtag-init"
         inlineCode={`
           window.dataLayer = window.dataLayer || [];
           function gtag(){dataLayer.push(arguments);}
           window.gtag = gtag;
+          gtag('consent', 'default', {
+            analytics_storage: '${initialAnalyticsState}',
+            ad_storage: '${initialAdState}',
+            ad_user_data: '${initialAdState}',
+            ad_personalization: '${initialAdState}',
+            functionality_storage: 'granted',
+            security_storage: 'granted',
+            wait_for_update: 500
+          });
+          gtag('set', 'ads_data_redaction', true);
+          gtag('set', 'url_passthrough', true);
           gtag('js', new Date());
-          gtag('config', '${gaMeasurementId.replace(/'/g, "")}', { send_page_view: true });
+          gtag('config', '${safeGaId}', {
+            send_page_view: true,
+            anonymize_ip: true
+          });
           gtag('event', 'app_session_start', { launch_mode: '${launchMode}', device_platform: '${devicePlatform}' });
         `}
+        target="head"
+        enabled={gaEnabled}
+      />
+      <AfterInteractiveScript
+        id="gtag-script"
+        src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaMeasurementId)}`}
         target="head"
         enabled={gaEnabled}
       />

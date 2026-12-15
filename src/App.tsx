@@ -82,20 +82,22 @@ import {
   type VaultCryptoSession,
 } from "./lib/vaultCrypto";
 
-// Lazy-loaded components for optimal Core Web Vitals & lightweight mobile bundle
-const CookieConsentBanner = React.lazy(() => import("./components/CookieConsentBanner").then(m => ({ default: m.CookieConsentBanner })));
-const AdBlockerNotice = React.lazy(() => import("./components/AdBlockerNotice").then(m => ({ default: m.AdBlockerNotice })));
-const EducationalGuide = React.lazy(() => import("./components/EducationalGuide").then(m => ({ default: m.EducationalGuide })));
-const StaticPages = React.lazy(() => import("./components/StaticPages").then(m => ({ default: m.StaticPages })));
-const BlogSystem = React.lazy(() => import("./components/BlogSystem").then(m => ({ default: m.BlogSystem })));
-const OwnerDashboard = React.lazy(() => import("./components/OwnerDashboard").then(m => ({ default: m.OwnerDashboard })));
-const ClaudeAgentsSuite = React.lazy(() => import("./components/ClaudeAgentsSuite").then(m => ({ default: m.ClaudeAgentsSuite })));
-const SubscriptionModal = React.lazy(() => import("./components/SubscriptionModal").then(m => ({ default: m.SubscriptionModal })));
-const SeoGrowthHub2026 = React.lazy(() => import("./components/SeoGrowthHub2026").then(m => ({ default: m.SeoGrowthHub2026 })));
-const PrintPreviewModal = React.lazy(() => import("./components/PrintPreviewModal").then(m => ({ default: m.PrintPreviewModal })));
-const ReferralModal = React.lazy(() => import("./components/ReferralModal").then(m => ({ default: m.ReferralModal })));
-const ProjectsDashboard = React.lazy(() => import("./components/ProjectsDashboard").then(m => ({ default: m.ProjectsDashboard })));
-const SymbologyAeoCard = React.lazy(() => import("./components/SymbologyAeoCard").then(m => ({ default: m.SymbologyAeoCard })));
+import { lazyWithRetry } from "./lib/lazyWithRetry";
+
+// Lazy-loaded components for optimal Core Web Vitals & lightweight mobile bundle (with automatic dynamic-import retry recovery)
+const CookieConsentBanner = lazyWithRetry(() => import("./components/CookieConsentBanner").then(m => ({ default: m.CookieConsentBanner })));
+const AdBlockerNotice = lazyWithRetry(() => import("./components/AdBlockerNotice").then(m => ({ default: m.AdBlockerNotice })));
+const EducationalGuide = lazyWithRetry(() => import("./components/EducationalGuide").then(m => ({ default: m.EducationalGuide })));
+const StaticPages = lazyWithRetry(() => import("./components/StaticPages").then(m => ({ default: m.StaticPages })));
+const BlogSystem = lazyWithRetry(() => import("./components/BlogSystem").then(m => ({ default: m.BlogSystem })));
+const OwnerDashboard = lazyWithRetry(() => import("./components/OwnerDashboard").then(m => ({ default: m.OwnerDashboard })));
+const ClaudeAgentsSuite = lazyWithRetry(() => import("./components/ClaudeAgentsSuite").then(m => ({ default: m.ClaudeAgentsSuite })));
+const SubscriptionModal = lazyWithRetry(() => import("./components/SubscriptionModal").then(m => ({ default: m.SubscriptionModal })));
+const SeoGrowthHub2026 = lazyWithRetry(() => import("./components/SeoGrowthHub2026").then(m => ({ default: m.SeoGrowthHub2026 })));
+const PrintPreviewModal = lazyWithRetry(() => import("./components/PrintPreviewModal").then(m => ({ default: m.PrintPreviewModal })));
+const ReferralModal = lazyWithRetry(() => import("./components/ReferralModal").then(m => ({ default: m.ReferralModal })));
+const ProjectsDashboard = lazyWithRetry(() => import("./components/ProjectsDashboard").then(m => ({ default: m.ProjectsDashboard })));
+const SymbologyAeoCard = lazyWithRetry(() => import("./components/SymbologyAeoCard").then(m => ({ default: m.SymbologyAeoCard })));
 
 interface BarcodeType {
   id: string;

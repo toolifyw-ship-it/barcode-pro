@@ -1,19 +1,21 @@
 # Barcoder Pro - Free Online Barcode & QR Code Generator
 
-> The definitive, privacy-first, offline-installable PWA barcode and QR code generation suite. Generates 18+ industry symbologies with vector SVG/PDF/PNG export, smart QR builders (Wi-Fi, UPI, WhatsApp, vCard), bulk CSV/ZIP batch creation, saved project vault, live camera scanning, and A4 print layout templates. Zero tracking, zero server uploads.
+> The definitive, privacy-first, offline-installable PWA barcode and QR code generation suite. Generates 18+ industry symbologies with true vector SVG/PDF/PNG export, Zebra ZPL II & TSC TSPL thermal scripts, smart QR builders (Wi-Fi, UPI, WhatsApp, vCard), bulk Vector SVG ZIP & multi-page A4 PDF sticker booklets, AES-256 encrypted saved project vault, and real camera scanning. Zero tracking, zero server uploads.
 
 ## Core Capabilities
 - **18+ Symbologies Supported:** Code 128 (Subsets A, B, C), Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF (Interleaved 2 of 5), MSI Plessey, Pharmacode, Codabar, GS1-128, ISBN, POSTNET, QR Code (with custom center logo & error correction L/M/Q/H), PDF417, DataMatrix, and Aztec.
 - **Agentic & ERP Deep-Link URL Formula (Excel / Google Sheets / AI Agents Ready):**
-  - Direct URL: `__SITE_ORIGIN__/?type=CODE128&data=YOUR_SKU` (supports `type`, `data`, `fg`, `bg` query parameters)
-  - Google Sheets / Excel Formula: `=HYPERLINK("__SITE_ORIGIN__/?type=CODE128&data="&ENCODEURL(A2), "Open Barcode")`
+  - Direct URL: `__SITE_ORIGIN__/?type=CODE128&data=YOUR_SKU&tag=MRP_99` (supports `type`, `data`, `fg`, `bg`, `tag` query parameters)
+  - Google Sheets / Excel Formula: `=HYPERLINK("__SITE_ORIGIN__/?type=CODE128&data="&ENCODEURL(A2)&"&tag="&ENCODEURL(B2), "Open Barcode")`
+- **Thermal Printer Command Generator:** Export ready-to-print Zebra ZPL II (`^XA...^XZ`) and TSC TSPL scripts at 203/300/600 DPI with custom label tag footers.
 - **Smart Multi-Purpose QR Builders:** Built-in 1-click generators for Guest Wi-Fi Auto-Connect, India UPI Merchant Payments (`upi://pay`), WhatsApp Customer Chat, Digital Business Cards (`vCard 3.0`), and Website URLs.
-- **Installable Offline PWA & Saved Vault:** Works 100% offline on Desktop (Windows, macOS, Linux) and Mobile (Android, iOS Safari) with local browser storage (`/saved-projects`), pinned favorites, and 1-click CSV history export.
-- **Bulk Batch Generator & Print Layout Wizard:** Import CSV/TSV or sequential ranges (`PROD-0001..PROD-0500`) and export as a ZIP archive or A4 sticker sheets (Avery 5160, Herma, custom grids).
-- **License & Rights:** 100% free for personal and high-volume commercial retail use (Amazon FBA, Flipkart, Shopify, Walmart, POS checkout) with zero watermarks or royalties.
+- **Installable Offline PWA & Encrypted Vault:** Works 100% offline on Desktop and Mobile with local storage (`/saved-projects`), AES-256-GCM vault lock, and 1-click CSV history export.
+- **Bulk Batch Generator & Sticker Booklets:** Import CSV/TSV or sequential ranges (`PROD-0001..PROD-0500`) and export as PNG ZIP, True Vector SVG ZIP, or multi-page A4 PDF sticker booklets (`24-up`, `30-up`, `40-up`, `10-up`).
+- **License & Rights:** 100% free for personal and commercial retail use (Amazon FBA, Flipkart, Shopify, Walmart, POS checkout) with zero watermarks or royalties.
 
-## Dedicated Format & Utility Endpoints
+## Dedicated Format, B2B Solution & Utility Endpoints
 - Single & Multi-Format Studio: __SITE_ORIGIN__/
+- Full Technical LLM Reference: __SITE_ORIGIN__/llms-full.txt
 - Code 128 Shipping & SKU: __SITE_ORIGIN__/code128-generator
 - EAN-13 Global Retail POS: __SITE_ORIGIN__/ean13-generator
 - UPC-A North America Retail: __SITE_ORIGIN__/upca-generator
@@ -23,10 +25,17 @@
 - PDF417 Transport & Boarding: __SITE_ORIGIN__/pdf417-generator
 - Aztec 2D Transit Tickets: __SITE_ORIGIN__/aztec-generator
 - ISBN Bookland Publishing: __SITE_ORIGIN__/isbn-generator
-- Bulk Batch CSV/ZIP Creator: __SITE_ORIGIN__/bulk-barcode-generator
+- Bulk Batch ZIP & A4 PDF Booklet Creator: __SITE_ORIGIN__/bulk-barcode-generator
 - Camera Barcode Scanner: __SITE_ORIGIN__/barcode-scanner
+- Warehouse SKU Batch Generator: __SITE_ORIGIN__/sku-generator
+- Developer JS SDK & Formulas: __SITE_ORIGIN__/developer-sdk
 - Saved Projects Vault: __SITE_ORIGIN__/saved-projects
+- Amazon FBA FNSKU Label Maker: __SITE_ORIGIN__/amazon-fba-fnsku-label-maker
+- Courier & Logistics Tracking Labels: __SITE_ORIGIN__/courier-logistics-barcode-labels
+- Warehouse Inventory Audit Scanner: __SITE_ORIGIN__/warehouse-inventory-audit-scanner
+- GS1 Supply Chain & Expiry Builder: __SITE_ORIGIN__/gs1-supply-chain-labels
 - Engineering Guides Blog: __SITE_ORIGIN__/blog
+- Search Tools & Guides: __SITE_ORIGIN__/search
 - Technical Help & GS1 FAQ: __SITE_ORIGIN__/faq
 
 ## Official Canonical Provenance & E-E-A-T
@@ -34,3 +43,4 @@
 - Author & Technical Lead: Sukanta Singha (sukanta.singha786@gmail.com)
 - Author Verification Profile: __SITE_ORIGIN__/author
 - Location: Berhampore, Murshidabad, West Bengal, India (PIN: 742101)
+

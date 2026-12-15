@@ -3,8 +3,9 @@ import { renderQRCode, renderJsBarcode } from "../lib/dynamicEngines";
 import { getDynamicUrl } from "../lib/urlHelper";
 import { AdsterraDirectLinkWrapper } from "../lib/adsterraMonetization";
 import { sanitizeStaticHtml } from "../lib/sanitizer";
+import { lazyWithRetry } from "../lib/lazyWithRetry";
 
-const InteractiveTutorialVideo = React.lazy(() => import("./InteractiveTutorialVideo"));
+const InteractiveTutorialVideo = lazyWithRetry(() => import("./InteractiveTutorialVideo"));
 
 interface BlogSystemProps {
   path: string;

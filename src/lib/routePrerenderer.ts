@@ -1,0 +1,921 @@
+import { ROUTE_SEO_MAP, type RouteMetadata } from "./routeSeoData.ts";
+import { SYMBOLOGY_SEO_SPECS, type SymbologySeoSpec } from "./symbologySeoSpecs.ts";
+
+interface BlogSummarySpec {
+  title: string;
+  tag: string;
+  readTime: string;
+  tldr: string;
+  keyPoints: string[];
+  recommendedToolPath: string;
+  recommendedToolLabel: string;
+}
+
+interface UseCaseSummarySpec {
+  badge: string;
+  title: string;
+  subtitle: string;
+  targetPath: string;
+  ctaLabel: string;
+  specs: string[];
+  faqs: Array<{ question: string; answer: string }>;
+}
+
+interface StaticRouteSpec {
+  heading: string;
+  tldr: string;
+  bullets: string[];
+  faqs?: Array<{ question: string; answer: string }>;
+  links: Array<{ label: string; href: string }>;
+}
+
+const USE_CASE_SPECS: Record<string, UseCaseSummarySpec> = {
+  "/courier-logistics-barcode-labels": {
+    badge: "Logistics & Courier Engineering Solution",
+    title: "Courier & Freight Tracking Barcode Label Generator",
+    subtitle:
+      "Create high-contrast ISO/IEC 15417 Code 128 and Interleaved 2 of 5 (ITF-14) airbill and shipping carton labels calibrated for 203/300 DPI thermal printers.",
+    targetPath: "/code128-generator",
+    ctaLabel: "Open Courier Label Studio",
+    specs: [
+      "High-density Code 128 Subset B/C encoding for alphanumeric airwaybill (AWB) tracking numbers.",
+      "Calibrated Quiet Zone padding and 0/90/180/270 degree label rotation for Zebra/TSC thermal printers.",
+      "Bulk sequence generator (Start-to-End) for parcel manifests with instant ZIP or multi-page A4 PDF booklet export.",
+    ],
+    faqs: [
+      {
+        question: "Which barcode symbology is best for courier tracking labels?",
+        answer:
+          "Code 128 is the global courier standard because it encodes alphanumeric airwaybill numbers compactly with mandatory Modulo-103 check digits.",
+      },
+      {
+        question: "What DPI should I select for thermal shipping labels?",
+        answer:
+          "Use 203 DPI or 300 DPI thermal calibration with at least 10x quiet-zone margin so hand-held and conveyor laser scanners read reliably.",
+      },
+    ],
+  },
+  "/warehouse-inventory-audit-scanner": {
+    badge: "Warehouse Operations & Offline Audit",
+    title: "Warehouse Inventory Audit & Scanner-to-Excel Tool",
+    subtitle:
+      "Scan shelf bins, pallet labels, and retail SKUs continuously using your smartphone or webcam and export clean IST-timestamped CSV inventory sheets 100% offline.",
+    targetPath: "/barcode-scanner",
+    ctaLabel: "Launch Camera Audit Scanner",
+    specs: [
+      "Continuous camera decoding across 1D barcodes and 2D QR/DataMatrix with quantity tallying.",
+      "Works 100% offline inside metal warehouses via PWA service worker cache and localStorage.",
+      "Direct formula-safe CSV/Excel spreadsheet download with timestamps and bin location notes.",
+    ],
+    faqs: [
+      {
+        question: "Can warehouse staff export scanned barcodes to Excel without installing an app?",
+        answer:
+          "Yes. Open the Camera Barcode Scanner on any phone browser, log scans continuously, and click Export CSV/Excel with zero third-party subscriptions.",
+      },
+      {
+        question: "Does the scanner work if warehouse Wi-Fi drops?",
+        answer:
+          "Yes. Barcoder Pro caches its UI and logs audit scans in browser localStorage for uninterrupted offline counting.",
+      },
+    ],
+  },
+  "/amazon-fba-fnsku-label-maker": {
+    badge: "E-Commerce Fulfillment Compliance",
+    title: "Amazon FBA FNSKU & Code 128 Product Label Generator",
+    subtitle:
+      "Generate sharp ISO/IEC 15417 Code 128 FNSKU labels (X00... / B00...) and multi-column A4 self-adhesive sticker sheets ready for fulfillment center intake.",
+    targetPath: "/code128-generator",
+    ctaLabel: "Generate FNSKU Barcode",
+    specs: [
+      "Supports standard 10-character alphanumeric FNSKU strings and merchant SKU identifiers.",
+      "Preset A4 sticker grids (24-up, 30-up, 40-up, 10-up) plus 300 DPI vector SVG, ZPL/TSPL, and PDF output.",
+      "Real-time ISO pre-export validator confirms human-readable text and quiet-zone compliance.",
+    ],
+    faqs: [
+      {
+        question: "What barcode type does Amazon FBA require for FNSKU labels?",
+        answer:
+          "Amazon FBA requires Code 128 (ISO/IEC 15417) printed with black bars on a pure white non-reflective background including human-readable text.",
+      },
+      {
+        question: "Can I print 30 or 40 FNSKU labels onto one A4 sheet?",
+        answer:
+          "Yes. Use the A4 Label Sticker Sheets layout mode or Bulk Batch Creator to print multi-page A4 sticker booklets at 100% Actual Size.",
+      },
+    ],
+  },
+  "/gs1-supply-chain-labels": {
+    badge: "GS1-128 & Pharma UDI Traceability",
+    title: "GS1-128 Supply Chain, SSCC Pallet & Expiry Label Builder",
+    subtitle:
+      "Build FNC1-compliant Application Identifier labels combining (01) GTIN-14, (10) Batch/Lot, (17) Expiry Date, and (21) Serial Number with live Modulo-10 verification.",
+    targetPath: "/gs1-barcode-generator",
+    ctaLabel: "Open GS1-128 AI Builder",
+    specs: [
+      "Interactive Application Identifier builder for (01) GTIN-14, (10) Lot, (17) YYMMDD Expiry, (21) Serial, and (00) SSCC-18.",
+      "Automated GS1 Modulo-10 check-digit calculator prevents rejected retail distribution pallets.",
+      "Rendered client-side via bwip-js gs1-128 FNC1 encoder with lossless vector SVG & ZPL/TSPL output.",
+    ],
+    faqs: [
+      {
+        question: "How are Expiry Dates formatted inside GS1-128 barcodes?",
+        answer:
+          "AI (17) always uses a 6-digit YYMMDD structure (for example, 271231 for December 31, 2027). Our GS1 Builder converts calendar dates automatically.",
+      },
+      {
+        question: "Does the GS1-128 builder verify GTIN-14 and SSCC-18 check digits?",
+        answer:
+          "Yes. Built-in Modulo-10 verification highlights mismatches and fixes the final check digit with a single click.",
+      },
+    ],
+  },
+};
+
+const BLOG_ARTICLE_SPECS: Record<string, BlogSummarySpec> = {
+  "/blog/what-is-code128": {
+    title: "Understanding Code 128: The Industry Standard for Shipping & Logistics",
+    tag: "Logistics & Shipping",
+    readTime: "6 min read",
+    tldr:
+      "Code 128 (ISO/IEC 15417) encodes all 128 ASCII characters across three automatic switching subsets (A, B, C) protected by a mandatory Modulo-103 weighted check character, making it the compact standard for Amazon FNSKU, warehouse SKUs, and courier airbills.",
+    keyPoints: [
+      "Subset C doubles numeric density by encoding two digits per symbol character (00-99).",
+      "Automatic Modulo-103 checksum prevents silent read errors on fast thermal conveyor scanners.",
+      "Minimum recommended quiet zone is 10x the narrowest bar width (X-dimension) on left and right ends.",
+    ],
+    recommendedToolPath: "/code128-generator",
+    recommendedToolLabel: "Launch Code 128 Generator",
+  },
+  "/blog/what-is-ean13": {
+    title: "The Anatomy of EAN-13 Product Barcodes: From Country Prefix to Checksum Calculation",
+    tag: "Retail POS",
+    readTime: "7 min read",
+    tldr:
+      "EAN-13 (ISO/IEC 15420 / GTIN-13) is the global 13-digit supermarket point-of-sale standard combining a 3-digit GS1 prefix (e.g. 890 for India, 500-509 for UK), manufacturer/item digits, and a Modulo-10 check digit calculated with alternating 1x and 3x weights.",
+    keyPoints: [
+      "Standard 100% nominal retail dimensions: 37.29 mm wide by 25.93 mm high (80%-200% allowable magnification).",
+      "Requires pure dark (#000000) bars over solid matte white (#FFFFFF) quiet zones (3.63 mm left, 2.31 mm right).",
+      "Only officially licensed GS1 GTIN prefixes should be registered for global retail supermarket checkout.",
+    ],
+    recommendedToolPath: "/ean13-generator",
+    recommendedToolLabel: "Launch EAN-13 Generator",
+  },
+  "/blog/what-is-upc": {
+    title: "Master Guide to UPC-A and UPC-E Retail Barcodes in North America",
+    tag: "E-Commerce",
+    readTime: "5 min read",
+    tldr:
+      "UPC-A is the standard 12-digit GS1 retail POS barcode across the United States and Canada (functionally EAN-13 with a leading zero), while UPC-E applies lossless zero-suppression to fit compact cans and cosmetics.",
+    keyPoints: [
+      "UPC-A structure: 1 Number System digit + 5 Manufacturer digits + 5 Item digits + 1 Modulo-10 Checksum digit.",
+      "UPC-E shrinks eligible 12-digit GTINs with blocks of four or more zeros down to 6 suppressed digits.",
+      "Walmart, Target, and Amazon US require verified GS1 company prefixes for marketplace listings.",
+    ],
+    recommendedToolPath: "/upca-generator",
+    recommendedToolLabel: "Launch UPC-A Generator",
+  },
+  "/blog/barcode-vs-qr-code": {
+    title: "Linear (1D) Barcodes vs. 2D QR Codes: Quantitative Technical Comparison",
+    tag: "Technical Analysis",
+    readTime: "8 min read",
+    tldr:
+      "1D linear barcodes (Code 128, EAN-13, UPC-A) store compact numeric or alphanumeric keys read by horizontal red-laser POS scanners, whereas 2D matrix codes (QR, DataMatrix, PDF417, Aztec) encode up to thousands of bytes with Reed-Solomon damage recovery.",
+    keyPoints: [
+      "1D laser checkout compatibility: UPC-A & EAN-13 remain essential for legacy supermarket laser beds.",
+      "2D QR capacity: Up to 4,296 alphanumeric chars or 2,953 UTF-8 bytes with Level L/M/Q/H (up to 30%) recovery.",
+      "Use GS1 Digital Link or DataMatrix when transitioning packaging toward omnichannel smartphone + POS scanning.",
+    ],
+    recommendedToolPath: "/qr-code-generator",
+    recommendedToolLabel: "Open Smart QR Studio",
+  },
+  "/blog/gs1-guide": {
+    title: "Universal GS1 Compliance: How to Properly Register Commercial Goods",
+    tag: "GS1 Compliance",
+    readTime: "10 min read",
+    tldr:
+      "Selling branded products in national retail chains or Amazon requires licensing an authentic GS1 Company Prefix from your local GS1 member office (GS1 India, GS1 US, GS1 UK), assigning unique GTIN-12/13/14 identifiers, and validating Modulo-10 check digits before press runs.",
+    keyPoints: [
+      "Obtain your verified company prefix directly from GS1 so merchant ownership records match retail databases.",
+      "Verify check digits using Modulo-10 calculation before submitting artwork or carton labels.",
+      "Use GS1-128 FNC1 Application Identifiers like (01) GTIN, (10) Batch, and (17) Expiry for pallet logistics.",
+    ],
+    recommendedToolPath: "/gs1-barcode-generator",
+    recommendedToolLabel: "Open GS1-128 Generator",
+  },
+  "/blog/ean13-vs-code128": {
+    title: "EAN-13 vs. Code 128: Choosing the Right Barcode for Your Business",
+    tag: "Symbology Comparison",
+    readTime: "6 min read",
+    tldr:
+      "Choose EAN-13 strictly for 13-digit numeric retail POS consumer packaging sold across stores; choose Code 128 for internal alphanumeric SKUs, Amazon FNSKU stickers, courier tracking numbers, and pallet/bin tags.",
+    keyPoints: [
+      "Character rule: EAN-13 accepts numeric digits only (12 payload + 1 check digit); Code 128 encodes full ASCII.",
+      "Density: Code 128 Subset C compresses paired numeric shipping IDs far tighter than fixed-width EAN-13.",
+      "Print flexibility: Code 128 adapts dynamically to narrow shelf labels and 203/300 DPI thermal courier rolls.",
+    ],
+    recommendedToolPath: "/ean13-generator",
+    recommendedToolLabel: "Compare in Generator Studio",
+  },
+  "/blog/print-quality-dpi-guide": {
+    title: "Barcode Print Quality & Thermal DPI Guide: Preventing Scan Errors",
+    tag: "Thermal Printing",
+    readTime: "7 min read",
+    tldr:
+      "Eliminate rejected retail and fulfillment center shipments by matching narrow-bar X-dimensions directly to native thermal printer head dots (203, 300, or 600 DPI), using vector SVG/ZPL/TSPL outputs, and keeping printing scale at 100% Actual Size.",
+    keyPoints: [
+      "Always match X-dimension width to an integer multiple of printer dots (1 dot at 203 DPI = 0.125 mm).",
+      "Disable browser 'Fit to Page' scaling and avoid ink-spreading glossy papers when printing high-density labels.",
+      "Test-scan physical printed labels with our Camera Barcode Scanner prior to large batch production runs.",
+    ],
+    recommendedToolPath: "/bulk-barcode-generator",
+    recommendedToolLabel: "Open Bulk & A4 Print Studio",
+  },
+  "/blog/barcode-scanner-app-guide": {
+    title: "Mobile Camera Barcode Scanning: Best Practices & Optical Physics",
+    tag: "Optical Scanning",
+    readTime: "6 min read",
+    tldr:
+      "Modern HTML5 WebRTC camera streams combined with native BarcodeDetector and multi-pass threshold decoding read 1D retail barcodes and 2D QR/DataMatrix symbols reliably in-browser without uploading sensitive product frames to remote servers.",
+    keyPoints: [
+      "Hold labels 10-20 cm away under diffuse glare-free illumination with full white quiet zones visible.",
+      "Inverted white-on-black codes and scratched thermal ribbons benefit from multi-pass grayscale thresholding.",
+      "Export scanned warehouse inventories directly to clean timestamped CSV spreadsheets offline.",
+    ],
+    recommendedToolPath: "/barcode-scanner",
+    recommendedToolLabel: "Open Live Camera Scanner",
+  },
+};
+
+const STATIC_ROUTE_SPECS: Record<string, StaticRouteSpec> = {
+  "/saved-projects": {
+    heading: "Saved Barcode Projects & Encrypted Favorites Vault",
+    tldr:
+      "Store, organize, search, and re-export recurring retail SKUs, branded QR codes, custom foreground/background palettes, and printed footer tags locally in your browser with optional AES-256-GCM PBKDF2 Vault Lock.",
+    bullets: [
+      "Save up to 100 complete barcode/QR presets including scale density, error correction, frame style, and label tags.",
+      "Optional zero-knowledge Web Crypto AES-256-GCM Vault Encryption keeps commercial catalogs private locally.",
+      "Export portable JSON backups or send saved collections straight into the Bulk Batch Creator.",
+    ],
+    links: [
+      { label: "Open Single Generator Studio", href: "/" },
+      { label: "Open Bulk Batch Creator", href: "/bulk-barcode-generator" },
+    ],
+  },
+  "/developer-sdk": {
+    heading: "Developer JS SDK, Deep-Link URL Formula & Thermal ZPL/TSPL Guide",
+    tldr:
+      "Embed privacy-first barcode generation into ERP dashboards, Google Sheets, Excel spreadsheets, and warehouse terminals using deep-link URL parameters (?type=CODE128&data=SKU&tag=Label) or ready-to-print Zebra ZPL II and TSC TSPL thermal scripts.",
+    bullets: [
+      "Google Sheets / Excel HYPERLINK deep-link formula with full type, data, fg, bg, and label tag support.",
+      "Direct Zebra ZPL II (^XA...^XZ) and TSC TSPL thermal printer command script builder at 203/300/600 DPI.",
+      "Zero server lock-in: pure client-side JS libraries (JsBarcode, bwip-js, qrcode) with vector SVG output.",
+    ],
+    links: [
+      { label: "Open Barcode Studio", href: "/" },
+      { label: "Open Warehouse SKU Generator", href: "/sku-generator" },
+    ],
+  },
+  "/sku-generator": {
+    heading: "Warehouse SKU Barcode Generator (Aisle, Prefix & Batch)",
+    tldr:
+      "Design clean sequential warehouse SKUs with custom prefixes (e.g. WH-A1-0001), live Code 128 / Code 39 / GS1-128 preview, CSV export, and one-click transfer into the Bulk A4 PDF & Vector SVG ZIP creator.",
+    bullets: [
+      "Structured aisle, rack, shelf, and numeric sequence generation without spreadsheet errors.",
+      "Instant one-click transfer into Bulk Creator for multi-page A4 PDF sticker booklets.",
+      "100% browser-local execution keeps proprietary warehouse topology private.",
+    ],
+    links: [
+      { label: "Open Bulk A4 PDF & SVG Creator", href: "/bulk-barcode-generator" },
+      { label: "Open Camera Audit Scanner", href: "/barcode-scanner" },
+    ],
+  },
+  "/pricing": {
+    heading: "100% Free Forever Commercial Licensing & Plans",
+    tldr:
+      "Barcoder Pro is completely free forever for individual sellers, MSMEs, and enterprise warehouses with zero watermarks, zero scan expiration limits, and full ownership of all generated vector SVG, PNG, ZPL, TSPL, and PDF outputs.",
+    bullets: [
+      "Unlimited 1D & 2D barcode generation across 18+ ISO/GS1 formats with zero account sign-up.",
+      "Includes Bulk ZIP (PNG & Vector SVG), Multi-Page A4 PDF Sticker Booklets, Camera Scanner, and Saved Vault.",
+      "Supported transparently via non-intrusive ad delivery under strict GDPR/DPDP privacy.",
+    ],
+    links: [
+      { label: "Start Generating Barcodes", href: "/" },
+      { label: "Read Terms of Service", href: "/terms-of-service" },
+    ],
+  },
+  "/faq": {
+    heading: "Frequently Asked Questions — Commercial Barcodes & GS1 Compliance",
+    tldr:
+      "Clear engineering answers on commercial retail licensing, Amazon FBA FNSKU & UPC-A requirements, EAN-13 vs Code 128 usage, check-digit calculation, thermal DPI calibration, and offline browser privacy.",
+    bullets: [
+      "100% free commercial usage with no tracking, watermarks, or QR code scan caps.",
+      "All encoding and camera frame analysis run strictly inside browser memory.",
+      "Supports true vector SVG paths and Zebra/TSC thermal printer scripts alongside 300+ DPI PNG/PDF.",
+    ],
+    faqs: [
+      {
+        question: "Is Barcoder Pro completely free for commercial retail and Amazon FBA use?",
+        answer:
+          "Yes. Barcoder Pro is 100% free for personal and commercial retail packaging, Amazon FBA labels, and warehouse logistics with zero watermarks or royalties.",
+      },
+      {
+        question: "Does Barcoder Pro upload or track my product SKU numbers?",
+        answer:
+          "No. Every barcode and QR code is rendered 100% locally inside your browser using HTML5 Canvas and JavaScript. Zero SKU strings or camera frames are uploaded to external servers.",
+      },
+      {
+        question: "Which barcode format should I choose for retail checkout vs shipping cartons?",
+        answer:
+          "Use 12-digit UPC-A in the USA/Canada or 13-digit EAN-13 internationally for retail POS checkout (with registered GS1 GTIN digits). Use Code 128 or GS1-128 for alphanumeric warehouse SKUs and shipping cartons.",
+      },
+    ],
+    links: [
+      { label: "Launch Barcode Generator", href: "/" },
+      { label: "Read GS1 Engineering Guide", href: "/blog/gs1-guide" },
+    ],
+  },
+  "/about-us": {
+    heading: "About Barcoder Pro & Zero-Server Client-Side Architecture",
+    tldr:
+      "Engineered by Sukanta Singha in Berhampore, West Bengal, India, Barcoder Pro eliminates paywalls, forced subscriptions, and privacy-invasive SKU servers by executing industrial-grade barcode, QR, ZPL/TSPL, and camera decoding natively inside modern web browsers.",
+    bullets: [
+      "Founded and maintained by lead software engineer Sukanta Singha (sukanta.singha786@gmail.com).",
+      "Zero external database storage for customer SKUs, Wi-Fi passwords, UPI handles, or scanned camera frames.",
+      "Offline-installable PWA compliant with GDPR, CCPA, and India DPDP Act 2023.",
+    ],
+    links: [
+      { label: "View Author Profile", href: "/author" },
+      { label: "Contact Support", href: "/contact-us" },
+    ],
+  },
+  "/author": {
+    heading: "Sukanta Singha — Lead Software Engineer & Creator of Barcoder Pro",
+    tldr:
+      "Sukanta Singha is a software engineer based in Berhampore, Murshidabad, West Bengal, India (PIN 742101), specializing in client-side optical barcode rendering, ISO/GS1 specification validation, thermal printhead calibration, and privacy-first PWAs.",
+    bullets: [
+      "Architect of Barcoder Pro's 18+ symbology rendering pipeline, Modulo-10/103 validators, and AES-256 local vault.",
+      "Direct contact for technical corrections, enterprise feedback, and grievance inquiries: sukanta.singha786@gmail.com.",
+      "Maintains editorial verification standards across all technical documentation and GS1 tutorials.",
+    ],
+    links: [
+      { label: "Read Engineering Blog", href: "/blog" },
+      { label: "Read Editorial Policy", href: "/editorial-policy" },
+    ],
+  },
+  "/contact-us": {
+    heading: "Contact Support & Technical Engineering Desk",
+    tldr:
+      "Reach lead architect Sukanta Singha for barcode specification questions, bug reports, accessibility feedback, or partnership inquiries at sukanta.singha786@gmail.com.",
+    bullets: [
+      "Primary Support & Grievance Officer: Sukanta Singha (sukanta.singha786@gmail.com).",
+      "Headquarters: Berhampore Town, Murshidabad, West Bengal, India (PIN: 742101).",
+      "Responses prioritize broken symbology rendering reports, GS1 validation queries, and compliance requests.",
+    ],
+    links: [
+      { label: "About Barcoder Pro", href: "/about-us" },
+      { label: "Privacy Policy", href: "/privacy-policy" },
+    ],
+  },
+  "/privacy-policy": {
+    heading: "Privacy Policy & Zero-Server SKU Data Guarantee",
+    tldr:
+      "Barcoder Pro generates, previews, scans, and exports all barcodes 100% locally in your browser under GDPR, CCPA, and India's Digital Personal Data Protection (DPDP) Act 2023—never uploading SKU values, QR payloads, or webcam frames to our servers.",
+    bullets: [
+      "Zero server persistence: input text, CSV files, and vault backups remain strictly on your local device.",
+      "Consent-controlled analytics: Google Consent Mode v2 respects your Essential, Analytics, and Marketing choices.",
+      "Grievance contact under India DPDP Act 2023: sukanta.singha786@gmail.com.",
+    ],
+    links: [
+      { label: "Cookies Policy", href: "/cookies-policy" },
+      { label: "Terms of Service", href: "/terms-of-service" },
+    ],
+  },
+  "/terms-of-service": {
+    heading: "Terms of Service & Royalty-Free Commercial License",
+    tldr:
+      "All 1D barcodes and 2D QR codes produced on Barcoder Pro are granted royalty-free for worldwide commercial, retail, e-commerce, and industrial logistics use with mandatory pre-press sample test-scan responsibility.",
+    bullets: [
+      "Users retain full ownership over generated artwork without watermarks or usage quotas.",
+      "Merchants remain responsible for licensing authentic GS1 GTIN prefixes before commercial retail submission.",
+      "Always scan a test printout using hardware or smartphone scanners prior to bulk commercial runs.",
+    ],
+    links: [
+      { label: "Print Verification Disclaimer", href: "/disclaimer" },
+      { label: "Privacy Policy", href: "/privacy-policy" },
+    ],
+  },
+  "/editorial-policy": {
+    heading: "Editorial Policy & ISO/GS1 Technical Verification Standards",
+    tldr:
+      "Every barcode tutorial, check-digit calculator, and DPI guide on Barcoder Pro is written and technically audited against ISO/IEC symbology standards (ISO 15417, 15420, 18004, 16022) and official GS1 specifications.",
+    bullets: [
+      "All check-digit formulas are verified programmatically in TypeScript rather than summarized loosely.",
+      "Zero fabricated user metrics, fake testimonials, or unverified commercial claims.",
+      "Corrections and specification updates are logged transparently with updated timestamps.",
+    ],
+    links: [
+      { label: "View Technical Guides", href: "/blog" },
+      { label: "Author Credentials", href: "/author" },
+    ],
+  },
+  "/disclaimer": {
+    heading: "Barcode Print Verification & Scanner Tolerance Disclaimer",
+    tldr:
+      "Printed barcode scannability depends on physical substrate contrast, thermal head temperature, DPI alignment, ink spread, and quiet-zone margins—always perform a physical sample scan test before printing large commercial runs.",
+    bullets: [
+      "Verify check digits and GS1 prefix allocations before printing product packaging.",
+      "Print A4 label sheets at 100% Actual Size with browser Fit-to-Page scaling disabled.",
+      "Use Barcoder Pro's built-in Camera Barcode Scanner or a laser hardware scanner to grade sample labels.",
+    ],
+    links: [
+      { label: "Read Thermal DPI Guide", href: "/blog/print-quality-dpi-guide" },
+      { label: "Open Camera Scanner", href: "/barcode-scanner" },
+    ],
+  },
+  "/cookies-policy": {
+    heading: "Cookies, Local Storage & Consent Preferences Policy",
+    tldr:
+      "Barcoder Pro stores essential workspace preferences, theme state, and Saved Projects locally in browser storage while gating optional Analytics and Marketing signals behind granular Cookie Consent controls.",
+    bullets: [
+      "Essential storage keeps dark/light mode, recent barcode history, and offline PWA functionality operational.",
+      "Optional Analytics and Marketing signals stay denied until you explicitly choose to enable them.",
+      "Update or withdraw cookie consent anytime via the bottom Privacy & Cookie dock.",
+    ],
+    links: [
+      { label: "Privacy Policy", href: "/privacy-policy" },
+      { label: "Contact Support", href: "/contact-us" },
+    ],
+  },
+  "/reviews": {
+    heading: "Merchant Feedback & Real-World Barcode Use Cases",
+    tldr:
+      "Explore practical workflows and community feedback shared by warehouse coordinators, Amazon FBA sellers, publishers, and retail store teams using Barcoder Pro locally.",
+    bullets: [
+      "Real client-side reviews submitted within the app—zero fabricated counters or fake star averages.",
+      "Built for fast 1-click thermal printing, vector SVG artwork, and multi-page A4 sticker booklets.",
+    ],
+    links: [
+      { label: "Share Feedback", href: "/feedback" },
+      { label: "Open Studio", href: "/" },
+    ],
+  },
+  "/feedback": {
+    heading: "Submit Merchant Feedback & Feature Requests",
+    tldr:
+      "Share feature suggestions, printer model compatibility feedback, or symbology requests directly with the Barcoder Pro engineering team.",
+    bullets: [
+      "Helps prioritize thermal label stock sizes, symbology presets, and bulk workflow improvements.",
+      "Direct engineering contact also available at sukanta.singha786@gmail.com.",
+    ],
+    links: [
+      { label: "Contact Support", href: "/contact-us" },
+      { label: "Open Studio", href: "/" },
+    ],
+  },
+  "/search": {
+    heading: "Search All 18+ Barcode Generators, Tools & Technical Guides",
+    tldr:
+      "Quickly jump to any Barcoder Pro symbology generator (Code 128, EAN-13, UPC-A, GS1-128, QR, DataMatrix, PDF417, Aztec), bulk A4 PDF creator, camera scanner, or ISO engineering tutorial.",
+    bullets: [
+      "Supports direct query lookup (?q=ean13) across generators, B2B label workflows, and GS1 guides.",
+      "Zero external search trackers—instant filtering inside the browser.",
+    ],
+    links: [
+      { label: "Code 128 Generator", href: "/code128-generator" },
+      { label: "EAN-13 Generator", href: "/ean13-generator" },
+      { label: "QR Code Studio", href: "/qr-code-generator" },
+      { label: "Bulk Batch Creator", href: "/bulk-barcode-generator" },
+    ],
+  },
+};
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function buildFooterHtml(): string {
+  return `<footer style="background: #0f172a; color: #94a3b8; text-align: center; padding: 24px 16px; font-size: 14px;">
+    <nav aria-label="Primary Footer Links" style="margin-bottom: 10px;">
+      <a href="/" style="color: #93c5fd; margin: 0 8px;">Studio</a>
+      <a href="/code128-generator" style="color: #93c5fd; margin: 0 8px;">Code 128</a>
+      <a href="/ean13-generator" style="color: #93c5fd; margin: 0 8px;">EAN-13</a>
+      <a href="/qr-code-generator" style="color: #93c5fd; margin: 0 8px;">QR Code</a>
+      <a href="/bulk-barcode-generator" style="color: #93c5fd; margin: 0 8px;">Bulk Creator</a>
+      <a href="/barcode-scanner" style="color: #93c5fd; margin: 0 8px;">Scanner</a>
+      <a href="/blog" style="color: #93c5fd; margin: 0 8px;">Blog</a>
+      <a href="/faq" style="color: #93c5fd; margin: 0 8px;">FAQ</a>
+    </nav>
+    <p>&copy; 2026 Barcoder Pro. All Rights Reserved. Created by Sukanta Singha, Berhampore, Murshidabad, West Bengal, India (PIN: 742101).</p>
+  </footer>`;
+}
+
+function renderFaqSection(faqs: Array<{ question: string; answer: string }>): string {
+  if (!faqs || faqs.length === 0) return "";
+  const items = faqs
+    .map(
+      (item) => `<div style="margin-bottom: 16px; padding: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">
+        <h3 style="margin: 0 0 6px 0; font-size: 16px; color: #0f172a;">${escapeHtml(item.question)}</h3>
+        <p style="margin: 0; font-size: 14px; color: #334155;">${escapeHtml(item.answer)}</p>
+      </div>`
+    )
+    .join("\n");
+
+  return `<section style="margin-bottom: 32px;">
+    <h2 style="color: #1e3a8a; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; font-size: 20px;">Frequently Asked Technical Questions</h2>
+    ${items}
+  </section>`;
+}
+
+function renderLinksSection(heading: string, links: Array<{ label: string; href: string }>): string {
+  if (!links || links.length === 0) return "";
+  const listItems = links
+    .map((l) => `<li><a href="${escapeHtml(l.href)}">${escapeHtml(l.label)}</a></li>`)
+    .join("\n");
+  return `<section style="margin-bottom: 32px;">
+    <h2 style="color: #1e3a8a; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; font-size: 20px;">${escapeHtml(heading)}</h2>
+    <ul style="line-height: 1.9;">${listItems}</ul>
+  </section>`;
+}
+
+function renderSymbologyBody(spec: SymbologySeoSpec, meta: RouteMetadata): string {
+  const h1 =
+    spec.routePath === "/bulk-barcode-generator" || spec.routePath === "/barcode-scanner"
+      ? spec.shortName
+      : `Free ${spec.shortName} ${spec.formatId === "QR" ? "Maker" : "Barcode Generator"}`;
+
+  const related = spec.relatedLinks.map((r) => ({ label: r.label, href: r.path }));
+
+  return `<header style="background: #0f172a; color: #ffffff; padding: 24px 16px; text-align: center;">
+    <p style="margin: 0 0 6px 0; font-size: 12px; color: #93c5fd; text-transform: uppercase; letter-spacing: 0.08em;">Barcoder Pro • ${escapeHtml(spec.isoStandard)}</p>
+    <h1 style="margin: 0; font-size: 28px; font-weight: 800;">${escapeHtml(h1)}</h1>
+    <p style="margin: 8px auto 0 auto; max-width: 760px; font-size: 15px; opacity: 0.92;">${escapeHtml(meta.description)}</p>
+  </header>
+  <main style="max-width: 1100px; margin: 30px auto; padding: 0 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.7; color: #334155;">
+    <nav aria-label="Breadcrumb" style="font-size: 13px; margin-bottom: 18px; color: #64748b;">
+      <a href="/">Home</a> &rsaquo; <span>${escapeHtml(meta.breadcrumbLabel || spec.shortName)}</span>
+    </nav>
+    <section class="aeo-tldr-box" style="margin-bottom: 28px; padding: 18px; background: #eff6ff; border-left: 4px solid #2563eb; border-radius: 8px;">
+      <h2 style="margin: 0 0 8px 0; color: #1e3a8a; font-size: 18px;">Quick Technical Summary</h2>
+      <p style="margin: 0; font-size: 15px;">${escapeHtml(spec.tldrSummary)}</p>
+    </section>
+    <section style="margin-bottom: 32px;">
+      <h2 style="color: #1e3a8a; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; font-size: 20px;">Symbology Engineering Specifications</h2>
+      <ul style="line-height: 1.9;">
+        <li><strong>Symbology Format:</strong> ${escapeHtml(spec.shortName)} (<code>${escapeHtml(spec.formatId)}</code>)</li>
+        <li><strong>ISO / GS1 Standard:</strong> ${escapeHtml(spec.isoStandard)}</li>
+        <li><strong>Allowed Character Set:</strong> ${escapeHtml(spec.characterSet)}</li>
+        <li><strong>Check-Digit Validation:</strong> ${escapeHtml(spec.checkDigitRule)}</li>
+        <li><strong>Recommended Print Resolution:</strong> ${escapeHtml(spec.recommendedDpi)}</li>
+        <li><strong>Primary Applications:</strong> ${escapeHtml(spec.primaryUseCase)}</li>
+        <li><strong>Sample Payload:</strong> <code>${escapeHtml(spec.sampleData)}</code></li>
+      </ul>
+    </section>
+    ${renderFaqSection(spec.faqs)}
+    ${renderLinksSection("Related Barcode Tools & Technical Guides", related)}
+  </main>
+  ${buildFooterHtml()}`;
+}
+
+function renderUseCaseBody(uc: UseCaseSummarySpec, meta: RouteMetadata): string {
+  const bullets = uc.specs.map((s) => `<li>${escapeHtml(s)}</li>`).join("\n");
+  return `<header style="background: #0f172a; color: #ffffff; padding: 24px 16px; text-align: center;">
+    <p style="margin: 0 0 6px 0; font-size: 12px; color: #93c5fd; text-transform: uppercase; letter-spacing: 0.08em;">${escapeHtml(uc.badge)}</p>
+    <h1 style="margin: 0; font-size: 28px; font-weight: 800;">${escapeHtml(uc.title)}</h1>
+    <p style="margin: 8px auto 0 auto; max-width: 760px; font-size: 15px; opacity: 0.92;">${escapeHtml(uc.subtitle)}</p>
+  </header>
+  <main style="max-width: 1100px; margin: 30px auto; padding: 0 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.7; color: #334155;">
+    <nav aria-label="Breadcrumb" style="font-size: 13px; margin-bottom: 18px; color: #64748b;">
+      <a href="/">Home</a> &rsaquo; <span>${escapeHtml(meta.breadcrumbLabel || uc.title)}</span>
+    </nav>
+    <section class="aeo-tldr-box" style="margin-bottom: 28px; padding: 18px; background: #eff6ff; border-left: 4px solid #2563eb; border-radius: 8px;">
+      <h2 style="margin: 0 0 8px 0; color: #1e3a8a; font-size: 18px;">Workflow Overview</h2>
+      <p style="margin: 0;">${escapeHtml(uc.subtitle)} Authored and maintained by Sukanta Singha for instant browser-local print production.</p>
+    </section>
+    <section style="margin-bottom: 32px;">
+      <h2 style="color: #1e3a8a; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; font-size: 20px;">Engineering Specifications</h2>
+      <ul style="line-height: 1.9;">${bullets}</ul>
+    </section>
+    ${renderFaqSection(uc.faqs)}
+    ${renderLinksSection("Launch Workflow Tools", [
+      { label: uc.ctaLabel, href: uc.targetPath },
+      { label: "Bulk Batch ZIP & A4 PDF Creator", href: "/bulk-barcode-generator" },
+      { label: "Camera Barcode Audit Scanner", href: "/barcode-scanner" },
+    ])}
+  </main>
+  ${buildFooterHtml()}`;
+}
+
+function renderBlogArticleBody(art: BlogSummarySpec, meta: RouteMetadata): string {
+  const bullets = art.keyPoints.map((p) => `<li>${escapeHtml(p)}</li>`).join("\n");
+  return `<header style="background: #0f172a; color: #ffffff; padding: 24px 16px; text-align: center;">
+    <p style="margin: 0 0 6px 0; font-size: 12px; color: #93c5fd; text-transform: uppercase; letter-spacing: 0.08em;">${escapeHtml(art.tag)} • ${escapeHtml(art.readTime)} • By Sukanta Singha</p>
+    <h1 style="margin: 0; font-size: 28px; font-weight: 800;">${escapeHtml(art.title)}</h1>
+    <p style="margin: 8px auto 0 auto; max-width: 760px; font-size: 15px; opacity: 0.92;">${escapeHtml(meta.description)}</p>
+  </header>
+  <main style="max-width: 1100px; margin: 30px auto; padding: 0 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.7; color: #334155;">
+    <nav aria-label="Breadcrumb" style="font-size: 13px; margin-bottom: 18px; color: #64748b;">
+      <a href="/">Home</a> &rsaquo; <a href="/blog">Engineering Blog</a> &rsaquo; <span>${escapeHtml(meta.breadcrumbLabel || art.title)}</span>
+    </nav>
+    <article>
+      <section class="aeo-tldr-box" style="margin-bottom: 28px; padding: 18px; background: #eff6ff; border-left: 4px solid #2563eb; border-radius: 8px;">
+        <h2 style="margin: 0 0 8px 0; color: #1e3a8a; font-size: 18px;">Engineering Summary</h2>
+        <p style="margin: 0;">${escapeHtml(art.tldr)}</p>
+      </section>
+      <section style="margin-bottom: 32px;">
+        <h2 style="color: #1e3a8a; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; font-size: 20px;">Key Technical Specifications</h2>
+        <ul style="line-height: 1.9;">${bullets}</ul>
+      </section>
+      ${renderLinksSection("Interactive Generator & Next Guides", [
+        { label: art.recommendedToolLabel, href: art.recommendedToolPath },
+        { label: "All Engineering Blog Articles", href: "/blog" },
+        { label: "Bulk CSV & A4 Sticker Sheet Studio", href: "/bulk-barcode-generator" },
+      ])}
+    </article>
+  </main>
+  ${buildFooterHtml()}`;
+}
+
+function renderBlogIndexBody(meta: RouteMetadata): string {
+  const items = Object.entries(BLOG_ARTICLE_SPECS)
+    .map(
+      ([href, art]) => `<li style="margin-bottom: 12px;">
+        <a href="${escapeHtml(href)}" style="font-weight: 700;">${escapeHtml(art.title)}</a>
+        <div style="font-size: 13px; color: #475569;">${escapeHtml(art.tag)} • ${escapeHtml(art.readTime)} — ${escapeHtml(art.tldr)}</div>
+      </li>`
+    )
+    .join("\n");
+
+  return `<header style="background: #0f172a; color: #ffffff; padding: 24px 16px; text-align: center;">
+    <h1 style="margin: 0; font-size: 28px; font-weight: 800;">Barcoder Pro Technical Engineering Blog</h1>
+    <p style="margin: 8px auto 0 auto; max-width: 760px; font-size: 15px; opacity: 0.92;">${escapeHtml(meta.description)}</p>
+  </header>
+  <main style="max-width: 1100px; margin: 30px auto; padding: 0 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.7; color: #334155;">
+    <nav aria-label="Breadcrumb" style="font-size: 13px; margin-bottom: 18px; color: #64748b;">
+      <a href="/">Home</a> &rsaquo; <span>Engineering Blog</span>
+    </nav>
+    <section class="aeo-tldr-box" style="margin-bottom: 28px; padding: 18px; background: #eff6ff; border-left: 4px solid #2563eb; border-radius: 8px;">
+      <h2 style="margin: 0 0 8px 0; color: #1e3a8a; font-size: 18px;">Human-Engineered Barcode &amp; GS1 Manuals</h2>
+      <p style="margin: 0;">Complete technical guides authored by Sukanta Singha covering ISO/IEC 15417 Code 128, GTIN-13, UPC-A, 2D matrix recovery, and 203/300/600 DPI thermal printing tolerances.</p>
+    </section>
+    <section style="margin-bottom: 32px;">
+      <h2 style="color: #1e3a8a; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; font-size: 20px;">Published Technical Guides</h2>
+      <ul style="list-style: none; padding: 0;">${items}</ul>
+    </section>
+  </main>
+  ${buildFooterHtml()}`;
+}
+
+function renderStaticSpecBody(spec: StaticRouteSpec, meta: RouteMetadata): string {
+  const bullets = spec.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("\n");
+  return `<header style="background: #0f172a; color: #ffffff; padding: 24px 16px; text-align: center;">
+    <h1 style="margin: 0; font-size: 28px; font-weight: 800;">${escapeHtml(spec.heading)}</h1>
+    <p style="margin: 8px auto 0 auto; max-width: 760px; font-size: 15px; opacity: 0.92;">${escapeHtml(meta.description)}</p>
+  </header>
+  <main style="max-width: 1100px; margin: 30px auto; padding: 0 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.7; color: #334155;">
+    <nav aria-label="Breadcrumb" style="font-size: 13px; margin-bottom: 18px; color: #64748b;">
+      <a href="/">Home</a> &rsaquo; <span>${escapeHtml(meta.breadcrumbLabel || spec.heading)}</span>
+    </nav>
+    <section class="aeo-tldr-box" style="margin-bottom: 28px; padding: 18px; background: #eff6ff; border-left: 4px solid #2563eb; border-radius: 8px;">
+      <h2 style="margin: 0 0 8px 0; color: #1e3a8a; font-size: 18px;">Overview</h2>
+      <p style="margin: 0;">${escapeHtml(spec.tldr)}</p>
+    </section>
+    <section style="margin-bottom: 32px;">
+      <h2 style="color: #1e3a8a; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; font-size: 20px;">Key Highlights</h2>
+      <ul style="line-height: 1.9;">${bullets}</ul>
+    </section>
+    ${spec.faqs ? renderFaqSection(spec.faqs) : ""}
+    ${renderLinksSection("Explore Tools & Resources", spec.links)}
+  </main>
+  ${buildFooterHtml()}`;
+}
+
+/**
+ * Generates authentic, crawlable static HTML inside <div id="root"> for each pre-rendered route
+ * so AI engines (ChatGPT, Perplexity, Claude, Lovable) & Search bots read unique semantic content.
+ */
+export function buildPrerenderedRootHtml(routePath: string, meta: RouteMetadata): string {
+  const effectivePath = meta.canonicalPath || routePath;
+
+  const symSpec = SYMBOLOGY_SEO_SPECS[effectivePath];
+  if (symSpec && effectivePath !== "/") {
+    return renderSymbologyBody(symSpec, meta);
+  }
+
+  const useCaseSpec = USE_CASE_SPECS[effectivePath];
+  if (useCaseSpec) {
+    return renderUseCaseBody(useCaseSpec, meta);
+  }
+
+  if (effectivePath === "/blog") {
+    return renderBlogIndexBody(meta);
+  }
+
+  const blogSpec = BLOG_ARTICLE_SPECS[effectivePath];
+  if (blogSpec) {
+    return renderBlogArticleBody(blogSpec, meta);
+  }
+
+  const staticSpec = STATIC_ROUTE_SPECS[effectivePath];
+  if (staticSpec) {
+    return renderStaticSpecBody(staticSpec, meta);
+  }
+
+  return renderStaticSpecBody(
+    {
+      heading: meta.title.split(" - ")[0],
+      tldr: meta.description,
+      bullets: [
+        "100% client-side privacy-first barcode & QR generation with zero server SKU uploads.",
+        "Exports true vector SVG, 300+ DPI PNG, multi-page A4 PDF booklets, and Zebra/TSC thermal scripts.",
+      ],
+      links: [
+        { label: "Open Main Barcode Studio", href: "/" },
+        { label: "Open Bulk Barcode Generator", href: "/bulk-barcode-generator" },
+      ],
+    },
+    meta
+  );
+}
+
+/**
+ * Builds route-specific JSON-LD @graph matching visible page HTML 1:1.
+ */
+export function buildPrerenderedRouteLdJson(
+  routePath: string,
+  meta: RouteMetadata,
+  origin: string
+): string {
+  const effectivePath = meta.canonicalPath || routePath;
+  const baseOrigin = origin || "";
+  const homeUrl = `${baseOrigin}/`;
+  const canonicalUrl = `${baseOrigin}${effectivePath === "/" ? "/" : effectivePath}`;
+  const socialImageUrl = `${baseOrigin}/og-image.png`;
+  const isBlogArticle = effectivePath.startsWith("/blog/");
+  const symSpec = SYMBOLOGY_SEO_SPECS[effectivePath];
+  const useCaseSpec = USE_CASE_SPECS[effectivePath];
+  const staticSpec = STATIC_ROUTE_SPECS[effectivePath];
+
+  const breadcrumbItems: Array<Record<string, unknown>> = [
+    { "@type": "ListItem", position: 1, name: "Home", item: homeUrl },
+  ];
+
+  if (isBlogArticle) {
+    breadcrumbItems.push({
+      "@type": "ListItem",
+      position: 2,
+      name: "Engineering Blog",
+      item: `${baseOrigin}/blog`,
+    });
+    breadcrumbItems.push({
+      "@type": "ListItem",
+      position: 3,
+      name: meta.breadcrumbLabel || meta.title.split(" - ")[0],
+      item: canonicalUrl,
+    });
+  } else if (effectivePath !== "/") {
+    breadcrumbItems.push({
+      "@type": "ListItem",
+      position: 2,
+      name: meta.breadcrumbLabel || meta.title.split(" - ")[0],
+      item: canonicalUrl,
+    });
+  }
+
+  const graphNodes: Array<Record<string, unknown>> = [
+    {
+      "@type": "Organization",
+      "@id": `${homeUrl}#organization`,
+      name: "Barcoder Pro",
+      url: homeUrl,
+      logo: {
+        "@type": "ImageObject",
+        url: `${baseOrigin}/pwa-512x512.png`,
+        width: 512,
+        height: 512,
+      },
+      image: socialImageUrl,
+      description:
+        "Free, privacy-first online barcode and QR code generator suite for retail POS, Amazon FBA, logistics, and inventory management.",
+      email: "sukanta.singha786@gmail.com",
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: "Berhampore Town",
+        addressLocality: "Berhampore",
+        addressRegion: "West Bengal",
+        postalCode: "742101",
+        addressCountry: "IN",
+      },
+      founder: {
+        "@type": "Person",
+        "@id": `${baseOrigin}/author#sukanta-singha`,
+        name: "Sukanta Singha",
+        jobTitle: "Lead Software Engineer & Creator",
+        url: `${baseOrigin}/author`,
+        email: "sukanta.singha786@gmail.com",
+      },
+      foundingDate: "2024",
+      areaServed: "Worldwide",
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${homeUrl}#website`,
+      name: "Barcoder Pro",
+      url: homeUrl,
+      publisher: { "@id": `${homeUrl}#organization` },
+      inLanguage: "en-US",
+      potentialAction: {
+        "@type": "SearchAction",
+        target: `${baseOrigin}/search?q={search_term_string}`,
+        "query-input": "required name=search_term_string",
+      },
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": `${canonicalUrl}#breadcrumb`,
+      itemListElement: breadcrumbItems,
+    },
+  ];
+
+  if (isBlogArticle) {
+    graphNodes.push({
+      "@type": "TechArticle",
+      "@id": `${canonicalUrl}#article`,
+      headline: meta.title,
+      description: meta.description,
+      url: canonicalUrl,
+      mainEntityOfPage: canonicalUrl,
+      image: socialImageUrl,
+      datePublished: "2026-01-15T08:00:00+00:00",
+      dateModified: "2026-12-14T08:00:00+00:00",
+      inLanguage: "en-US",
+      author: { "@id": `${baseOrigin}/author#sukanta-singha` },
+      publisher: { "@id": `${homeUrl}#organization` },
+      speakable: {
+        "@type": "SpeakableSpecification",
+        cssSelector: ["h1", "h2", ".aeo-tldr-box"],
+      },
+    });
+  } else {
+    graphNodes.push({
+      "@type": meta.category === "AboutPage" || meta.category === "ContactPage" || meta.category === "ProfilePage" ? meta.category : "WebApplication",
+      "@id": `${canonicalUrl}#webapp`,
+      name: meta.title.split(" - ")[0],
+      alternateName: "Barcoder Pro",
+      url: canonicalUrl,
+      description: meta.description,
+      ...(meta.category !== "AboutPage" &&
+      meta.category !== "ContactPage" &&
+      meta.category !== "ProfilePage"
+        ? {
+            applicationCategory: meta.category || "BusinessApplication",
+            operatingSystem: "All",
+            isAccessibleForFree: true,
+            offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+          }
+        : {}),
+      author: { "@id": `${baseOrigin}/author#sukanta-singha` },
+      publisher: { "@id": `${homeUrl}#organization` },
+      speakable: {
+        "@type": "SpeakableSpecification",
+        cssSelector: ["h1", "h2", ".aeo-tldr-box"],
+      },
+    });
+  }
+
+  const faqs = symSpec?.faqs || useCaseSpec?.faqs || staticSpec?.faqs;
+  if (faqs && faqs.length > 0) {
+    graphNodes.push({
+      "@type": "FAQPage",
+      "@id": `${canonicalUrl}#faq`,
+      mainEntity: faqs.map((item) => ({
+        "@type": "Question",
+        name: item.question,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: item.answer,
+        },
+      })),
+    });
+  }
+
+  return JSON.stringify(
+    {
+      "@context": "https://schema.org",
+      "@graph": graphNodes,
+    },
+    null,
+    2
+  );
+}
+
+export function getAllIndexableRoutePaths(): string[] {
+  return Object.entries(ROUTE_SEO_MAP)
+    .filter(([routePath, meta]) => routePath !== "/index.html" && !meta.noindex && (!meta.canonicalPath || meta.canonicalPath === routePath))
+    .map(([routePath]) => routePath);
+}

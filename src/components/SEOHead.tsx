@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import { getBaseUrl } from "../lib/urlHelper";
+import { trackAppEvent } from "../lib/analytics";
 import { getSymbologySeoSpec } from "../lib/symbologySeoSpecs";
 import { ROUTE_SEO_MAP, type RouteMetadata } from "../lib/routeSeoData";
 import { PROGRAMMATIC_USE_CASES } from "./MultilingualSeoHub";
@@ -49,10 +50,13 @@ function removeHreflangTags() {
 
 const AI_REFERRER_DOMAINS = [
   "chatgpt.com",
+  "gpt.com",
   "openai.com",
   "perplexity.ai",
   "claude.ai",
   "gemini.google.com",
+  "lovable.dev",
+  "lovable.app",
   "copilot.microsoft.com",
   "you.com",
   "phind.com"
@@ -108,6 +112,9 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ currentPath }) => {
         const parsed: Record<string, number> = existingRaw ? JSON.parse(existingRaw) : {};
         parsed[matchedSource] = (parsed[matchedSource] || 0) + 1;
         localStorage.setItem("barcoderProAiReferrals", JSON.stringify(parsed));
+        setTimeout(() => {
+          trackAppEvent("ai_referral_visit", { ai_source: matchedSource });
+        }, 1200);
       }
     } catch {
       // Ignore storage restrictions in private browsing

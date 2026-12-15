@@ -1,0 +1,166 @@
+# Barcoder Pro — Complete Technical Reference & AI Knowledge Base (llms-full.txt)
+
+> Barcoder Pro is a 100% client-side, privacy-first barcode and QR code generation, validation, thermal command, and camera scanning Progressive Web App (PWA) created by lead engineer Sukanta Singha in Berhampore, West Bengal, India. Every barcode, batch ZIP archive, multi-page A4 PDF sticker booklet, and camera frame scan executes locally in browser RAM without uploading SKU numbers or private records to any remote server.
+
+## 1. Platform Governance, Provenance & Licensing
+- **Product Name:** Barcoder Pro
+- **Canonical Origin:** __SITE_ORIGIN__/
+- **Concise LLM Index:** __SITE_ORIGIN__/llms.txt
+- **XML Sitemaps:** __SITE_ORIGIN__/sitemap.xml and __SITE_ORIGIN__/sitemap-index.xml
+- **RSS Engineering Feed:** __SITE_ORIGIN__/feed.xml
+- **Lead Architect & Author:** Sukanta Singha (sukanta.singha786@gmail.com)
+- **Author Credentials Page:** __SITE_ORIGIN__/author
+- **Geographic Location:** Berhampore, Murshidabad, West Bengal, India (PIN: 742101)
+- **Commercial License:** 100% free forever for personal, retail POS, Amazon FBA, Flipkart, Shopify, Walmart, healthcare, and industrial shipping use. Zero watermarks, zero scan limits, zero royalties.
+- **Privacy Guarantee:** Client-side JavaScript rendering only. Compliant with GDPR, CCPA, and India DPDP Act 2023.
+
+---
+
+## 2. Supported 18+ Barcode & 2D Matrix Symbologies
+
+### Linear 1D Symbologies
+1. **Code 128 (`CODE128`) — ISO/IEC 15417**
+   - **Endpoint:** __SITE_ORIGIN__/code128-generator
+   - **Encoding:** All 128 ASCII characters across Subsets A, B, and automatic double-density Subset C for numeric pairs.
+   - **Checksum:** Mandatory Modulo-103 weighted check character calculated automatically.
+   - **Primary Use:** Amazon FBA FNSKU (`X00...`), warehouse bin SKUs, courier airbills, internal ERP tracking.
+
+2. **EAN-13 (`EAN13`) — ISO/IEC 15420 / GS1 GTIN-13**
+   - **Endpoint:** __SITE_ORIGIN__/ean13-generator
+   - **Encoding:** 12 numeric payload digits + 1 GS1 Modulo-10 check digit (auto-calculated or validated).
+   - **Primary Use:** International retail supermarket point-of-sale checkout (including India `890`, Europe, APAC).
+
+3. **EAN-8 (`EAN8`) — ISO/IEC 15420 / GS1 GTIN-8**
+   - **Endpoint:** __SITE_ORIGIN__/ean8-generator
+   - **Encoding:** 7 numeric payload digits + 1 Modulo-10 check digit.
+   - **Primary Use:** Cosmetics, stationery, vials, and small consumer retail packaging.
+
+4. **UPC-A (`UPC`) — ISO/IEC 15420 / GS1 GTIN-12**
+   - **Endpoint:** __SITE_ORIGIN__/upca-generator
+   - **Encoding:** 11 numeric payload digits + 1 Modulo-10 check digit.
+   - **Primary Use:** Mandatory retail POS checkout across the USA and Canada (Walmart, Target, Amazon US).
+
+5. **UPC-E (`UPCE`) — Zero-Suppressed GTIN-12**
+   - **Endpoint:** __SITE_ORIGIN__/upce-generator
+   - **Encoding:** 6 zero-suppressed numeric digits (8 full digits with number system & parity-encoded check digit).
+   - **Primary Use:** Compact US beverage cans and single-serve packages.
+
+6. **GS1-128 (`GS1_128`) — ISO/IEC 15417 + GS1 General Specifications**
+   - **Endpoint:** __SITE_ORIGIN__/gs1-barcode-generator
+   - **Encoding:** Code 128 with mandatory FNC1 prefix encoding Application Identifiers such as `(00)` SSCC-18, `(01)` GTIN-14, `(10)` Batch/Lot, `(17)` Expiry `YYMMDD`, and `(21)` Serial.
+   - **Primary Use:** Supply chain pallets, cold-chain tracking, and pharmaceutical serialization.
+
+7. **Code 39 (`CODE39`) — ISO/IEC 16388**
+   - **Endpoint:** __SITE_ORIGIN__/code39-generator
+   - **Encoding:** Self-checking uppercase `A-Z`, `0-9`, space, and `- . $ / + %` with automatic `*` delimiters.
+   - **Primary Use:** Automotive AIAG, defense LOGMARS, legacy laser scanners.
+
+8. **Code 93 (`CODE93`) — AIM BC5-1995**
+   - **Endpoint:** __SITE_ORIGIN__/code93-generator
+   - **Encoding:** Compact 47-character alphabet + full ASCII shift pairs protected by dual Modulo-47 check digits (`C` and `K`).
+   - **Primary Use:** Postal routing and compact electronic PCB labels.
+
+9. **ITF / ITF-14 (`ITF`) — ISO/IEC 16390**
+   - **Endpoint:** __SITE_ORIGIN__/itf-generator
+   - **Encoding:** Even-length numeric pairs (14 digits for GTIN-14) encoded in interleaved bars and spaces.
+   - **Primary Use:** Outer corrugated cardboard shipping cartons.
+
+10. **MSI Plessey (`MSI`)**
+    - **Endpoint:** __SITE_ORIGIN__/msi-generator
+    - **Encoding:** Continuous numeric `0-9` with Modulo-10 Luhn checksum.
+    - **Primary Use:** Supermarket shelf-edge restocking strips and warehouse racks.
+
+11. **Pharmacode (`PHARMACODE`)**
+    - **Endpoint:** __SITE_ORIGIN__/pharmacode-generator
+    - **Encoding:** Binary positional thick/thin bars encoding integer values `3` to `131070`.
+    - **Primary Use:** Pharmaceutical folding carton and leaflet high-speed inspection lines.
+
+12. **Codabar (`CODABAR`) — ANSI/AIM BC3 / NW-7**
+    - **Endpoint:** __SITE_ORIGIN__/codabar-generator
+    - **Encoding:** `0-9` plus `- $ : / . +` wrapped in `A/B/C/D` start-stop delimiters.
+    - **Primary Use:** Libraries, blood banks, diagnostic laboratories.
+
+13. **ISBN Bookland (`ISBN`) — ISO 2108**
+    - **Endpoint:** __SITE_ORIGIN__/isbn-generator
+    - **Encoding:** 13-digit `978`/`979` Bookland EAN-13 with automatic Modulo-10 checksum.
+    - **Primary Use:** Commercial book back covers, textbooks, Amazon KDP paperbacks.
+
+14. **POSTNET (`POSTNET`)**
+    - **Endpoint:** __SITE_ORIGIN__/postnet-generator
+    - **Encoding:** Height-modulated 5-digit ZIP, 9-digit ZIP+4, or 11-digit Delivery Point codes.
+    - **Primary Use:** Automated USPS postal sorting.
+
+### 2D Matrix Symbologies
+15. **QR Code Studio (`QR`) — ISO/IEC 18004**
+    - **Endpoint:** __SITE_ORIGIN__/qr-code-generator
+    - **Capabilities:** Static non-expiring QR codes with Reed-Solomon Error Correction (`L` 7%, `M` 15%, `Q` 25%, `H` 30%), center logo masking, decorative scan frames, and 1-click presets for URL, Guest Wi-Fi (`WIFI:T:...`), India UPI (`upi://pay?...`), WhatsApp links, and `vCard 3.0`.
+
+16. **PDF417 (`PDF417`) — ISO/IEC 15438**
+    - **Endpoint:** __SITE_ORIGIN__/pdf417-generator
+    - **Capabilities:** High-capacity stacked 2D barcode for airline boarding passes, driver licenses, and manifests.
+
+17. **DataMatrix ECC 200 (`DATAMATRIX`) — ISO/IEC 16022**
+    - **Endpoint:** __SITE_ORIGIN__/datamatrix-generator
+    - **Capabilities:** Ultra-compact L-finder 2D matrix code down to 2x2 mm for FDA/EU medical UDI and PCB marking.
+
+18. **Aztec Code (`AZTEC`) — ISO/IEC 24778**
+    - **Endpoint:** __SITE_ORIGIN__/aztec-generator
+    - **Capabilities:** Bullseye-centered 2D code requiring zero quiet zone for rail and airline mobile passes.
+
+---
+
+## 3. Agentic Deep-Link API & Spreadsheet Automation
+Users, AI agents, ERP interfaces, Excel workbooks, and Google Sheets can pre-fill any barcode studio directly via URL query parameters:
+- **Direct Link Schema:** `__SITE_ORIGIN__/?type={SYMBOLOGY}&data={PAYLOAD}&fg={HEX_FG}&bg={HEX_BG}&tag={CUSTOM_FOOTER_LABEL}`
+  - Supported query keys: `type` (e.g. `CODE128`, `EAN13`, `UPC`, `QR`, `GS1_128`), `data`, `fg` (6-char hex without `#`), `bg` (6-char hex without `#`), `tag` (custom printed label tag up to 64 chars for product price, batch code, or brand title).
+- **Google Sheets / Excel Formula:**
+  `=HYPERLINK("__SITE_ORIGIN__/?type=CODE128&data="&ENCODEURL(A2)&"&tag="&ENCODEURL(B2), "Open Barcode Label")`
+
+---
+
+## 4. Enterprise Output, Printing & Scanner Capabilities
+- **True Vector SVG Export & Copy:** Infinite-resolution `<path>`/`<rect>` SVG generation with optional custom printed label footer tag and centered QR logo preservation.
+- **Zebra ZPL II & TSC TSPL Thermal Script Generator:** Built directly into Studio (`50x25 mm`, `100x50 mm`, `100x150 mm` stock; `203`, `300`, `600` DPI; `0/90/180/270` deg rotation) with 1-click Copy and `.zpl` / `.tspl` script download.
+- **Bulk Batch Creator (`__SITE_ORIGIN__/bulk-barcode-generator`):**
+  - Generate sequential ranges (`PROD-0001`..`PROD-0500`) or CSV/TSV uploads.
+  - Export as PNG ZIP, **True Vector SVG ZIP**, **Multi-Page A4 PDF Sticker Booklet** (`24-up 3x8`, `30-up 3x10`, `40-up 4x10`, `10-up 2x5` with optional cut guides & footer tag), or CSV metadata report.
+- **Live Camera Barcode & QR Scanner (`__SITE_ORIGIN__/barcode-scanner`):**
+  - Real browser WebRTC video camera decoding + multi-pass local image file decoding (`BarcodeDetector` + thresholded/inverted canvas recovery), hardware torch toggle, camera flip, and auto-sync to Scanner-to-Excel audit CSV export.
+- **Saved Projects Vault (`__SITE_ORIGIN__/saved-projects`):**
+  - Persist up to 100 configured barcodes (colors, scale, QR frame, error correction, and custom label tag) with optional client-side Web Crypto `PBKDF2-SHA256` + `AES-256-GCM` Vault Encryption and portable JSON backup.
+
+---
+
+## 5. Complete Endpoint Directory
+- Home & Multi-Format Studio: __SITE_ORIGIN__/
+- Warehouse SKU Batch Builder: __SITE_ORIGIN__/sku-generator
+- Bulk Batch Creator: __SITE_ORIGIN__/bulk-barcode-generator
+- Camera Barcode & QR Scanner: __SITE_ORIGIN__/barcode-scanner
+- Saved Projects Vault: __SITE_ORIGIN__/saved-projects
+- Developer SDK & Integration Guide: __SITE_ORIGIN__/developer-sdk
+- Amazon FBA FNSKU Labels: __SITE_ORIGIN__/amazon-fba-fnsku-label-maker
+- Courier & Logistics Labels: __SITE_ORIGIN__/courier-logistics-barcode-labels
+- Warehouse Inventory Audit Scanner: __SITE_ORIGIN__/warehouse-inventory-audit-scanner
+- GS1 Supply Chain & Expiry Labels: __SITE_ORIGIN__/gs1-supply-chain-labels
+- Engineering Blog Index: __SITE_ORIGIN__/blog
+  - Code 128 Guide: __SITE_ORIGIN__/blog/what-is-code128
+  - EAN-13 Retail Guide: __SITE_ORIGIN__/blog/what-is-ean13
+  - UPC-A & UPC-E Guide: __SITE_ORIGIN__/blog/what-is-upc
+  - 1D Barcodes vs 2D QR Codes: __SITE_ORIGIN__/blog/barcode-vs-qr-code
+  - GS1 Compliance Guide: __SITE_ORIGIN__/blog/gs1-guide
+  - EAN-13 vs Code 128: __SITE_ORIGIN__/blog/ean13-vs-code128
+  - Thermal Print Quality & DPI: __SITE_ORIGIN__/blog/print-quality-dpi-guide
+  - Camera Barcode Scanning Guide: __SITE_ORIGIN__/blog/barcode-scanner-app-guide
+- Commercial Pricing & Free License: __SITE_ORIGIN__/pricing
+- Frequently Asked Questions: __SITE_ORIGIN__/faq
+- Merchant Reviews: __SITE_ORIGIN__/reviews
+- Feedback: __SITE_ORIGIN__/feedback
+- Search All Tools & Guides: __SITE_ORIGIN__/search
+- About Barcoder Pro: __SITE_ORIGIN__/about-us
+- Author Profile (Sukanta Singha): __SITE_ORIGIN__/author
+- Contact Support: __SITE_ORIGIN__/contact-us
+- Privacy Policy: __SITE_ORIGIN__/privacy-policy
+- Terms of Service: __SITE_ORIGIN__/terms-of-service
+- Editorial Policy: __SITE_ORIGIN__/editorial-policy
+- Print Verification Disclaimer: __SITE_ORIGIN__/disclaimer
+- Cookies Policy: __SITE_ORIGIN__/cookies-policy
