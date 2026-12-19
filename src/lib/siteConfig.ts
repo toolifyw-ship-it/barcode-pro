@@ -5,7 +5,10 @@
 // 1. NEVER hardcode live secret keys or FREE_DOMAIN strings in code.
 // 2. Domain & API URLs resolve dynamically via getBaseUrl() / getSiteDomain().
 // 3. Backend HMAC must verify, frontend never sets isPaidVerified=true.
-// 4. Default income model for BarcoderPro is "adsense_only".
+// 4. Default income model identifier is "adsense_only" (legacy label for
+//    ad-supported mode, kept for OwnerDashboard compatibility). BarcoderPro
+//    runs a dual Adsterra + Google AdSense configuration controlled via
+//    VITE_ENABLE_ADSENSE, VITE_ADSTERRA_SOCIAL_BAR_SRC, and VITE_ADSTERRA_DIRECT_LINK.
 // ============================================================================
 
 import { getSiteDomain, getApiBaseUrl } from "./urlHelper";
@@ -20,7 +23,10 @@ export interface PlanConfig {
 export interface SiteConfig {
   siteName: string;
   domain: string;
+  /** Legacy ad-supported enum; dual Adsterra + AdSense coexistence is toggled via enableAdSense & Adsterra env vars. */
   incomeModel: "adsense_only" | "subscription_only" | "hybrid";
+  /** Enables Google AdSense script loading alongside Adsterra when VITE_ENABLE_ADSENSE="true". */
+  enableAdSense: boolean;
   adsenseId: string;
   adsterraSocialBarSrc: string;
   adsterraDirectLink: string;
@@ -48,6 +54,7 @@ export const SITE_CONFIG: SiteConfig = {
   siteName: "BarcoderPro",
   domain: resolvedDomain || "current-host",
   incomeModel: "adsense_only",
+  enableAdSense: envMeta.VITE_ENABLE_ADSENSE === "true",
   adsenseId: "ca-pub-2742120971645455",
   adsterraSocialBarSrc:
     envMeta.VITE_ADSTERRA_SOCIAL_BAR_SRC?.trim() ||

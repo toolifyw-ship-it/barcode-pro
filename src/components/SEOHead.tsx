@@ -260,7 +260,8 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ currentPath }) => {
           email: "sukanta.singha786@gmail.com"
         },
         foundingDate: "2024",
-        areaServed: "Worldwide"
+        areaServed: "Worldwide",
+        sameAs: ["https://www.producthunt.com/products/barcoder-pro"]
       },
       {
         "@type": "WebSite",

@@ -9,6 +9,10 @@ import {
   renderQRCode,
   renderQRCodeSVG,
 } from "./dynamicEngines";
+import {
+  drawRetailStickerOnCanvas,
+  type RetailStickerConfig,
+} from "./retailSticker";
 
 export interface BulkBarcodeItem {
   id: string;
@@ -293,6 +297,7 @@ export async function exportBulkA4PdfBooklet(params: {
   showCutGuides: boolean;
   customPrefix: string;
   customLabelTag?: string;
+  retailSticker?: RetailStickerConfig;
   onProgress?: (current: number, total: number) => void;
 }): Promise<{ pageCount: number; presetLabel: string }> {
   const {
@@ -303,6 +308,7 @@ export async function exportBulkA4PdfBooklet(params: {
     showCutGuides,
     customPrefix,
     customLabelTag = "",
+    retailSticker,
     onProgress,
   } = params;
 
@@ -407,8 +413,43 @@ export async function exportBulkA4PdfBooklet(params: {
 
     const canvas = await renderBulkItemCanvas(item, {
       scaleFactor,
-      displayValue,
+      displayValue: retailSticker?.enabled ? false : displayValue,
     });
+
+    if (retailSticker?.enabled) {
+      const stickerCanvas = document.createElement("canvas");
+      const pxPerMm = 7;
+      stickerCanvas.width = Math.max(220, Math.round(cellW * pxPerMm));
+      stickerCanvas.height = Math.max(130, Math.round(cellH * pxPerMm));
+      const sCtx = stickerCanvas.getContext("2d");
+      if (sCtx) {
+        drawRetailStickerOnCanvas(sCtx, {
+          x: 0,
+          y: 0,
+          width: stickerCanvas.width,
+          height: stickerCanvas.height,
+          config: retailSticker,
+          barcodeSource: canvas,
+          codeValue: item.data,
+          showCodeValue: displayValue,
+          foregroundColor: "#0f172a",
+          backgroundColor: "#ffffff",
+          overrideCutGuides: false,
+        });
+      }
+      pdf.addImage(
+        stickerCanvas.toDataURL("image/png"),
+        "PNG",
+        cellX,
+        cellY,
+        cellW,
+        cellH,
+        undefined,
+        "FAST"
+      );
+      continue;
+    }
+
     const imgDataUrl = canvas.toDataURL("image/png");
 
     const padX = 2.0;

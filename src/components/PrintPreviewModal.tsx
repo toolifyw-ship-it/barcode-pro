@@ -1,6 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { getJsPDF } from "../lib/dynamicEngines";
 import { AdsterraDirectLinkWrapper } from "../lib/adsterraMonetization";
+import {
+  drawRetailStickerOnCanvas,
+  type RetailStickerConfig,
+} from "../lib/retailSticker";
 
 export interface PrintPreviewModalProps {
   isOpen: boolean;
@@ -13,6 +17,7 @@ export interface PrintPreviewModalProps {
   foregroundColor: string;
   backgroundColor: string;
   customLabelTag?: string;
+  retailSticker?: RetailStickerConfig;
   showToast: (msg: string) => void;
 }
 
@@ -48,6 +53,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   foregroundColor,
   backgroundColor,
   customLabelTag = "",
+  retailSticker,
   showToast,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -145,57 +151,76 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
 
           // If this cell has a barcode copy
           if (cellIndex < copies) {
-            // Inner label padding
-            const padX = Math.round(cellWidth * 0.06);
-            const padY = Math.round(cellHeight * 0.08);
-            const contentWidth = cellWidth - padX * 2;
-            const contentHeight = cellHeight - padY * 2;
-
-            const trimmedTag = customLabelTag.trim();
-            if (barcodeImg && barcodeImg.complete && barcodeImg.naturalWidth > 0) {
-              // Calculate aspect-ratio fit for the barcode
-              const imgAspect = barcodeImg.naturalWidth / barcodeImg.naturalHeight;
-              let drawW = contentWidth;
-              let drawH = drawW / imgAspect;
-
-              const humanReserveH = showHumanText ? 18 : 0;
-              const tagReserveH = trimmedTag ? 18 : 0;
-              const maxAllowedH = Math.max(20, contentHeight - humanReserveH - tagReserveH);
-              if (drawH > maxAllowedH) {
-                drawH = maxAllowedH;
-                drawW = drawH * imgAspect;
-              }
-
-              const drawX = x + padX + (contentWidth - drawW) / 2;
-              const drawY = y + padY + (maxAllowedH - drawH) / 2;
-
-              ctx.drawImage(barcodeImg, drawX, drawY, drawW, drawH);
-
-              // Draw optional human-readable text code under barcode if enabled
-              if (showHumanText) {
-                ctx.fillStyle = foregroundColor || "#0f172a";
-                ctx.font = `bold ${Math.max(11, Math.min(15, Math.round(cellHeight * 0.11)))}px 'JetBrains Mono', monospace`;
-                ctx.textAlign = "center";
-                ctx.fillText(
-                  userInput || "1234567890",
-                  x + cellWidth / 2,
-                  y + cellHeight - padY - (trimmedTag ? 14 : 0) + 2,
-                  contentWidth
-                );
-              }
-
-              if (trimmedTag) {
-                ctx.fillStyle = foregroundColor || "#0f172a";
-                ctx.font = `700 ${Math.max(10, Math.min(13, Math.round(cellHeight * 0.095)))}px system-ui, -apple-system, sans-serif`;
-                ctx.textAlign = "center";
-                ctx.fillText(trimmedTag, x + cellWidth / 2, y + cellHeight - padY + 3, contentWidth);
-              }
+            if (retailSticker?.enabled) {
+              drawRetailStickerOnCanvas(ctx, {
+                x,
+                y,
+                width: cellWidth,
+                height: cellHeight,
+                config: retailSticker,
+                barcodeSource:
+                  barcodeImg && barcodeImg.complete && barcodeImg.naturalWidth > 0
+                    ? barcodeImg
+                    : null,
+                codeValue: userInput || "1234567890",
+                showCodeValue: showHumanText,
+                foregroundColor: foregroundColor || "#0f172a",
+                backgroundColor: backgroundColor || "#ffffff",
+                overrideCutGuides: showGridLines,
+              });
             } else {
-              // Fallback placeholder rendering
-              ctx.fillStyle = "#94a3b8";
-              ctx.font = "bold 12px monospace";
-              ctx.textAlign = "center";
-              ctx.fillText(`[ ${currentType}: ${userInput} ]`, x + cellWidth / 2, y + cellHeight / 2);
+              // Inner label padding
+              const padX = Math.round(cellWidth * 0.06);
+              const padY = Math.round(cellHeight * 0.08);
+              const contentWidth = cellWidth - padX * 2;
+              const contentHeight = cellHeight - padY * 2;
+
+              const trimmedTag = customLabelTag.trim();
+              if (barcodeImg && barcodeImg.complete && barcodeImg.naturalWidth > 0) {
+                // Calculate aspect-ratio fit for the barcode
+                const imgAspect = barcodeImg.naturalWidth / barcodeImg.naturalHeight;
+                let drawW = contentWidth;
+                let drawH = drawW / imgAspect;
+
+                const humanReserveH = showHumanText ? 18 : 0;
+                const tagReserveH = trimmedTag ? 18 : 0;
+                const maxAllowedH = Math.max(20, contentHeight - humanReserveH - tagReserveH);
+                if (drawH > maxAllowedH) {
+                  drawH = maxAllowedH;
+                  drawW = drawH * imgAspect;
+                }
+
+                const drawX = x + padX + (contentWidth - drawW) / 2;
+                const drawY = y + padY + (maxAllowedH - drawH) / 2;
+
+                ctx.drawImage(barcodeImg, drawX, drawY, drawW, drawH);
+
+                // Draw optional human-readable text code under barcode if enabled
+                if (showHumanText) {
+                  ctx.fillStyle = foregroundColor || "#0f172a";
+                  ctx.font = `bold ${Math.max(11, Math.min(15, Math.round(cellHeight * 0.11)))}px 'JetBrains Mono', monospace`;
+                  ctx.textAlign = "center";
+                  ctx.fillText(
+                    userInput || "1234567890",
+                    x + cellWidth / 2,
+                    y + cellHeight - padY - (trimmedTag ? 14 : 0) + 2,
+                    contentWidth
+                  );
+                }
+
+                if (trimmedTag) {
+                  ctx.fillStyle = foregroundColor || "#0f172a";
+                  ctx.font = `700 ${Math.max(10, Math.min(13, Math.round(cellHeight * 0.095)))}px system-ui, -apple-system, sans-serif`;
+                  ctx.textAlign = "center";
+                  ctx.fillText(trimmedTag, x + cellWidth / 2, y + cellHeight - padY + 3, contentWidth);
+                }
+              } else {
+                // Fallback placeholder rendering
+                ctx.fillStyle = "#94a3b8";
+                ctx.font = "bold 12px monospace";
+                ctx.textAlign = "center";
+                ctx.fillText(`[ ${currentType}: ${userInput} ]`, x + cellWidth / 2, y + cellHeight / 2);
+              }
             }
           } else {
             // Empty sticker indicator
@@ -223,7 +248,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
     } else {
       renderCells();
     }
-  }, [A4_WIDTH_PX, A4_HEIGHT_PX, barcodeCanvas, cols, rows, copies, showGridLines, showMargins, showHumanText, totalCells, foregroundColor, userInput, currentType, customLabelTag]);
+  }, [A4_WIDTH_PX, A4_HEIGHT_PX, barcodeCanvas, cols, rows, copies, showGridLines, showMargins, showHumanText, totalCells, foregroundColor, backgroundColor, userInput, currentType, customLabelTag, retailSticker]);
 
   useEffect(() => {
     if (isOpen) {
@@ -378,11 +403,16 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
               👁️
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base sm:text-lg font-black tracking-tight">A4 Sheet Print Preview</h2>
                 <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-blue-600/20 text-blue-400 border border-blue-500/30">
                   Canvas Grid • 210 × 297 mm
                 </span>
+                {retailSticker?.enabled && (
+                  <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-600/20 text-emerald-400 border border-emerald-500/30">
+                    Retail Sticker Active
+                  </span>
+                )}
               </div>
               <p className="text-[11px] text-slate-400">
                 Inspect how your barcodes align on standard A4 sticker paper before sending to physical printer.

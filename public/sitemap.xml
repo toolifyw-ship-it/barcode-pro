@@ -151,9 +151,63 @@
   </url>
   <url>
     <loc>__SITE_ORIGIN__/amazon-fba-fnsku-label-maker</loc>
-    <lastmod>2026-12-14</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/retail-mrp-sticker-generator</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/upi-qr-standee-generator</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/wifi-qr-card-generator</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/csv-mrp-barcode-label-generator</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/thermal-roll-barcode-label-pdf</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/4x6-shipping-label-generator</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/barcode-scan-verifier</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/jewelry-apparel-pharmacy-barcode-tags</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/csv-thermal-roll-mini-tag-batch-generator</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
   </url>
   <url>
     <loc>__SITE_ORIGIN__/gs1-supply-chain-labels</loc>

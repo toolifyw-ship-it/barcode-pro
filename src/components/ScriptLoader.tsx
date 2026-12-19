@@ -122,8 +122,7 @@ interface ScriptLoaderProps {
  * - Fires accurate SPA route page_view events without duplicating the initial mount hit
  */
 export const ScriptLoader: React.FC<ScriptLoaderProps> = ({ currentPath }) => {
-  const envMeta = (import.meta as unknown as { env?: Record<string, string | undefined> }).env || {};
-  const enableAdSense = envMeta.VITE_ENABLE_ADSENSE === "true";
+  const enableAdSense = SITE_CONFIG.enableAdSense;
   const gaMeasurementId = getActiveGaMeasurementId();
   const [consentFlags, setConsentFlags] = useState<StoredConsentFlags>(() => readConsentFlags());
   const lastTrackedPathRef = useRef<string | null>(null);
@@ -222,7 +221,7 @@ export const ScriptLoader: React.FC<ScriptLoaderProps> = ({ currentPath }) => {
         enabled={gaEnabled}
       />
 
-      {/* 2. Optional AdSense */}
+      {/* 2. Google AdSense (coexists with Adsterra when VITE_ENABLE_ADSENSE="true") */}
       <AfterInteractiveScript
         id="adsbygoogle-script"
         src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE_CONFIG.adsenseId}`}
@@ -231,7 +230,7 @@ export const ScriptLoader: React.FC<ScriptLoaderProps> = ({ currentPath }) => {
         enabled={enableAdSense}
       />
 
-      {/* 3. Adsterra Social Bar */}
+      {/* 3. Adsterra Social Bar (isolated singleton body injection) */}
       <AfterInteractiveScript
         id="adsterra-socialbar-script"
         src={SITE_CONFIG.adsterraSocialBarSrc}

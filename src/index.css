@@ -2,7 +2,7 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Orbitron", sans-serif;
+  --font-display: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
 *, *::before, *::after {
@@ -54,9 +54,10 @@ img, canvas, iframe, svg {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Orbitron', sans-serif;
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
   font-size: 18px;
-  font-weight: bold;
+  font-weight: 800;
+  letter-spacing: -0.04em;
   border: 1.5px solid #facc15;
   box-shadow: 0 4px 12px rgba(0,0,0,0.3);
 }
@@ -176,8 +177,8 @@ img, canvas, iframe, svg {
 #qrcode-canvas-wrapper {
   background: white;
   border-radius: 20px;
-  padding: 1.25rem;
-  min-height: 180px;
+  padding: 0.9rem;
+  min-height: 124px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -209,16 +210,16 @@ img, canvas, iframe, svg {
   overflow: hidden;
   width: 100%;
   max-width: 100%;
-  aspect-ratio: 1/1;
-  border-radius: 20px;
+  border-radius: 18px;
   margin: 0 auto;
 }
 
 #qrcode-canvas-wrapper canvas,
 #qrcode-canvas {
-  width: 100% !important;
+  width: auto !important;
   max-width: 100% !important;
   height: auto !important;
+  max-height: 210px !important;
   aspect-ratio: 1 / 1 !important;
   object-fit: contain !important;
   display: block;
@@ -232,12 +233,12 @@ img, canvas, iframe, svg {
   display: flex;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 1 / 1;
 }
 
 .barcode-canvas-wrapper canvas {
   max-width: 100% !important;
   height: auto !important;
+  max-height: 148px;
   object-fit: contain !important;
   display: block;
   margin: 0 auto;
@@ -249,27 +250,45 @@ img, canvas, iframe, svg {
     max-width: 100%;
     width: 100%;
     box-sizing: border-box;
-    padding: 1rem;
+    padding: 0.6rem;
+  }
+
+  .barcode-canvas-wrapper canvas {
+    max-height: 112px;
+  }
+
+  #qrcode-canvas-wrapper canvas,
+  #qrcode-canvas {
+    max-height: 150px !important;
   }
 }
 
 @media (max-width: 480px) {
   .barcode-canvas-wrapper {
-    padding: 0.5rem;
+    padding: 0.45rem;
     border-radius: 14px;
-    min-height: 140px;
+    min-height: 98px;
     max-width: 100%;
     width: 100%;
     box-sizing: border-box;
   }
 
+  .barcode-canvas-wrapper canvas {
+    max-height: 96px;
+  }
+
   #qrcode-canvas-wrapper {
     padding: 0.35rem !important; /* Optimized reduced padding for viewports below 480px */
     border-radius: 12px;
-    min-height: 120px;
+    min-height: 108px;
     max-width: 100%;
     width: 100%;
     box-sizing: border-box;
+  }
+
+  #qrcode-canvas-wrapper canvas,
+  #qrcode-canvas {
+    max-height: 126px !important;
   }
 
   #qrcode-canvas-wrapper .qr-control-toggle,
@@ -580,6 +599,13 @@ img {
   aspect-ratio: 728 / 90;
 }
 
+.ad-mobile-responsive {
+  min-height: 50px;
+  max-width: 320px;
+  width: 100%;
+  aspect-ratio: 320 / 50;
+}
+
 .ad-rectangle-responsive {
   min-height: 250px;
   max-width: 300px;
@@ -632,6 +658,83 @@ img {
   .barcode-preview-animate {
     animation: none !important;
   }
+}
+
+/* ==========================================================
+   MOBILE KEYBOARD & SHORT-VIEWPORT RESPONSIVE COMPACTION
+   Keeps focused input + live barcode preview visible together
+   across phone, tablet, laptop, and desktop screens.
+   ========================================================== */
+@media (max-height: 740px) and (min-width: 1024px) {
+  .barcode-canvas-wrapper {
+    min-height: 96px;
+    padding: 0.55rem;
+  }
+
+  .barcode-canvas-wrapper canvas {
+    max-height: 104px;
+  }
+
+  #qrcode-canvas-wrapper canvas,
+  #qrcode-canvas {
+    max-height: 140px !important;
+  }
+}
+
+html[data-keyboard-open="true"] .premium-header {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+html[data-keyboard-open="true"] .premium-header > div {
+  padding-top: 0.3rem !important;
+  padding-bottom: 0.3rem !important;
+}
+
+html[data-keyboard-open="true"] .shield-logo {
+  width: 30px !important;
+  height: 34px !important;
+  font-size: 15px !important;
+}
+
+html[data-keyboard-open="true"] .sticky-preview-bar {
+  top: 44px !important;
+  padding-top: 0.2rem;
+  padding-bottom: 0.35rem;
+  margin-bottom: 0.6rem;
+}
+
+@media (min-width: 640px) {
+  html[data-keyboard-open="true"] .sticky-preview-bar {
+    top: 46px !important;
+  }
+}
+
+html[data-keyboard-open="true"] .barcode-canvas-wrapper {
+  min-height: 62px !important;
+  padding: 0.25rem 0.5rem !important;
+  margin-bottom: 0 !important;
+  border-radius: 12px !important;
+}
+
+html[data-keyboard-open="true"] .barcode-canvas-wrapper canvas {
+  max-height: 54px !important;
+}
+
+html[data-keyboard-open="true"] #qrcode-canvas-wrapper {
+  min-height: 76px !important;
+  padding: 0.2rem !important;
+}
+
+html[data-keyboard-open="true"] #qrcode-canvas-wrapper canvas,
+html[data-keyboard-open="true"] #qrcode-canvas {
+  max-height: 68px !important;
+}
+
+html[data-keyboard-open="true"] [data-scannability-strip="true"],
+html[data-keyboard-open="true"] [data-recent-strip="true"],
+html[data-keyboard-open="true"] [data-cookie-dock="true"],
+html[data-keyboard-open="true"] [data-privacy-fab="true"] {
+  display: none !important;
 }
 
 /* Print Optimization */

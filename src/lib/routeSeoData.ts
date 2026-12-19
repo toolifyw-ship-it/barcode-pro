@@ -471,5 +471,77 @@ export const ROUTE_SEO_MAP: Record<string, RouteMetadata> = {
     type: "website",
     category: "BusinessApplication",
     breadcrumbLabel: "Warehouse SKU Generator"
+  },
+  "/retail-mrp-sticker-generator": {
+    title: "Free Retail MRP, Expiry & Barcode Sticker Maker - Barcoder Pro",
+    description:
+      "Create printable retail barcode stickers with Store Name, Product Title, MRP (INR/USD/EUR/GBP), Tax note, Batch/Lot, MFG & Expiry dates in PNG, SVG, A4 PDF, and ZPL/TSPL.",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "Retail MRP Sticker Maker"
+  },
+  "/upi-qr-standee-generator": {
+    title: "Free Printable UPI QR Standee Generator (A5/A4/Tent PDF) - Barcoder Pro",
+    description:
+      "Design printable UPI payment QR counter standees for GPay, PhonePe, Paytm & BHIM with custom store name, fixed amount option, color themes, and A5/A4/foldable table tent PDF exports.",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "UPI QR Standee Generator"
+  },
+  "/wifi-qr-card-generator": {
+    title: "Free Printable Guest Wi-Fi QR Card Generator (A5/A4 PDF) - Barcoder Pro",
+    description:
+      "Create printable Guest Wi-Fi QR cards for cafés, hotels, and offices with WPA/WPA2/WPA3, WEP, or open networks, SSID and password box, PNG, vector SVG, and foldable tent PDF exports.",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "Guest Wi-Fi QR Card Generator"
+  },
+  "/csv-mrp-barcode-label-generator": {
+    title: "Free CSV to Unique MRP Barcode Sticker A4 PDF Generator - Barcoder Pro",
+    description:
+      "Upload CSV or paste product rows to auto-generate unique retail MRP stickers with individual barcodes, titles, batch, MFG/EXP dates, and copy counts in multi-page A4 PDF booklets.",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "CSV MRP Label Generator"
+  },
+  "/thermal-roll-barcode-label-pdf": {
+    title: "Free Thermal Roll Barcode Label PDF Generator (50x25, 40x30, Custom) - Barcoder Pro",
+    description:
+      "Generate exact-size thermal roll barcode PDFs for Zebra, TSC, Xprinter, Rongta, and DYMO. Presets for 50x25mm, 38x25mm, 40x30mm, 75x50mm, 100x50mm, custom mm/in, 1-4 across, 300 DPI PNG, and ZPL/TSPL.",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "Thermal Roll PDF Generator"
+  },
+  "/4x6-shipping-label-generator": {
+    title: "Free 4x6 Shipping & Courier Label Builder (100x150mm PDF & ZPL) - Barcoder Pro",
+    description:
+      "Create printable 4x6 inch (100x150mm) shipping and courier labels with COD/Prepaid badges, From/To addresses, Order ID, weight, dimensions, Code 128 tracking barcode, PNG, and Zebra ZPL II export.",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "4x6 Shipping Label Builder"
+  },
+  "/barcode-scan-verifier": {
+    title: "Free Online Barcode Scan Verifier & 650nm Red Laser Test - Barcoder Pro",
+    description:
+      "Verify barcode and QR scannability before printing. Test 650nm red-laser contrast, quiet-zone pixel width, GS1 Mod-10 check digits, ink-bleed simulation, and optical photo decoding locally.",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "Barcode Scan Verifier"
+  },
+  "/jewelry-apparel-pharmacy-barcode-tags": {
+    title: "Jewelry, Apparel & Pharmacy Barcode Tags PDF - Barcoder Pro",
+    description:
+      "Create 55x12mm jewelry flag tags, 40x70mm apparel hang tags, and 38x25mm pharmacy vial labels in A4 PDF sheets, thermal PDF, and 300 DPI PNG.",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "Jewelry, Apparel & Pharmacy Tags"
+  },
+  "/csv-thermal-roll-mini-tag-batch-generator": {
+    title: "CSV to Thermal Roll PDF & Mini Tags Batch Maker - Barcoder Pro",
+    description:
+      "Import CSV rows to batch-print 50x25mm thermal roll PDFs, jewelry flag tags, apparel hang tags, and pharmacy vial labels with Shop Brand Kit auto-fill.",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "CSV Thermal & Mini Tag Batch"
   }
 };

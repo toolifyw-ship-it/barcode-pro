@@ -25,6 +25,13 @@ import {
 import { renderQRCode, renderBwipJs, renderJsBarcode } from "../lib/dynamicEngines";
 import { evaluatePasswordStrength, exportEncryptedVaultRawJson } from "../lib/vaultCrypto";
 import { VaultJsonBackup } from "./VaultJsonBackup";
+import {
+  drawRetailStickerOnCanvas,
+  formatRetailMrp,
+  hasRetailStickerData,
+  sanitizeRetailStickerConfig,
+  type RetailStickerConfig,
+} from "../lib/retailSticker";
 
 export type ProjectCategory =
   | "Retail SKU"
@@ -47,6 +54,7 @@ export interface SavedBarcodeProject {
   qrFrameStyle: string;
   qrFrameText: string;
   customLabelTag?: string;
+  retailSticker?: RetailStickerConfig;
   isFavorite: boolean;
   createdAt: number;
   updatedAt: number;
@@ -429,7 +437,27 @@ export const ProjectsDashboard: React.FC<ProjectsDashboardProps> = ({
 
       const cleanTag = (project.customLabelTag || "").trim();
       let exportCanvas: HTMLCanvasElement = tempCanvas;
-      if (cleanTag) {
+      if (project.retailSticker?.enabled && hasRetailStickerData(project.retailSticker)) {
+        const composite = document.createElement("canvas");
+        composite.width = 960;
+        composite.height = project.retailSticker.templateId === "compact_kirana" ? 480 : 570;
+        const ctx = composite.getContext("2d");
+        if (ctx) {
+          drawRetailStickerOnCanvas(ctx, {
+            x: 0,
+            y: 0,
+            width: composite.width,
+            height: composite.height,
+            config: project.retailSticker,
+            barcodeSource: tempCanvas,
+            codeValue: project.data,
+            showCodeValue: project.displayValue,
+            foregroundColor: project.foregroundColor || "#000000",
+            backgroundColor: project.backgroundColor || "#ffffff",
+          });
+          exportCanvas = composite;
+        }
+      } else if (cleanTag) {
         const tagHeight = Math.max(28, Math.round(tempCanvas.width * 0.1));
         const fontSize = Math.max(11, Math.min(18, Math.round(tempCanvas.width * 0.045)));
         const composite = document.createElement("canvas");
@@ -542,6 +570,7 @@ export const ProjectsDashboard: React.FC<ProjectsDashboardProps> = ({
             qrFrameStyle: typeof item.qrFrameStyle === "string" ? item.qrFrameStyle : "none",
             qrFrameText: typeof item.qrFrameText === "string" ? item.qrFrameText : "SCAN ME",
             customLabelTag: typeof item.customLabelTag === "string" ? item.customLabelTag.slice(0, 64) : "",
+            retailSticker: item.retailSticker ? sanitizeRetailStickerConfig(item.retailSticker) : undefined,
             isFavorite: Boolean(item.isFavorite),
             createdAt: typeof item.createdAt === "number" ? item.createdAt : Date.now(),
             updatedAt: typeof item.updatedAt === "number" ? item.updatedAt : Date.now(),
@@ -572,7 +601,10 @@ export const ProjectsDashboard: React.FC<ProjectsDashboardProps> = ({
         p.data.toLowerCase().includes(q) ||
         p.type.toLowerCase().includes(q) ||
         p.category.toLowerCase().includes(q) ||
-        (p.customLabelTag || "").toLowerCase().includes(q)
+        (p.customLabelTag || "").toLowerCase().includes(q) ||
+        (p.retailSticker?.productTitle || "").toLowerCase().includes(q) ||
+        (p.retailSticker?.storeName || "").toLowerCase().includes(q) ||
+        (p.retailSticker?.mrp || "").toLowerCase().includes(q)
       );
     })
     .sort((a, b) => {
@@ -1231,6 +1263,26 @@ export const ProjectsDashboard: React.FC<ProjectsDashboardProps> = ({
                         title={`Label Tag: ${project.customLabelTag.trim()}`}
                       >
                         🏷️ {project.customLabelTag.trim()}
+                      </div>
+                    )}
+                    {project.retailSticker?.enabled && hasRetailStickerData(project.retailSticker) && (
+                      <div
+                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border truncate ${
+                          isDarkMode
+                            ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                            : "bg-emerald-50 border-emerald-200 text-emerald-800"
+                        }`}
+                        title={[project.retailSticker.productTitle, project.retailSticker.mrp, project.retailSticker.expiryDate].filter(Boolean).join(" • ")}
+                      >
+                        {[
+                          project.retailSticker.productTitle,
+                          project.retailSticker.mrp
+                            ? formatRetailMrp(project.retailSticker.mrp, project.retailSticker.currency, "unicode")
+                            : "",
+                          project.retailSticker.expiryDate ? `EXP ${project.retailSticker.expiryDate}` : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" • ")}
                       </div>
                     )}
                   </div>

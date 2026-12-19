@@ -31,6 +31,15 @@
 - Developer JS SDK & Formulas: __SITE_ORIGIN__/developer-sdk
 - Saved Projects Vault: __SITE_ORIGIN__/saved-projects
 - Amazon FBA FNSKU Label Maker: __SITE_ORIGIN__/amazon-fba-fnsku-label-maker
+- Retail MRP & Expiry Sticker Maker: __SITE_ORIGIN__/retail-mrp-sticker-generator
+- UPI Payment QR Standee Generator (A5/A4/Tent PDF): __SITE_ORIGIN__/upi-qr-standee-generator
+- Guest Wi-Fi QR Card Generator (A5/A4/Tent PDF): __SITE_ORIGIN__/wifi-qr-card-generator
+- CSV to Unique MRP Sticker A4 PDF Generator: __SITE_ORIGIN__/csv-mrp-barcode-label-generator
+- Thermal Roll Barcode Label PDF Generator (50x25, 40x30, Custom): __SITE_ORIGIN__/thermal-roll-barcode-label-pdf
+- 4x6 Shipping & Courier Label Builder (100x150mm PDF & ZPL): __SITE_ORIGIN__/4x6-shipping-label-generator
+- Barcode Scan Verifier & 650nm Red Laser Test: __SITE_ORIGIN__/barcode-scan-verifier
+- Jewelry Flag Tag, Apparel Hang Tag & Pharmacy Vial Label Maker: __SITE_ORIGIN__/jewelry-apparel-pharmacy-barcode-tags
+- CSV to Thermal Roll PDF & Mini Tags Batch Maker: __SITE_ORIGIN__/csv-thermal-roll-mini-tag-batch-generator
 - Courier & Logistics Tracking Labels: __SITE_ORIGIN__/courier-logistics-barcode-labels
 - Warehouse Inventory Audit Scanner: __SITE_ORIGIN__/warehouse-inventory-audit-scanner
 - GS1 Supply Chain & Expiry Builder: __SITE_ORIGIN__/gs1-supply-chain-labels
@@ -42,5 +51,6 @@
 - Canonical Origin: __SITE_ORIGIN__/
 - Author & Technical Lead: Sukanta Singha (sukanta.singha786@gmail.com)
 - Author Verification Profile: __SITE_ORIGIN__/author
+- Official Product Hunt Listing: https://www.producthunt.com/products/barcoder-pro
 - Location: Berhampore, Murshidabad, West Bengal, India (PIN: 742101)
 

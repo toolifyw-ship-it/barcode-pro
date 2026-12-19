@@ -93,10 +93,10 @@ export const SmartPayloadTemplates: React.FC<SmartPayloadTemplatesProps> = ({
   ];
 
   return (
-    <div className="w-full max-w-full min-w-0 mb-3 space-y-2.5">
-      {/* Segmented Smart Template Selector - Contained with flex-wrap so zero horizontal scroll drift */}
+    <div className="w-full max-w-full min-w-0 mb-2.5 space-y-2">
+      {/* Segmented Smart Template Selector - Single compact row on mobile, wrapped on tablet/desktop */}
       <div
-        className={`flex flex-wrap items-center gap-1 p-1 rounded-xl border max-w-full ${
+        className={`flex flex-nowrap sm:flex-wrap items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto scrollbar-none ${
           isDarkMode ? 'bg-slate-900/70 border-slate-800' : 'bg-slate-100 border-slate-200'
         }`}
         role="tablist"

@@ -130,6 +130,285 @@ const USE_CASE_SPECS: Record<string, UseCaseSummarySpec> = {
       },
     ],
   },
+  "/retail-mrp-sticker-generator": {
+    badge: "Retail Packaging & MRP Label Suite",
+    title: "Free Retail MRP, Product Title & Expiry Barcode Sticker Generator",
+    subtitle:
+      "Design commercial retail barcode stickers featuring Store Name, Product Title, MRP (INR ₹, USD $, EUR €, GBP £), Incl. of all taxes note, Batch/Lot, MFG & Expiry dates with zero server uploads.",
+    targetPath: "/ean13-generator",
+    ctaLabel: "Open Retail MRP Sticker Builder",
+    specs: [
+      "Three ready-to-print retail sticker templates: Classic MRP Tag, Pharmacy Expiry Label, and Compact Kirana Sticker.",
+      "Instant exports in 300 DPI PNG, infinite-resolution True Vector SVG, single label PDF, A4 sticker sheets (24-up, 30-up, 40-up, 10-up), and multi-page Bulk A4 PDF booklets.",
+      "Built-in Zebra ZPL II and TSC TSPL thermal printer command generator for 50x30 mm direct thermal sticker rolls.",
+      "Full local browser privacy with Saved Projects Vault support and shareable ERP/spreadsheet query links (?stk=1&mrp=...&exp=...).",
+    ],
+    faqs: [
+      {
+        question: "Can I print the Indian Rupee symbol (₹) and Incl. of all taxes on barcode stickers?",
+        answer:
+          "Yes. The Retail Sticker Builder renders true Unicode ₹, $, €, and £ currency symbols across PNG, Vector SVG, single PDF, and A4 sticker sheet exports.",
+      },
+      {
+        question: "Which sticker layout is best for Kirana stores, supermarkets, and pharmacies?",
+        answer:
+          "Use Classic MRP Tag (24-up A4) for packaged consumer goods, Pharmacy Expiry Label for high-contrast Batch/MFG/EXP medical cartons, and Compact Kirana Sticker for 30-up/40-up small shelf tags.",
+      },
+      {
+        question: "Are my retail product prices and batch numbers uploaded to any server?",
+        answer:
+          "No. Every barcode, sticker canvas, SVG, PDF sheet, and thermal script renders 100% locally inside your browser memory.",
+      },
+    ],
+  },
+  "/upi-qr-standee-generator": {
+    badge: "Merchant Counter Payment Suite",
+    title: "Free Printable UPI Payment QR Standee Generator (A5, A4 & Foldable Tent PDF)",
+    subtitle:
+      "Build crisp counter payment standees for BHIM, Google Pay, PhonePe, and Paytm with your store name, UPI ID (VPA), optional fixed amount, brand color themes, and 100% private local PDF/PNG/SVG export.",
+    targetPath: "/?drawer=standee&tpl=upi_counter",
+    ctaLabel: "Open UPI QR Standee Builder",
+    specs: [
+      "Standards-compliant upi://pay?pa=...&pn=...&cu=INR QR payloads with High (H) error correction for reliable scanning on laminated acrylic standees.",
+      "Export print-ready A5 counter cards (148 x 210 mm), A4 wall posters (210 x 297 mm), or two-sided foldable A4 table tent PDFs with center crease line.",
+      "Choose from Royal Blue, Emerald Pay, Warm Saffron, and ink-saving Classic Black print themes with optional dashed scissor cut border.",
+      "Auto-saves active drafts and named shop standee presets locally in your browser so returning store owners never re-enter UPI details.",
+    ],
+    faqs: [
+      {
+        question: "Does this UPI QR standee work with Google Pay, PhonePe, Paytm, and BHIM?",
+        answer:
+          "Yes. Every standee encodes the official NPCI upi://pay deep-link specification supported by all major Indian UPI payment apps.",
+      },
+      {
+        question: "Can I print a two-sided table tent standee on regular A4 paper?",
+        answer:
+          "Yes. Select A4 Table Tent to download a portrait A4 PDF with the top half rotated 180 degrees and a dashed center fold line.",
+      },
+      {
+        question: "Is my UPI ID or store payment amount sent to any external server?",
+        answer:
+          "No. All QR generation, canvas rendering, and PDF/PNG/SVG exports run strictly inside your browser with zero uploads.",
+      },
+    ],
+  },
+  "/wifi-qr-card-generator": {
+    badge: "Hospitality & Guest Access Suite",
+    title: "Free Printable Guest Wi-Fi QR Card Generator (WPA/WPA2/WPA3 & Open Networks)",
+    subtitle:
+      "Create stylish Guest Wi-Fi QR cards and foldable table tents for cafés, restaurants, hotels, clinics, and offices so visitors connect instantly using their smartphone camera.",
+    targetPath: "/?drawer=standee&tpl=wifi_guest",
+    ctaLabel: "Open Guest Wi-Fi QR Builder",
+    specs: [
+      "Encodes standard WIFI:T:WPA|WEP|nopass;S:...;P:...;; payloads compatible with iOS Camera and Android built-in QR scanners.",
+      "Properly escapes special characters (\\, ;, ,, :, \") inside network SSIDs and passwords to prevent scan failures.",
+      "Displays both the scannable QR code and a clean readable SSID + Password box for laptops and manual entry.",
+      "Save multiple café, lobby, or office Wi-Fi cards locally and export in A5 Standee, A4 Poster, A4 Foldable Tent PDF, PNG, or Vector SVG.",
+    ],
+    faqs: [
+      {
+        question: "Will iPhone and Android cameras auto-join Wi-Fi from this QR card?",
+        answer:
+          "Yes. Modern iOS and Android cameras recognize the WIFI QR standard and prompt guests to join your network in one tap.",
+      },
+      {
+        question: "Can I create a Wi-Fi card for an open guest hotspot without a password?",
+        answer:
+          "Yes. Select Open (No Password) under Security to generate a password-free WIFI:T:nopass payload and clean Open Network label.",
+      },
+      {
+        question: "Is my Wi-Fi password uploaded anywhere when generating the card?",
+        answer:
+          "Never. Wi-Fi credentials stay strictly inside your browser memory and optional local storage presets.",
+      },
+    ],
+  },
+  "/csv-mrp-barcode-label-generator": {
+    badge: "Bulk Retail & Pharmacy Automation",
+    title: "Free CSV to Unique MRP Barcode Sticker A4 PDF Booklet Generator",
+    subtitle:
+      "Upload a CSV file or paste product rows to generate multi-page A4 PDF sticker booklets where every label prints its own unique barcode, product title, MRP, net weight, batch, MFG, EXP date, and copy count.",
+    targetPath: "/?drawer=csv-mrp",
+    ctaLabel: "Open CSV MRP Sticker Builder",
+    specs: [
+      "RFC-4180 client-side CSV parser with automatic column detection for barcode/SKU, product title, MRP, net weight, batch/lot, MFG, EXP, and copies.",
+      "Supports Auto-Detect format switching across EAN-13, UPC-A, EAN-8, Code 128, and QR codes with safe fallback to Code 128 on check-digit mismatches.",
+      "Renders per-row unique stickers across 24-up (3x8), 30-up (3x10), 40-up (4x10), and 10-up (2x5) A4 sticker sheets with Classic MRP, Pharmacy Expiry, and Compact Kirana templates.",
+      "Includes downloadable sample CSV template, row-1 live canvas preview, local template saving, and fast cached PDF rendering for up to 400 stickers per export.",
+    ],
+    faqs: [
+      {
+        question: "Can I print different quantities of each product in one A4 PDF?",
+        answer:
+          "Yes. Include a copies or qty column in your CSV to repeat each unique product sticker automatically without manual duplication.",
+      },
+      {
+        question: "What happens if one row has an invalid EAN-13 check digit?",
+        answer:
+          "The exporter safely falls back to Code 128 for that row so your entire bulk PDF booklet completes without crashing.",
+      },
+      {
+        question: "Does uploading my product inventory CSV transmit prices to a server?",
+        answer:
+          "No. CSV parsing, barcode rendering, and multi-page A4 PDF generation execute 100% locally inside your browser.",
+      },
+    ],
+  },
+  "/thermal-roll-barcode-label-pdf": {
+    badge: "Exact-Size Thermal Roll Printing",
+    title: "Free Thermal Roll Barcode Label PDF Generator (50x25, 40x30, Custom mm/in)",
+    subtitle:
+      "Export razor-sharp, exact-page-size thermal roll PDFs, 300 DPI PNGs, and ZPL II / TSPL printer commands for Zebra, TSC, Xprinter, Rongta, and DYMO label printers — with 1 to 4 labels across.",
+    targetPath: "/?drawer=thermal-roll",
+    ctaLabel: "Open Thermal Roll Builder",
+    specs: [
+      "Built-in presets for 50x25mm (2x1 in), 38x25mm (1.5x1 in), 40x30mm, 50x38mm, 75x50mm (3x2 in), 100x50mm (4x2 in), 100x150mm (4x6 in), plus custom mm or inch dimensions.",
+      "Supports 1-up, 2-up, 3-up, and 4-up multi-column roll layouts with adjustable horizontal gap, vertical gap, outer margins, and 1 to 200 copies per PDF.",
+      "Includes optional top product title, bottom MRP/price line, 90-degree label rotation, cut guides, and live true-scale liner strip preview.",
+      "Generates brand-ready ZPL II and TSPL command snippets alongside exact-dimension PDFs and 300 DPI PNG downloads with zero server uploads.",
+    ],
+    faqs: [
+      {
+        question: "Why should I use exact-size thermal roll PDF instead of A4 PDF?",
+        answer:
+          "Thermal printers feed continuous rolls of narrow stock such as 50x25mm or 40x30mm. Exporting an exact-size PDF prevents browser scaling shrinkage and misaligned gaps.",
+      },
+      {
+        question: "Can I print two barcodes side-by-side on a dual-column roll?",
+        answer:
+          "Yes. Select 2 Up (Dual Roll) and set your column gap in millimeters; Barcoder Pro automatically calculates the total roll width and exports multi-copy rows cleanly.",
+      },
+      {
+        question: "Which thermal printer brands are supported?",
+        answer:
+          "The builder outputs exact-size PDFs and 300 DPI PNGs compatible with any printer driver, plus ZPL II and TSPL snippets for Zebra, TSC, Xprinter, Rongta, TVS LP, and DYMO models.",
+      },
+    ],
+  },
+  "/4x6-shipping-label-generator": {
+    badge: "E-Commerce & Courier Dispatch",
+    title: "Free 4x6 Shipping & Courier Label Builder (100x150mm PDF, PNG & ZPL II)",
+    subtitle:
+      "Design clean, carrier-ready 4x6 inch (100x150mm) parcel shipping labels featuring COD/Prepaid badges, From/To addresses, Order ID, weight, dimensions, fragile badge, and crisp Code 128 AWB tracking barcodes.",
+    targetPath: "/?drawer=shipping",
+    ctaLabel: "Open 4x6 Shipping Builder",
+    specs: [
+      "Standard 100x150mm (4x6 in) thermal PDF output scaled accurately for desktop courier printers and warehouse dispatch stations.",
+      "Dedicated fields for COD or Prepaid status badge, COD amount, courier name, order ID, package weight, dimensions, fragile mark, and return-address auto-save.",
+      "Renders scannable Code 128 AWB tracking barcodes with 1-click sync back to the main Barcoder Pro studio and scannability contrast checker.",
+      "Downloads high-resolution 800x1200 PNG and copies 203 DPI Zebra ZPL II code directly in your browser with zero customer data leaving your device.",
+    ],
+    faqs: [
+      {
+        question: "Are customer addresses uploaded to a cloud database?",
+        answer:
+          "No. Sender and recipient addresses stay 100% inside your browser memory, with optional local storage persistence only for your own return address convenience.",
+      },
+      {
+        question: "Can I print COD and Prepaid courier labels separately?",
+        answer:
+          "Yes. Toggle between COD (with collection amount) and Prepaid badges instantly to make sorting easier for courier pickup staff.",
+      },
+      {
+        question: "Does the 4x6 shipping label export Zebra ZPL II commands?",
+        answer:
+          "Yes. Copy the generated 203 DPI ZPL II snippet in one click for direct printing on Zebra ZD/GK and compatible thermal label printers.",
+      },
+    ],
+  },
+  "/barcode-scan-verifier": {
+    badge: "Pre-Print Quality Verification",
+    title: "Free Online Barcode Scan Verifier & 650nm Red-Laser Decode Test",
+    subtitle:
+      "Catch unreadable labels before printing a full roll. Run multi-pass optical decode verification, check left and right quiet-zone margins in pixels, validate GS1 check digits, and simulate thermal ink bleed right inside your browser.",
+    targetPath: "/?drawer=verify",
+    ctaLabel: "Open Scan Verifier Tool",
+    specs: [
+      "Multi-pass optical verification tests Standard Decode, 650nm Red-Laser reflectance channel, Thermal Ink Bleed blur simulation, and Minimal Quiet-Zone stress checks.",
+      "Measures true left/right quiet-zone pixel buffers and rendered luminance contrast directly from the generated canvas without uploading images.",
+      "Verifies GS1 Modulo-10 check digits mathematically across EAN-13, EAN-8, UPC-A, ITF-14, and ISBN-13 barcodes.",
+      "Supports uploading camera photos of printed stickers to verify real-world scannability and load decoded codes back into the studio in one click.",
+    ],
+    faqs: [
+      {
+        question: "Why can a red barcode scan on my phone screen yet fail at a billing counter?",
+        answer:
+          "Retail handheld laser scanners shine 630 to 660 nm red light. Red, orange, or yellow bars reflect red laser light similarly to white paper, so the scanner sees zero contrast.",
+      },
+      {
+        question: "What quiet-zone margin does a linear retail barcode require?",
+        answer:
+          "GS1 standards require clear unprinted white space on both the left and right sides of the bars (at least 10x the narrowest bar width) so the scanner can detect start and stop patterns.",
+      },
+      {
+        question: "Can I test a photo of an already printed label sticker?",
+        answer:
+          "Yes. Inside the Scan Verify tab, upload any label photo to decode the printed barcode locally in Chromium browsers and verify payload accuracy.",
+      },
+    ],
+  },
+  "/jewelry-apparel-pharmacy-barcode-tags": {
+    badge: "Specialty Mini Label Presets",
+    title: "Jewelry Flag Tag, Apparel Hang Tag & Pharmacy Vial Label Maker",
+    subtitle:
+      "Print precision mini barcode labels tailored for jewelry showrooms, clothing boutiques, and medical dispensaries. Generate 55x12mm butterfly jewelry tags (54-up A4), 40x70mm punched apparel hang tags (12-up A4), and 38x25mm Rx pharmacy vial labels (36-up A4) with exact thermal roll PDFs and shareable team preset links.",
+    targetPath: "/?drawer=mini-tags",
+    ctaLabel: "Open Mini Tags Studio",
+    specs: [
+      "55 x 12 mm Jewelry Flag Tag layout with center fold line indicator, 916 purity/karat badge, net weight, HUID Hallmark code, and Code 128 SKU bar.",
+      "40 x 70 mm Boutique Apparel Hang Tag with optional punch-hole guide, crisp size block, fabric/care metadata, bold MRP, and scan-ready barcode.",
+      "38 x 25 mm Pharmacy Vial & Blister Label featuring an Rx header bar, dosage notes, batch number, expiry date, MRP, and crisp dispensary barcode.",
+      "Exports A4 multi-up PDF sticker booklets, exact single-tag thermal roll PDFs, 300 DPI PNGs, and one-click shareable team preset URLs.",
+    ],
+    faqs: [
+      {
+        question: "How many 55x12mm jewelry flag tags fit on a single A4 sheet?",
+        answer:
+          "The A4 jewelry sheet preset arranges 3 columns by 18 rows for 54 butterfly/dumbbell flag tags per page, complete with optional cut borders and center fold guides.",
+      },
+      {
+        question: "Can I print these mini labels on a direct thermal roll printer?",
+        answer:
+          "Yes. Click the Thermal PDF export button inside the Mini Tags tab to generate a multi-page vector-crisp PDF sized to exact 55x12mm, 40x70mm, or 38x25mm roll dimensions.",
+      },
+      {
+        question: "Can store managers share a pre-configured mini tag template with billing staff?",
+        answer:
+          "Yes. Use the Share Preset Link button in Mini Tags or Step 1 to copy a URL containing your exact barcode type, payload, fields, and print options for one-click loading on any team computer.",
+      },
+    ],
+  },
+  "/csv-thermal-roll-mini-tag-batch-generator": {
+    badge: "Batch CSV Thermal & Specialty Tags",
+    title: "CSV to Thermal Roll PDF & Jewelry / Apparel / Pharmacy Batch Maker",
+    subtitle:
+      "Turn any inventory spreadsheet CSV into hundreds of scan-ready barcodes across 50x25mm or 40x30mm thermal roll PDFs (1-up or 2-up), 55x12mm jewelry flag tags, 40x70mm apparel hang tags, and 38x25mm pharmacy vial labels—with one-click Shop Brand Kit auto-fill.",
+    targetPath: "/?drawer=csv-thermal",
+    ctaLabel: "Open CSV Thermal & Mini Batch",
+    specs: [
+      "RFC-4180 CSV parser auto-maps barcode, product title, MRP/price, purity/size/dosage, batch/weight, EXP/HUID/care, and per-row copy quantities.",
+      "Exports exact-size 203 DPI thermal roll PDFs (50x25mm, 38x25mm, 40x30mm, 50x38mm, 75x50mm, 100x50mm) with 1-across or 2-across twin roll rows.",
+      "Batch-prints CSV rows directly into Specialty Mini Tags (Jewelry Flag Tag 54-up, Apparel Hang Tag 12-up, Pharmacy Vial 36-up) on A4 sheets or exact roll PDFs.",
+      "Integrates with Saved Shop Brand Kit so your store name, currency symbol, tax line, and default thermal roll preset auto-fill every batch run.",
+    ],
+    faqs: [
+      {
+        question: "Can I print different copy counts for each product in one CSV batch?",
+        answer:
+          "Yes. Include a copies or qty column in your CSV file so Barcoder Pro automatically expands each unique barcode and metadata row by its exact label count up to 400 labels per batch.",
+      },
+      {
+        question: "Does the CSV batch generator support 2-across twin thermal label rolls?",
+        answer:
+          "Yes. Switch Labels Across Roll to 2-Across in Thermal Roll mode to output double-width roll pages formatted cleanly for 50x25mm, 38x25mm, and 40x30mm two-column rolls.",
+      },
+      {
+        question: "How does Saved Shop Brand Kit speed up repeat CSV label runs?",
+        answer:
+          "Save your Shop Name, currency prefix, default thermal size, and mini tag style once in the Shop Brand Kit bar to auto-fill Retail MRP, Thermal Roll, Mini Tags, CSV Batch, Standees, and Shipping labels automatically.",
+      },
+    ],
+  },
 };
 
 const BLOG_ARTICLE_SPECS: Record<string, BlogSummarySpec> = {
@@ -511,6 +790,11 @@ function buildFooterHtml(): string {
       <a href="/blog" style="color: #93c5fd; margin: 0 8px;">Blog</a>
       <a href="/faq" style="color: #93c5fd; margin: 0 8px;">FAQ</a>
     </nav>
+    <div style="margin: 12px auto 14px auto;">
+      <a href="https://www.producthunt.com/products/barcoder-pro?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-barcoder-pro" target="_blank" rel="noopener noreferrer" style="display: inline-block; max-width: 100%;">
+        <img alt="Barcoder Pro - Free Barcode &amp; QR Code Generator Online | Product Hunt" width="250" height="54" loading="lazy" decoding="async" style="max-width: 100%; height: auto; border-radius: 8px;" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1371603&amp;theme=light&amp;t=1797702521023" />
+      </a>
+    </div>
     <p>&copy; 2026 Barcoder Pro. All Rights Reserved. Created by Sukanta Singha, Berhampore, Murshidabad, West Bengal, India (PIN: 742101).</p>
   </footer>`;
 }
@@ -821,6 +1105,7 @@ export function buildPrerenderedRouteLdJson(
       },
       foundingDate: "2024",
       areaServed: "Worldwide",
+      sameAs: ["https://www.producthunt.com/products/barcoder-pro"],
     },
     {
       "@type": "WebSite",

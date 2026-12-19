@@ -149,7 +149,7 @@ const HouseFallbackSlot: React.FC<{
 
   if (variant === "native") {
     return (
-      <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="w-full min-h-[80px] grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch">
         <button
           type="button"
           onClick={() => go("/bulk-barcode-generator")}
@@ -345,10 +345,10 @@ export const AdsterraAdSlot: React.FC<{
 
   const sizeClass =
     fallbackVariant === "rectangle"
-      ? "w-full max-w-[300px] min-h-[250px]"
+      ? "w-full max-w-[300px] min-h-[250px] h-[250px]"
       : fallbackVariant === "leaderboard"
-        ? "w-full max-w-[728px] min-h-[90px]"
-        : "w-full max-w-[320px] min-h-[50px]";
+        ? "w-full max-w-[728px] min-h-[90px] h-[90px]"
+        : "w-full max-w-[320px] min-h-[50px] h-[50px]";
 
   return (
     <div
@@ -383,7 +383,7 @@ export const AdsterraAdSlot: React.FC<{
 };
 
 /**
- * 300x250 Medium Rectangle Banner (Paused by default to protect 2-unit CPM)
+ * 300x250 Medium Rectangle Banner (Live by default; toggleable from Owner Dashboard)
  */
 export const AdsterraRectangle300x250: React.FC<AdProps> = ({
   className = "",
@@ -412,7 +412,7 @@ export const AdsterraRectangle300x250: React.FC<AdProps> = ({
 };
 
 /**
- * Responsive Header/Footer Banner (Paused by default; uses matchMedia so hidden 0x0 slots never mount)
+ * Responsive Header/Footer Banner (Live by default; uses matchMedia so hidden 0x0 slots never mount)
  */
 export const AdsterraResponsiveBanner: React.FC<AdProps> = ({
   className = "",
@@ -440,35 +440,37 @@ export const AdsterraResponsiveBanner: React.FC<AdProps> = ({
         Sponsored Partner Slot
       </span>
 
-      {isDesktop ? (
-        <div className="flex justify-center items-center ad-banner-responsive bg-slate-900/40 border border-slate-800/60 rounded-xl overflow-hidden shadow-xs">
-          <AdsterraAdSlot
-            adKey="c123a9382995bc40acd2e0aeb9965d63"
-            width={728}
-            height={90}
-            title="Sponsored 728x90"
-            fallbackVariant="leaderboard"
-            onNavigateInternal={onNavigateInternal}
-          />
-        </div>
-      ) : (
-        <div className="flex justify-center items-center w-full max-w-[320px] min-h-[50px] bg-slate-900/40 border border-slate-800/60 rounded-lg overflow-hidden shadow-xs">
-          <AdsterraAdSlot
-            adKey="348725a6605e3b48ff87a73a267311e2"
-            width={320}
-            height={50}
-            title="Sponsored 320x50"
-            fallbackVariant="mobile"
-            onNavigateInternal={onNavigateInternal}
-          />
-        </div>
-      )}
+      <div className="w-full flex justify-center items-center min-h-[50px] md:min-h-[90px]">
+        {isDesktop ? (
+          <div className="flex justify-center items-center ad-banner-responsive bg-slate-900/40 border border-slate-800/60 rounded-xl overflow-hidden shadow-xs">
+            <AdsterraAdSlot
+              adKey="c123a9382995bc40acd2e0aeb9965d63"
+              width={728}
+              height={90}
+              title="Sponsored 728x90"
+              fallbackVariant="leaderboard"
+              onNavigateInternal={onNavigateInternal}
+            />
+          </div>
+        ) : (
+          <div className="flex justify-center items-center ad-mobile-responsive bg-slate-900/40 border border-slate-800/60 rounded-lg overflow-hidden shadow-xs">
+            <AdsterraAdSlot
+              adKey="348725a6605e3b48ff87a73a267311e2"
+              width={320}
+              height={50}
+              title="Sponsored 320x50"
+              fallbackVariant="mobile"
+              onNavigateInternal={onNavigateInternal}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 };
 
 /**
- * Native Adsterra Banner (Paused by default to protect 2-unit CPM)
+ * Native Adsterra Banner (Live by default; toggleable from Owner Dashboard)
  */
 export const AdsterraNativeBanner: React.FC<AdProps> = ({
   className = "",
@@ -513,7 +515,7 @@ export const AdsterraNativeBanner: React.FC<AdProps> = ({
       </span>
       <div
         ref={containerRef}
-        className="w-full max-w-4xl min-h-[96px] bg-slate-900/30 border border-slate-800/50 rounded-xl p-3 flex flex-col items-center justify-center overflow-hidden"
+        className="w-full max-w-4xl min-h-[108px] bg-slate-900/30 border border-slate-800/50 rounded-xl p-3 flex flex-col items-center justify-center overflow-hidden"
       >
         {showFallback ? (
           <HouseFallbackSlot variant="native" onNavigateInternal={onNavigateInternal} />

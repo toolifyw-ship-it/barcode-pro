@@ -124,6 +124,15 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
         routePath === '/sku-generator' ||
         routePath === '/developer-sdk' ||
         routePath === '/amazon-fba-fnsku-label-maker' ||
+        routePath === '/retail-mrp-sticker-generator' ||
+        routePath === '/upi-qr-standee-generator' ||
+        routePath === '/wifi-qr-card-generator' ||
+        routePath === '/csv-mrp-barcode-label-generator' ||
+        routePath === '/thermal-roll-barcode-label-pdf' ||
+        routePath === '/4x6-shipping-label-generator' ||
+        routePath === '/barcode-scan-verifier' ||
+        routePath === '/jewelry-apparel-pharmacy-barcode-tags' ||
+        routePath === '/csv-thermal-roll-mini-tag-batch-generator' ||
         routePath === '/gs1-supply-chain-labels' ||
         routePath === '/courier-logistics-barcode-labels' ||
         routePath === '/warehouse-inventory-audit-scanner' ||

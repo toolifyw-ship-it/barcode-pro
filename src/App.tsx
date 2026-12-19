@@ -67,6 +67,18 @@ import {
   exportBulkA4PdfBooklet,
   exportBulkVectorSvgZip,
 } from "./lib/bulkExporters";
+import { ScannabilityCheckerCard } from "./components/ScannabilityCheckerCard";
+import { ProStudioTabs } from "./components/ProStudioTabs";
+import { RecentBarcodesStrip } from "./components/RecentBarcodesStrip";
+import {
+  DEFAULT_RETAIL_STICKER_CONFIG,
+  decodeRetailStickerQueryParams,
+  encodeRetailStickerQueryParams,
+  formatRetailMrp,
+  hasRetailStickerData,
+  sanitizeRetailStickerConfig,
+  type RetailStickerConfig,
+} from "./lib/retailSticker";
 import type { ReferralState } from "./components/ReferralModal";
 import type { SavedBarcodeProject, ProjectCategory } from "./components/ProjectsDashboard";
 import {
@@ -595,6 +607,10 @@ export default function App() {
         if (rawTag !== null) {
           setCustomLabelTag(rawTag.trim().slice(0, 64));
         }
+        const decodedSticker = decodeRetailStickerQueryParams(params);
+        if (decodedSticker) {
+          setRetailSticker((prev) => sanitizeRetailStickerConfig({ ...prev, ...decodedSticker }));
+        }
       }
       setCurrentPath(cleanPathname);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -946,8 +962,10 @@ export default function App() {
   const csvFileInputRef = useRef<HTMLInputElement | null>(null);
   const [isDraggingCsv, setIsDraggingCsv] = useState<boolean>(false);
 
-  // Automatically adjust default scaleFactor on mount or when viewport size shifts
+  // Automatically adjust default scaleFactor on mount or when viewport size shifts (unless pinned by shared preset URL)
+  const hasUrlScaleOverrideRef = useRef<boolean>(false);
   useEffect(() => {
+    if (hasUrlScaleOverrideRef.current) return;
     setScaleFactor(recommendedDefaultScale);
   }, [recommendedDefaultScale]);
 
@@ -956,6 +974,9 @@ export default function App() {
   const [backgroundColor, setBackgroundColor] = useState<string>("#ffffff");
   const [displayValue, setDisplayValue] = useState<boolean>(true);
   const [customLabelTag, setCustomLabelTag] = useState<string>("");
+  const [retailSticker, setRetailSticker] = useState<RetailStickerConfig>(() => ({
+    ...DEFAULT_RETAIL_STICKER_CONFIG,
+  }));
   const [downloadFormat, setDownloadFormat] = useState<"png" | "svg" | "pdf">("png");
   const [historySearchQuery, setHistorySearchQuery] = useState<string>("");
 
@@ -1011,6 +1032,17 @@ export default function App() {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [didAutoFormat, setDidAutoFormat] = useState<boolean>(false);
   const [formatError, setFormatError] = useState<boolean>(false);
+
+  // Auto-save valid entered barcodes after brief typing pause so returning shop owners get 1-click restore
+  useEffect(() => {
+    const clean = userInput.trim();
+    if (clean.length < 3 || formatError) return;
+    const timer = window.setTimeout(() => {
+      saveToHistory(clean, currentType);
+    }, 1400);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userInput, currentType, formatError]);
 
   // Ratings states - zero mock numbers, real count from customReviews / localStorage
   const [avgRating, setAvgRating] = useState<number>(5.0);
@@ -1108,6 +1140,13 @@ export default function App() {
       const rawFg = params.get("fg");
       const rawBg = params.get("bg");
       const rawTag = params.get("tag") ?? params.get("label");
+      const rawScale = params.get("scale");
+      const parsedScale = rawScale ? Number(rawScale) : NaN;
+      const hasValidScale = Number.isInteger(parsedScale) && parsedScale >= 1 && parsedScale <= 5;
+      const rawDisp = params.get("disp");
+      const hasValidDisp = rawDisp === "0" || rawDisp === "1";
+      const rawEcc = (params.get("ecc") || "").trim().toUpperCase();
+      const hasValidEcc = rawEcc === "L" || rawEcc === "M" || rawEcc === "Q" || rawEcc === "H";
 
       const normalizedType =
         rawType === "UPCA" ? "UPC" : rawType === "GS1-128" ? "GS1_128" : rawType;
@@ -1115,7 +1154,17 @@ export default function App() {
         ? normalizedType
         : null;
 
-      if (validType || rawData || rawTag !== null) {
+      const decodedSticker = decodeRetailStickerQueryParams(params);
+
+      if (
+        validType ||
+        rawData ||
+        rawTag !== null ||
+        decodedSticker ||
+        hasValidScale ||
+        hasValidDisp ||
+        hasValidEcc
+      ) {
         const cleanPath = currentPath.length > 1 && currentPath.endsWith("/")
           ? currentPath.slice(0, -1)
           : currentPath;
@@ -1138,6 +1187,19 @@ export default function App() {
         }
         if (rawTag !== null) {
           setCustomLabelTag(rawTag.trim().slice(0, 64));
+        }
+        if (hasValidScale) {
+          hasUrlScaleOverrideRef.current = true;
+          setScaleFactor(parsedScale);
+        }
+        if (hasValidDisp) {
+          setDisplayValue(rawDisp === "1");
+        }
+        if (hasValidEcc) {
+          setQrErrorCorrectionLevel(rawEcc as "L" | "M" | "Q" | "H");
+        }
+        if (decodedSticker) {
+          setRetailSticker((prev) => sanitizeRetailStickerConfig({ ...prev, ...decodedSticker }));
         }
         workspaceHydratedRef.current = true;
         return;
@@ -1174,6 +1236,9 @@ export default function App() {
           if (typeof parsed.customLabelTag === "string") {
             setCustomLabelTag(parsed.customLabelTag.slice(0, 64));
           }
+          if (parsed.retailSticker && typeof parsed.retailSticker === "object") {
+            setRetailSticker(sanitizeRetailStickerConfig(parsed.retailSticker));
+          }
         }
       }
     } catch (err) {
@@ -1209,11 +1274,12 @@ export default function App() {
           foregroundColor,
           backgroundColor,
           customLabelTag: customLabelTag.trim().slice(0, 64),
+          retailSticker,
           updatedAt: Date.now(),
         })
       );
     } catch {}
-  }, [userInput, currentType, foregroundColor, backgroundColor, customLabelTag, isVaultLockEnabled]);
+  }, [userInput, currentType, foregroundColor, backgroundColor, customLabelTag, retailSticker, isVaultLockEnabled]);
 
   useEffect(() => {
     try {
@@ -1405,6 +1471,7 @@ export default function App() {
       qrFrameStyle,
       qrFrameText,
       customLabelTag: customLabelTag.trim().slice(0, 64),
+      retailSticker: hasRetailStickerData(retailSticker) || retailSticker.enabled ? retailSticker : undefined,
       isFavorite: markFavorite,
       createdAt: now,
       updatedAt: now,
@@ -1441,6 +1508,11 @@ export default function App() {
     setScaleFactor(project.scaleFactor || 2);
     setDisplayValue(project.displayValue ?? true);
     setCustomLabelTag((project.customLabelTag || "").slice(0, 64));
+    if (project.retailSticker) {
+      setRetailSticker(sanitizeRetailStickerConfig(project.retailSticker));
+    } else {
+      setRetailSticker({ ...DEFAULT_RETAIL_STICKER_CONFIG });
+    }
     if (project.qrErrorCorrectionLevel) {
       setQrErrorCorrectionLevel(project.qrErrorCorrectionLevel);
     }
@@ -1508,14 +1580,27 @@ export default function App() {
     if (cleanTag) {
       params.set("tag", cleanTag);
     }
+    if (scaleFactor !== 2) {
+      params.set("scale", String(scaleFactor));
+    }
+    if (!displayValue) {
+      params.set("disp", "0");
+    }
+    if (currentType === "QR" && qrErrorCorrectionLevel !== "H") {
+      params.set("ecc", qrErrorCorrectionLevel);
+    }
+    const stickerParams = encodeRetailStickerQueryParams(retailSticker);
+    for (const [k, v] of Object.entries(stickerParams)) {
+      params.set(k, v);
+    }
     const shareUrl = `${getBaseUrl()}${targetRoute}?${params.toString()}`;
     try {
       if (navigator.clipboard) {
         await navigator.clipboard.writeText(shareUrl);
         showToast(
-          cleanTag
-            ? "🔗 Direct Barcode Link + Custom Tag copied! Paste anywhere or in Excel / Google Sheets."
-            : "🔗 Direct Barcode Link copied! Paste anywhere or in Excel / Google Sheets."
+          cleanTag || retailSticker.enabled
+            ? "🔗 Shareable Preset Link (with Tag & Sticker settings) copied for instant team reuse!"
+            : "🔗 Shareable Preset Link copied! Share with your team or paste in Excel / Google Sheets."
         );
       } else {
         showToast(`🔗 Link ready: ${shareUrl}`);
@@ -1647,6 +1732,71 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [clipboardBadgeEvent, setClipboardBadgeEvent] = useState<ClipboardCopyEvent | null>(null);
   const [isPreviewAnimating, setIsPreviewAnimating] = useState<boolean>(true);
+
+  // Detect active mobile/tablet software keyboard or text input focus to keep live preview + active input visible together
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let blurTimer: number | null = null;
+
+    const isEditableElement = (el: EventTarget | null): boolean => {
+      if (!(el instanceof HTMLElement)) return false;
+      const tag = el.tagName;
+      if (tag === "TEXTAREA" || tag === "SELECT") return true;
+      if (tag === "INPUT") {
+        const type = (el as HTMLInputElement).type?.toLowerCase() || "text";
+        return !["button", "checkbox", "radio", "range", "color", "file", "submit", "reset"].includes(type);
+      }
+      return el.isContentEditable;
+    };
+
+    const syncKeyboardState = () => {
+      const vv = window.visualViewport;
+      const narrowViewport = window.innerWidth < 1024;
+      const shrunkByKeyboard = vv ? vv.height < window.innerHeight * 0.8 : false;
+      const focusedEditable = isEditableElement(document.activeElement);
+      const shouldCompact = narrowViewport && (shrunkByKeyboard || focusedEditable);
+
+      if (shouldCompact) {
+        document.documentElement.setAttribute("data-keyboard-open", "true");
+      } else {
+        document.documentElement.removeAttribute("data-keyboard-open");
+      }
+    };
+
+    const handleFocusIn = (e: FocusEvent) => {
+      if (blurTimer) {
+        window.clearTimeout(blurTimer);
+        blurTimer = null;
+      }
+      if (!isEditableElement(e.target)) return;
+      syncKeyboardState();
+      if (window.innerWidth < 1024 && e.target instanceof HTMLElement) {
+        const target = e.target;
+        window.setTimeout(() => {
+          target.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 160);
+      }
+    };
+
+    const handleFocusOut = () => {
+      if (blurTimer) window.clearTimeout(blurTimer);
+      blurTimer = window.setTimeout(syncKeyboardState, 160);
+    };
+
+    document.addEventListener("focusin", handleFocusIn);
+    document.addEventListener("focusout", handleFocusOut);
+    window.addEventListener("resize", syncKeyboardState);
+    window.visualViewport?.addEventListener("resize", syncKeyboardState);
+
+    return () => {
+      if (blurTimer) window.clearTimeout(blurTimer);
+      document.removeEventListener("focusin", handleFocusIn);
+      document.removeEventListener("focusout", handleFocusOut);
+      window.removeEventListener("resize", syncKeyboardState);
+      window.visualViewport?.removeEventListener("resize", syncKeyboardState);
+      document.documentElement.removeAttribute("data-keyboard-open");
+    };
+  }, []);
 
   // --- A4 Sheet Label Printer State Declarations ---
   const [isSheetModalOpen, setIsSheetModalOpen] = useState<boolean>(false);
@@ -2987,7 +3137,10 @@ export default function App() {
     return processed;
   };
 
-  const buildTrueVectorSVG = async (fallbackCanvas: HTMLCanvasElement): Promise<string> => {
+  const buildTrueVectorSVG = async (
+    fallbackCanvas: HTMLCanvasElement,
+    skipCustomTag = false
+  ): Promise<string> => {
     const processedData = resolveSanitizedPayloadForExport();
     try {
       let svgMarkup = "";
@@ -3078,7 +3231,9 @@ export default function App() {
       }
 
       if (svgMarkup) {
-        return appendVectorTagToSvg(svgMarkup, customLabelTag, foregroundColor, backgroundColor);
+        return skipCustomTag
+          ? svgMarkup
+          : appendVectorTagToSvg(svgMarkup, customLabelTag, foregroundColor, backgroundColor);
       }
     } catch (err) {
       console.warn("True vector SVG engine fallback:", err);
@@ -3857,6 +4012,7 @@ export default function App() {
         showCutGuides: bulkPdfCutGuides,
         customPrefix: bulkCustomPrefix,
         customLabelTag,
+        retailSticker: retailSticker.enabled ? retailSticker : undefined,
         onProgress: (current, total) => {
           setZipProgress({ current, total, label: "Building A4 PDF Booklet" });
         },
@@ -5375,13 +5531,22 @@ export default function App() {
                     />
                     Cut Guides
                   </label>
-                  {customLabelTag.trim() && (
+                  {customLabelTag.trim() && !retailSticker.enabled && (
                     <span className={`text-[10px] px-2.5 py-1 rounded-lg border font-medium truncate max-w-[220px] ${
                       isDarkMode
                         ? "bg-slate-900/80 border-slate-700 text-amber-300"
                         : "bg-amber-50 border-amber-200 text-amber-800"
                     }`} title={customLabelTag.trim()}>
                       🏷️ Tag: {customLabelTag.trim()}
+                    </span>
+                  )}
+                  {retailSticker.enabled && (
+                    <span className={`text-[10px] px-2.5 py-1 rounded-lg border font-bold truncate max-w-[260px] ${
+                      isDarkMode
+                        ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
+                        : "bg-emerald-50 border-emerald-300 text-emerald-800"
+                    }`} title="Retail Sticker Mode active for Bulk A4 PDF">
+                      Retail Sticker: {[retailSticker.productTitle, retailSticker.mrp ? formatRetailMrp(retailSticker.mrp, retailSticker.currency, "unicode") : ""].filter(Boolean).join(" • ") || "Enabled"}
                     </span>
                   )}
                 </div>
@@ -5739,6 +5904,7 @@ export default function App() {
             qrFrameStyle,
             qrFrameText,
             customLabelTag: customLabelTag.trim().slice(0, 64),
+            retailSticker: hasRetailStickerData(retailSticker) || retailSticker.enabled ? retailSticker : undefined,
           }}
           vaultStatus={{
             enabled: isVaultLockEnabled,
@@ -5851,8 +6017,8 @@ export default function App() {
                   B
                 </div>
                 <div className="min-w-0 max-w-[100vw] flex-1">
-                    <div className={`font-display font-black text-xs sm:text-xl md:text-2xl tracking-tight leading-none uppercase truncate ${isDarkMode ? "text-white" : "text-[#0f172a]"}`}>BarcoderPro</div>
-                    <p className={`text-[8px] sm:text-[9px] font-bold uppercase tracking-wider mt-0.5 truncate ${isDarkMode ? "text-slate-400" : "text-slate-800"}`}>Free & Privacy-First Barcode Maker</p>
+                    <div className="font-display font-black text-xs sm:text-xl md:text-2xl tracking-tight leading-none uppercase truncate text-[#0f172a]">BarcoderPro</div>
+                    <p className="text-[8px] sm:text-[9px] font-bold uppercase tracking-wider mt-0.5 truncate text-slate-700">Free & Privacy-First Barcode Maker</p>
                 </div>
             </div>
             
@@ -6127,21 +6293,27 @@ export default function App() {
             <div className="xl:col-span-7 space-y-6 min-w-0 max-w-full">
                 
                 {/* Premium live barcode output controller */}
-                <div className={`p-4 sm:p-6 shadow-xl sm:shadow-2xl rounded-2rem relative border transition-all duration-300 min-w-0 max-w-full overflow-hidden ${
+                <div className={`p-3 sm:p-5 lg:p-6 shadow-xl sm:shadow-2xl rounded-2rem relative border transition-all duration-300 min-w-0 max-w-full overflow-x-clip ${
                   isDarkMode 
-                    ? "bg-[#0f172a]/75 backdrop-blur-md border-slate-800" 
+                    ? "bg-[#0f172a]/90 backdrop-blur-md border-slate-800" 
                     : "bg-white border-slate-200"
                 }`} id="generator">
                     {isLoading && (
-                      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm rounded-2rem z-20 flex items-center justify-center">
+                      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm rounded-2rem z-30 flex items-center justify-center">
                         <div className="loading-spinner"></div>
                       </div>
                     )}
                     
+                    {/* Sticky live preview bar keeps barcode + scannability grade pinned while typing on mobile, tablet, laptop, and desktop */}
+                    <div className={`sticky-preview-bar sticky top-[58px] sm:top-[76px] z-20 -mx-3 px-3 sm:-mx-5 sm:px-5 lg:-mx-6 lg:px-6 pt-1 pb-2.5 mb-3 sm:mb-4 border-b shadow-md transition-all rounded-t-2rem ${
+                      isDarkMode
+                        ? "bg-[#0f172a] border-slate-800 shadow-slate-950/60"
+                        : "bg-white border-slate-200 shadow-slate-900/10"
+                    }`}>
                     <div itemProp="image" itemScope itemType="https://schema.org/WebApplication">
                       <div 
                         ref={barcodeCanvasWrapperRef}
-                        className={`barcode-canvas-wrapper bg-white rounded-2xl mb-4 transition-all duration-300 relative border border-slate-200 p-4 ${
+                        className={`barcode-canvas-wrapper bg-white rounded-xl sm:rounded-2xl mb-2 transition-all duration-300 relative border border-slate-200 p-2 sm:p-3 ${
                           isPreviewAnimating ? "barcode-preview-animate" : ""
                         }`}
                         aria-label="Barcode Preview Area"
@@ -6470,124 +6642,80 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* Customizable Printed Label Description Tag Input */}
-                    <div className={`mb-6 p-3.5 sm:p-4 rounded-2xl border min-w-0 max-w-full transition-colors ${
-                      isDarkMode ? "bg-slate-900/60 border-slate-800" : "bg-slate-50/90 border-slate-200"
-                    }`}>
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                        <label
-                          htmlFor="customLabelTagInput"
-                          className={`text-[11px] font-bold uppercase tracking-widest flex items-center gap-1.5 ${
-                            isDarkMode ? "text-slate-300" : "text-slate-700"
-                          }`}
-                        >
-                          <span>🏷️</span> Custom Printed Label Tag
-                        </label>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {[
-                            { label: "+ Price", snippet: "MRP $24.99" },
-                            { label: "+ Batch", snippet: "Batch #B-2026" },
-                            { label: "+ Company", snippet: "Acme Supply Co." },
-                          ].map((preset) => (
-                            <button
-                              key={preset.label}
-                              type="button"
-                              onClick={() => {
-                                setCustomLabelTag((prev) => {
-                                  const cleanPrev = prev.trim();
-                                  if (!cleanPrev) return preset.snippet;
-                                  if (cleanPrev.includes(preset.snippet)) return cleanPrev;
-                                  return `${cleanPrev} • ${preset.snippet}`.slice(0, 80);
-                                });
-                              }}
-                              className={`min-h-[32px] px-2.5 py-1 rounded-lg border text-[10px] font-bold cursor-pointer transition-colors ${
-                                isDarkMode
-                                  ? "bg-slate-950 border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white"
-                                  : "bg-white border-slate-300 text-slate-700 hover:bg-slate-100"
-                              }`}
-                            >
-                              {preset.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 min-w-0">
-                        <input
-                          id="customLabelTagInput"
-                          type="text"
-                          maxLength={80}
-                          value={customLabelTag}
-                          onChange={(e) => setCustomLabelTag(e.target.value)}
-                          placeholder="Optional: MRP $24.99, Batch #B-204, or Company Name for printed label"
-                          className={`w-full min-w-0 min-h-[44px] px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500 transition-all ${
-                            isDarkMode
-                              ? "bg-slate-950 border-slate-700 text-white placeholder:text-slate-500"
-                              : "bg-white border-slate-300 text-slate-900 placeholder:text-slate-400"
-                          }`}
-                        />
-                        {customLabelTag.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => setCustomLabelTag("")}
-                            aria-label="Clear custom label description"
-                            title="Clear custom label tag"
-                            className={`min-h-[44px] min-w-[44px] px-3 rounded-xl border text-xs font-bold shrink-0 cursor-pointer transition-colors ${
-                              isDarkMode
-                                ? "bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white"
-                                : "bg-white border-slate-300 text-slate-600 hover:bg-slate-100"
-                            }`}
-                          >
-                            ✕
-                          </button>
-                        )}
-                      </div>
-                      <p className={`text-[10px] mt-1.5 ${isDarkMode ? "text-slate-400" : "text-slate-500"}`}>
-                        Appears directly on the printed sticker, A4 label sheets, and downloaded barcode exports.
-                      </p>
+                    <div data-scannability-strip="true">
+                      <ScannabilityCheckerCard
+                        isDarkMode={isDarkMode}
+                        foregroundColor={foregroundColor}
+                        backgroundColor={backgroundColor}
+                        currentType={currentType}
+                        formatError={formatError}
+                        onFixColors={() => {
+                          setForegroundColor("#000000");
+                          setBackgroundColor("#ffffff");
+                          showToast("Reset to print-safe black on white (21:1 contrast)!");
+                        }}
+                      />
+                    </div>
                     </div>
 
-                    <div className="space-y-6">
+                    <div className="space-y-4 sm:space-y-5">
                         <div>
-                            <div className="flex justify-between items-center mb-2">
+                            <div className="flex flex-wrap justify-between items-center gap-2 mb-1.5 sm:mb-2">
                                 <label htmlFor="userInput" className={`block text-[11px] font-bold uppercase tracking-widest ${
                                   isDarkMode ? "text-slate-300" : "text-slate-655"
                                 }`}>Step 1: Enter Your Barcode Data</label>
                                 
-                                {/* Fancy subtle Auto-Detect status switch indicator */}
-                                <button
-                                  onClick={() => {
-                                    const nextState = !isAutoDetectEnabled;
-                                    setIsAutoDetectEnabled(nextState);
-                                    if (nextState) {
-                                      const detected = detectBarcodeType(userInput);
-                                      if (detected) {
-                                        setCurrentType(detected);
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <button
+                                    onClick={handleShareDirectLink}
+                                    type="button"
+                                    title="Copy a shareable team preset URL with symbology, data, colors, scale, and sticker settings"
+                                    aria-label="Share preset URL for team reuse"
+                                    className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 border ${
+                                      isDarkMode
+                                        ? "bg-slate-800/70 text-blue-300 border-blue-500/25 hover:bg-slate-800 hover:border-blue-400/50"
+                                        : "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100"
+                                    }`}
+                                  >
+                                    <span>🔗</span>
+                                    <span>Share Preset</span>
+                                  </button>
+
+                                  {/* Fancy subtle Auto-Detect status switch indicator */}
+                                  <button
+                                    onClick={() => {
+                                      const nextState = !isAutoDetectEnabled;
+                                      setIsAutoDetectEnabled(nextState);
+                                      if (nextState) {
+                                        const detected = detectBarcodeType(userInput);
+                                        if (detected) {
+                                          setCurrentType(detected);
+                                        }
                                       }
-                                    }
-                                  }}
-                                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer ${
-                                    isAutoDetectEnabled
-                                      ? "bg-blue-600/15 text-blue-500 border border-blue-500/25 shadow-sm"
-                                      : isDarkMode
-                                        ? "bg-slate-800/60 text-slate-400 border border-transparent hover:bg-slate-800/80"
-                                        : "bg-slate-100 text-slate-500 border border-transparent hover:bg-slate-200"
-                                  }`}
-                                  type="button"
-                                  title="Automatically select format based on your input string style"
-                                >
-                                  {isAutoDetectEnabled ? (
-                                    <>
-                                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
-                                      Auto-Detect On
-                                    </>
-                                  ) : (
-                                    <>
-                                      <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                                      Auto-Detect Off
-                                    </>
-                                  )}
-                                </button>
+                                    }}
+                                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 ${
+                                      isAutoDetectEnabled
+                                        ? "bg-blue-600/15 text-blue-500 border border-blue-500/25 shadow-sm"
+                                        : isDarkMode
+                                          ? "bg-slate-800/60 text-slate-400 border border-transparent hover:bg-slate-800/80"
+                                          : "bg-slate-100 text-slate-500 border border-transparent hover:bg-slate-200"
+                                    }`}
+                                    type="button"
+                                    title="Automatically select format based on your input string style"
+                                  >
+                                    {isAutoDetectEnabled ? (
+                                      <>
+                                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
+                                        Auto-Detect On
+                                      </>
+                                    ) : (
+                                      <>
+                                        <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                        Auto-Detect Off
+                                      </>
+                                    )}
+                                  </button>
+                                </div>
                             </div>
                             {/* Multi-Purpose Smart Payload Builders (Wi-Fi, UPI Payment, WhatsApp, vCard, Website) */}
                             <SmartPayloadTemplates
@@ -6621,7 +6749,7 @@ export default function App() {
                                   }
                                 }
                               }}
-                              className={`w-full border rounded-xl px-4 py-4 font-mono text-base focus:ring-2 focus:ring-blue-500 outline-none transition-colors duration-300 ${
+                              className={`scroll-mt-[145px] sm:scroll-mt-[220px] w-full border rounded-xl px-3.5 sm:px-4 py-3 sm:py-3.5 min-h-[44px] font-mono text-base focus:ring-2 focus:ring-blue-500 outline-none transition-colors duration-300 ${
                                 isDarkMode 
                                   ? "bg-slate-900/80 border-slate-700 text-white" 
                                   : "bg-slate-50 border-slate-300 text-slate-900 focus:bg-white"
@@ -6629,16 +6757,39 @@ export default function App() {
                               placeholder="Enter numbers or text..." 
                               aria-label="Enter barcode data"
                             />
+
+                            <RecentBarcodesStrip
+                              isDarkMode={isDarkMode}
+                              items={recentItems}
+                              activeData={userInput}
+                              activeType={currentType}
+                              onRestore={(entry) => {
+                                setCurrentType(entry.type);
+                                const { sanitized } = sanitizeBarcodeInput(entry.data, entry.type);
+                                setUserInput(sanitized);
+                                showToast(`Restored ${entry.type}: ${sanitized.slice(0, 28)}`);
+                              }}
+                              onClearAll={() => {
+                                setRecentItems((prev) => {
+                                  const kept = prev.filter((item) => item.pinned);
+                                  try {
+                                    localStorage.setItem("barcoderProRecentList", JSON.stringify(kept));
+                                  } catch {}
+                                  return kept;
+                                });
+                                showToast("Cleared unpinned recent barcodes.");
+                              }}
+                            />
                         </div>
 
                         <div>
-                            <label className={`block text-[11px] font-bold mb-2 uppercase tracking-widest ${
+                            <label className={`block text-[11px] font-bold mb-1.5 sm:mb-2 uppercase tracking-widest ${
                               isDarkMode ? "text-slate-300" : "text-slate-650"
                             }`}>Step 2: Choose Barcode Type</label>
                             <button 
                               onClick={() => setIsTypeModalOpen(true)}
                               id="typeSelector" 
-                              className={`w-full border rounded-xl px-4 py-4 text-left flex justify-between items-center transition-all cursor-pointer duration-300 ${
+                              className={`w-full border rounded-xl px-3.5 sm:px-4 py-3 sm:py-3.5 min-h-[44px] text-left flex justify-between items-center transition-all cursor-pointer duration-300 ${
                                 isDarkMode 
                                   ? "bg-slate-900/80 border-slate-700 text-white hover:border-slate-500" 
                                   : "bg-slate-50 border-slate-300 text-slate-900 hover:border-slate-400"
@@ -6646,12 +6797,127 @@ export default function App() {
                               aria-label="Select barcode type" 
                               aria-haspopup="listbox"
                             >
-                                <span id="selectedTypeName" className={`font-medium ${isDarkMode ? "text-white" : "text-slate-800"}`}>{getSelectedTypeName()}</span>
-                                <svg className="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <span id="selectedTypeName" className={`font-medium text-sm sm:text-base ${isDarkMode ? "text-white" : "text-slate-800"}`}>{getSelectedTypeName()}</span>
+                                <svg className="w-5 h-5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                   <path d="M19 9l-7 7-7-7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"></path>
                                 </svg>
                             </button>
                         </div>
+
+                        {/* Customizable Printed Label Description Tag Input */}
+                        <div className={`p-3.5 sm:p-4 rounded-2xl border min-w-0 max-w-full transition-colors ${
+                          isDarkMode ? "bg-slate-900/60 border-slate-800" : "bg-slate-50/90 border-slate-200"
+                        }`}>
+                          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <label
+                              htmlFor="customLabelTagInput"
+                              className={`text-[11px] font-bold uppercase tracking-widest flex items-center gap-1.5 ${
+                                isDarkMode ? "text-slate-300" : "text-slate-700"
+                              }`}
+                            >
+                              <span>🏷️</span> Custom Printed Label Tag
+                            </label>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {[
+                                { label: "+ Price", snippet: "MRP $24.99" },
+                                { label: "+ Batch", snippet: "Batch #B-2026" },
+                                { label: "+ Company", snippet: "Acme Supply Co." },
+                              ].map((preset) => (
+                                <button
+                                  key={preset.label}
+                                  type="button"
+                                  onClick={() => {
+                                    setCustomLabelTag((prev) => {
+                                      const cleanPrev = prev.trim();
+                                      if (!cleanPrev) return preset.snippet;
+                                      if (cleanPrev.includes(preset.snippet)) return cleanPrev;
+                                      return `${cleanPrev} • ${preset.snippet}`.slice(0, 80);
+                                    });
+                                  }}
+                                  className={`min-h-[32px] px-2.5 py-1 rounded-lg border text-[10px] font-bold cursor-pointer transition-colors ${
+                                    isDarkMode
+                                      ? "bg-slate-950 border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white"
+                                      : "bg-white border-slate-300 text-slate-700 hover:bg-slate-100"
+                                  }`}
+                                >
+                                  {preset.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 min-w-0">
+                            <input
+                              id="customLabelTagInput"
+                              type="text"
+                              maxLength={80}
+                              value={customLabelTag}
+                              onChange={(e) => setCustomLabelTag(e.target.value)}
+                              placeholder="Optional: MRP $24.99, Batch #B-204, or Company Name for printed label"
+                              className={`w-full min-w-0 min-h-[44px] px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500 transition-all ${
+                                isDarkMode
+                                  ? "bg-slate-950 border-slate-700 text-white placeholder:text-slate-500"
+                                  : "bg-white border-slate-300 text-slate-900 placeholder:text-slate-400"
+                              }`}
+                            />
+                            {customLabelTag.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => setCustomLabelTag("")}
+                                aria-label="Clear custom label description"
+                                title="Clear custom label tag"
+                                className={`min-h-[44px] min-w-[44px] px-3 rounded-xl border text-xs font-bold shrink-0 cursor-pointer transition-colors ${
+                                  isDarkMode
+                                    ? "bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white"
+                                    : "bg-white border-slate-300 text-slate-600 hover:bg-slate-100"
+                                }`}
+                              >
+                                ✕
+                              </button>
+                            )}
+                          </div>
+                          <p className={`text-[10px] mt-1.5 ${isDarkMode ? "text-slate-400" : "text-slate-500"}`}>
+                            Appears directly on the printed sticker, A4 label sheets, and downloaded barcode exports.
+                          </p>
+                        </div>
+
+                        <ProStudioTabs
+                          isDarkMode={isDarkMode}
+                          retailSticker={retailSticker}
+                          onChangeRetailSticker={setRetailSticker}
+                          barcodeCanvas={currentType === "QR" ? qrCanvasRef.current : barcodeCanvasRef.current}
+                          getBarcodeSvgMarkup={async () => {
+                            const activeCanvas =
+                              currentType === "QR" ? qrCanvasRef.current : barcodeCanvasRef.current;
+                            if (!activeCanvas) return "";
+                            return buildTrueVectorSVG(activeCanvas, true);
+                          }}
+                          currentType={currentType}
+                          codeValue={userInput}
+                          displayValue={displayValue}
+                          foregroundColor={foregroundColor}
+                          backgroundColor={backgroundColor}
+                          customLabelTag={customLabelTag}
+                          onOpenA4Preview={() => setIsPrintPreviewOpen(true)}
+                          onApplyQrPayload={(payload) => {
+                            setCurrentType("QR");
+                            const { sanitized } = sanitizeBarcodeInput(payload, "QR");
+                            setUserInput(sanitized);
+                          }}
+                          onSyncTrackingCode={(awb) => {
+                            setCurrentType("CODE128");
+                            const { sanitized } = sanitizeBarcodeInput(awb, "CODE128");
+                            setUserInput(sanitized);
+                          }}
+                          onApplyDecodedCode={(decodedText, fmt) => {
+                            const targetFmt = fmt || "CODE128";
+                            setCurrentType(targetFmt);
+                            const { sanitized } = sanitizeBarcodeInput(decodedText, targetFmt);
+                            setUserInput(sanitized);
+                            showToast(`Loaded decoded ${targetFmt}: ${sanitized.slice(0, 28)}`);
+                          }}
+                          showToast={showToast}
+                        />
 
                         {currentType === "QR" && (
                             <div className="animate-fade-in">
@@ -6804,7 +7070,7 @@ export default function App() {
                                       </div>
                                       {qrLogoImage && (
                                         <div className="flex items-center gap-2.5 p-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 animate-fade-in">
-                                          <img src={qrLogoImage} alt="QR Logo Preview" className="w-9 h-9 object-cover rounded-lg border border-slate-300 dark:border-slate-705" referrerPolicy="no-referrer" />
+                                          <img src={qrLogoImage} alt="QR Logo Preview" width={36} height={36} decoding="async" className="w-9 h-9 object-cover rounded-lg border border-slate-300 dark:border-slate-705" referrerPolicy="no-referrer" />
                                           <div className="flex-1 min-w-0">
                                             <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400 leading-none">Centered Branding Logo</div>
                                             <div className="text-[8px] font-mono text-slate-400 mt-1 truncate">Image Source Active</div>
@@ -8093,19 +8359,76 @@ export default function App() {
           </div>
 
           {/* Programmatic B2B Solutions Links */}
-          <div className="pt-6 pb-2 border-t border-slate-800/80 flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-2 text-[11px] text-slate-400">
+          <div className="pt-6 pb-4 border-t border-slate-800/80 flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-2 text-[11px] text-slate-400">
             <span className="font-bold text-slate-300 uppercase tracking-wider">Solutions:</span>
             <a href="/sku-generator" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/sku-generator"); } }} className="hover:text-white no-underline">SKU Generator</a>
             <a href="/courier-logistics-barcode-labels" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/courier-logistics-barcode-labels"); } }} className="hover:text-white no-underline">Courier Labels</a>
             <a href="/warehouse-inventory-audit-scanner" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/warehouse-inventory-audit-scanner"); } }} className="hover:text-white no-underline">Warehouse Audit</a>
             <a href="/amazon-fba-fnsku-label-maker" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/amazon-fba-fnsku-label-maker"); } }} className="hover:text-white no-underline">Amazon FNSKU</a>
+            <a href="/retail-mrp-sticker-generator" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/retail-mrp-sticker-generator"); } }} className="hover:text-white no-underline">Retail MRP Stickers</a>
+            <a href="/upi-qr-standee-generator" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/upi-qr-standee-generator"); } }} className="hover:text-white no-underline">UPI QR Standee</a>
+            <a href="/wifi-qr-card-generator" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/wifi-qr-card-generator"); } }} className="hover:text-white no-underline">Wi-Fi QR Card</a>
+            <a href="/csv-mrp-barcode-label-generator" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/csv-mrp-barcode-label-generator"); } }} className="hover:text-white no-underline">CSV MRP Booklet</a>
+            <a href="/thermal-roll-barcode-label-pdf" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/thermal-roll-barcode-label-pdf"); } }} className="hover:text-white no-underline">Thermal Roll PDF</a>
+            <a href="/4x6-shipping-label-generator" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/4x6-shipping-label-generator"); } }} className="hover:text-white no-underline">4×6 Shipping Label</a>
+            <a href="/barcode-scan-verifier" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/barcode-scan-verifier"); } }} className="hover:text-white no-underline">Scan Verifier</a>
+            <a href="/jewelry-apparel-pharmacy-barcode-tags" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/jewelry-apparel-pharmacy-barcode-tags"); } }} className="hover:text-white no-underline">Jewelry &amp; Apparel Tags</a>
+            <a href="/csv-thermal-roll-mini-tag-batch-generator" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/csv-thermal-roll-mini-tag-batch-generator"); } }} className="hover:text-white no-underline">CSV Thermal Batch</a>
             <a href="/gs1-supply-chain-labels" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); navigate("/gs1-supply-chain-labels"); } }} className="hover:text-white no-underline">GS1 Supply Chain</a>
           </div>
 
+          {/* Featured Platform Recognition (Product Hunt Official Badge) */}
+          <div className="py-5 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 min-w-0">
+            <div className="text-center sm:text-left min-w-0">
+              <p className="text-[11px] font-extrabold uppercase tracking-widest text-slate-300">
+                Featured &amp; Recognized Platform
+              </p>
+              <p className="text-xs text-slate-400 mt-1">
+                Verified independent software listing for Barcoder Pro on Product Hunt.
+              </p>
+            </div>
+            <a
+              href="https://www.producthunt.com/products/barcoder-pro?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-barcoder-pro"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Barcoder Pro - Free Barcode & QR Code Generator Online on Product Hunt"
+              className="inline-flex items-center justify-center max-w-full rounded-lg transition-transform duration-200 hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 shrink-0"
+            >
+              <img
+                alt="Barcoder Pro - Free Barcode & QR Code Generator Online | Product Hunt"
+                width={250}
+                height={54}
+                loading="lazy"
+                decoding="async"
+                src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1371603&theme=light&t=1797702521023"
+                className="block w-[250px] max-w-full h-auto rounded-lg"
+              />
+            </a>
+          </div>
+
           {/* Bottom Row: Made in India & Copyright */}
-          <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+          <div className="pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
             <div className="flex items-center gap-2">
-              <img src="https://upload.wikimedia.org/wikipedia/en/4/41/Flag_of_India.svg" className="w-5 h-3.5 opacity-90 rounded-xs shadow-xs" alt="Made in India" loading="lazy" referrerPolicy="no-referrer" width="20" height="14"/>
+              <svg
+                viewBox="0 0 20 14"
+                width="20"
+                height="14"
+                role="img"
+                aria-label="Flag of India"
+                className="w-5 h-3.5 opacity-90 rounded-[2px] shadow-xs shrink-0"
+              >
+                <rect width="20" height="4.67" fill="#FF9933" />
+                <rect y="4.67" width="20" height="4.67" fill="#FFFFFF" />
+                <rect y="9.33" width="20" height="4.67" fill="#138808" />
+                <circle cx="10" cy="7" r="1.75" fill="none" stroke="#000080" strokeWidth="0.45" />
+                <circle cx="10" cy="7" r="0.35" fill="#000080" />
+                <g stroke="#000080" strokeWidth="0.22">
+                  <line x1="10" y1="5.25" x2="10" y2="8.75" />
+                  <line x1="8.25" y1="7" x2="11.75" y2="7" />
+                  <line x1="8.76" y1="5.76" x2="11.24" y2="8.24" />
+                  <line x1="11.24" y1="5.76" x2="8.76" y2="8.24" />
+                </g>
+              </svg>
               <p className="text-xs font-extrabold text-slate-300 uppercase tracking-wider">
                 Made in India <span className="text-slate-500 mx-1">|</span> Serving Worldwide 🌍
               </p>
@@ -8679,6 +9002,8 @@ export default function App() {
                                                   className="max-h-[70%] max-w-full object-contain pointer-events-none select-none shrink-0" 
                                                   src={cell.imgDataUrl} 
                                                   alt="barcode preview cell"
+                                                  loading="lazy"
+                                                  decoding="async"
                                                   referrerPolicy="no-referrer"
                                                 />
                                               ) : (
@@ -8977,6 +9302,7 @@ export default function App() {
             foregroundColor={foregroundColor}
             backgroundColor={backgroundColor}
             customLabelTag={customLabelTag}
+            retailSticker={retailSticker}
             showToast={showToast}
           />
         )}

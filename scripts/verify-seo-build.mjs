@@ -178,13 +178,27 @@ function main() {
 
   const rootHtml = fs.readFileSync(path.join(DIST_DIR, 'index.html'), 'utf-8');
   assert(rootHtml.includes('/llms-full.txt'), 'dist/index.html missing alternate link to /llms-full.txt');
+  assert(
+    rootHtml.includes('https://www.producthunt.com/products/barcoder-pro'),
+    'dist/index.html missing Product Hunt sameAs/footer reference'
+  );
+  assert(
+    rootHtml.includes('api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1371603'),
+    'dist/index.html missing Product Hunt featured badge image'
+  );
   assert(rootHtml.includes("gtag('consent', 'default'") || fs.existsSync(path.join(DIST_DIR, 'assets')), 'Root HTML check failed');
 
   const validRoutes404 = fs.readFileSync(path.join(DIST_DIR, '404.html'), 'utf-8');
   for (const canonicalRoute of expectedCanonicalRoutes) {
     if (canonicalRoute === '/') continue;
     const rel = canonicalRoute.replace(/^\/+/, '');
-    verifyHtmlShell(path.join(DIST_DIR, rel, 'index.html'), canonicalRoute);
+    const routeHtmlPath = path.join(DIST_DIR, rel, 'index.html');
+    verifyHtmlShell(routeHtmlPath, canonicalRoute);
+    const routeHtml = fs.readFileSync(routeHtmlPath, 'utf-8');
+    assert(
+      routeHtml.includes('https://www.producthunt.com/products/barcoder-pro'),
+      `${canonicalRoute}: Missing Product Hunt sameAs/footer reference`
+    );
     assert(
       validRoutes404.includes(`"${canonicalRoute}"`),
       `dist/404.html validRoutes array missing canonical route: ${canonicalRoute}`
@@ -192,7 +206,7 @@ function main() {
   }
 
   console.log(
-    `[SEO-VERIFY PASS] Verified ${expectedCanonicalRoutes.length} canonical routes, pre-rendered HTML + JSON-LD @graph, 0 noindex leaks, sitemaps, llms.txt, llms-full.txt, robots.txt, and IndexNow key (${indexNowKey}.txt).`
+    `[SEO-VERIFY PASS] Verified ${expectedCanonicalRoutes.length} canonical routes, pre-rendered HTML + JSON-LD @graph + Product Hunt sameAs/badge, 0 noindex leaks, sitemaps, llms.txt, llms-full.txt, robots.txt, and IndexNow key (${indexNowKey}.txt).`
   );
 }
 
