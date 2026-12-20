@@ -110,6 +110,8 @@ const PrintPreviewModal = lazyWithRetry(() => import("./components/PrintPreviewM
 const ReferralModal = lazyWithRetry(() => import("./components/ReferralModal").then(m => ({ default: m.ReferralModal })));
 const ProjectsDashboard = lazyWithRetry(() => import("./components/ProjectsDashboard").then(m => ({ default: m.ProjectsDashboard })));
 const SymbologyAeoCard = lazyWithRetry(() => import("./components/SymbologyAeoCard").then(m => ({ default: m.SymbologyAeoCard })));
+const StudioCommandPalette = lazyWithRetry(() => import("./components/StudioCommandPalette").then(m => ({ default: m.StudioCommandPalette })));
+const ThermalPrinterBridgeModal = lazyWithRetry(() => import("./components/ThermalPrinterBridgeModal").then(m => ({ default: m.ThermalPrinterBridgeModal })));
 
 interface BarcodeType {
   id: string;
@@ -1095,6 +1097,10 @@ export default function App() {
       localStorage.setItem("barcoder_referral_state", JSON.stringify(newState));
     } catch {}
   };
+
+  // Command Palette & Thermal Printer Bridge States
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState<boolean>(false);
+  const [isPrinterBridgeOpen, setIsPrinterBridgeOpen] = useState<boolean>(false);
 
   // Dynamically calculate maximum bulk generation limit based on referrals
   const maxBulkLimit = referralState.referralCount >= 5 ? 10000 : referralState.referralCount >= 1 ? 1000 : 250;
@@ -6027,6 +6033,21 @@ export default function App() {
 
                 <button
                   type="button"
+                  onClick={() => setIsCommandPaletteOpen(true)}
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-full border text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap shrink-0 min-h-[30px] sm:min-h-[34px] shadow-sm ${
+                    isDarkMode
+                      ? "bg-slate-800/80 hover:bg-slate-700 text-blue-400 border-slate-700"
+                      : "bg-white hover:bg-slate-100 text-blue-600 border-slate-300"
+                  }`}
+                  title="Quick Command Palette (Ctrl+K)"
+                  aria-label="Open Studio Command Palette"
+                >
+                  <span className="text-xs">⌘</span>
+                  <span className="hidden sm:inline">Commands</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setIsReferralModalOpen(true)}
                   className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 shadow-md shadow-amber-500/20 active:scale-95 cursor-pointer transition-all whitespace-nowrap shrink-0 min-w-0 max-w-[100vw] min-h-[30px] sm:min-h-[34px]"
                   title="Invite Friends & Unlock Pro Batch Quotas + VIP Vector Packs"
@@ -9315,6 +9336,27 @@ export default function App() {
           showToast={showToast}
           referralState={referralState}
           onUpdateReferralState={updateReferralState}
+        />
+
+        {/* Studio Quick-Action Command Palette Modal (Ctrl+K) */}
+        <StudioCommandPalette
+          isOpen={isCommandPaletteOpen}
+          onClose={() => setIsCommandPaletteOpen(false)}
+          isDarkMode={isDarkMode}
+          onNavigate={(path) => navigate(path)}
+          onOpenDrawer={(drawerId) => {
+            navigate(`/?drawer=${drawerId}`);
+          }}
+          showToast={showToast}
+        />
+
+        {/* Direct Web-Socket Thermal Printer Bridge Modal */}
+        <ThermalPrinterBridgeModal
+          isOpen={isPrinterBridgeOpen}
+          onClose={() => setIsPrinterBridgeOpen(false)}
+          isDarkMode={isDarkMode}
+          rawCommandText={`^XA\n^PW400\n^LL200\n^FO20,20^A0N,24,24^FD${userInput || "SKU-1001"}^FS\n^FO20,55^BY2,2,80^BCN,80,Y,N,N^FD${userInput || "SKU-1001"}^FS\n^XZ`}
+          showToast={showToast}
         />
       </React.Suspense>
 
