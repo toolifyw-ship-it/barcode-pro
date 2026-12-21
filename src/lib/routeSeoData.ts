@@ -8,6 +8,39 @@ export interface RouteMetadata {
   noindex?: boolean;
 }
 
+export const FAQ_PAGE_ITEMS: ReadonlyArray<{ question: string; answer: string }> = [
+  {
+    question: "Are barcodes generated on Barcoder Pro free for commercial retail sales?",
+    answer:
+      "Yes. Every PNG, vector SVG, PDF, and bulk ZIP barcode generated on Barcoder Pro is 100% royalty-free for commercial retail packaging, Amazon FBA, Flipkart, Walmart, and global logistics with zero attribution required."
+  },
+  {
+    question: "When do I need an official GS1 GTIN vs. a free internal barcode?",
+    answer:
+      "Public retail stores and online marketplaces (Amazon, Walmart, supermarkets) require a unique GTIN-13 (EAN-13) or GTIN-12 (UPC-A) licensed from GS1 under your company name. Internal warehouse tracking, bin racks, and private POS inventories can use Code 128 or Code 39 free without GS1 registration."
+  },
+  {
+    question: "Does Barcoder Pro upload or log my SKU numbers on a server?",
+    answer:
+      "Never. All 1D and 2D barcode encoding runs 100% locally inside your web browser via HTML5 Canvas and SVG. Your inventory serials, Wi-Fi passwords, and UPI links never leave your device."
+  },
+  {
+    question: "Which export format is best for 203 DPI and 300 DPI thermal printers?",
+    answer:
+      "Export Vector SVG for Adobe Illustrator / CorelDRAW packaging dielines, or use PNG at 3x–5x scale for Zebra, TSC, Honeywell, and Rollo thermal label printers."
+  },
+  {
+    question: "How can I generate 100 to 500+ sequential barcodes at once?",
+    answer:
+      "Open the Bulk Batch Creator (/bulk-barcode-generator), enter a sequential range (such as PROD-0001 to PROD-0500) or upload a CSV column from Excel/Google Sheets, and click Download All as ZIP."
+  },
+  {
+    question: "Can I bookmark or save my product barcodes for repeat re-orders?",
+    answer:
+      "Yes. Open the Saved Projects Vault (/saved-projects) to store up to 100 categorized SKU presets locally in your browser and back them up as a portable JSON file."
+  }
+];
+
 export const ROUTE_SEO_MAP: Record<string, RouteMetadata> = {
   "/": {
     title: "Free Barcode & QR Code Generator Online - Barcoder Pro",
@@ -268,7 +301,7 @@ export const ROUTE_SEO_MAP: Record<string, RouteMetadata> = {
     breadcrumbLabel: "Thermal Print DPI Guide"
   },
   "/blog/barcode-scanner-app-guide": {
-    title: "Camera Barcode Scanning Optics & Best Practices - Barcoder Pro",
+    title: "Camera Barcode Scanning & Optics Guide - Barcoder Pro",
     description:
       "Optimize ambient lighting, symbol contrast ratios, quiet-zone margins, and focal distance for instant smartphone and industrial 2D camera decoding.",
     type: "article",
@@ -433,7 +466,7 @@ export const ROUTE_SEO_MAP: Record<string, RouteMetadata> = {
     breadcrumbLabel: "Developer JS SDK"
   },
   "/courier-logistics-barcode-labels": {
-    title: "Courier & Freight Tracking Barcode Label Generator - Barcoder Pro",
+    title: "Courier & Freight Barcode Label Maker - Barcoder Pro",
     description:
       "Generate Code 128 and ITF-14 courier airwaybill and parcel tracking labels calibrated for 203/300 DPI thermal printers with zero tracking.",
     type: "website",
@@ -441,7 +474,7 @@ export const ROUTE_SEO_MAP: Record<string, RouteMetadata> = {
     breadcrumbLabel: "Courier & Logistics Labels"
   },
   "/warehouse-inventory-audit-scanner": {
-    title: "Warehouse Inventory Audit & Scanner-to-Excel Tool - Barcoder Pro",
+    title: "Warehouse Audit & Scanner-to-Excel Tool - Barcoder Pro",
     description:
       "Continuously scan warehouse bin and SKU barcodes with your phone camera and export timestamped CSV/Excel audit sheets 100% offline.",
     type: "website",
@@ -457,7 +490,7 @@ export const ROUTE_SEO_MAP: Record<string, RouteMetadata> = {
     breadcrumbLabel: "Amazon FBA FNSKU Labels"
   },
   "/gs1-supply-chain-labels": {
-    title: "GS1-128 Supply Chain & Pharma Expiry Label Builder - Barcoder Pro",
+    title: "GS1-128 Supply Chain & Expiry Label Tool - Barcoder Pro",
     description:
       "Build GS1-128 FNC1 labels for (01) GTIN-14, (10) Batch/Lot, (17) Expiry Date, (21) Serial Number, and (00) SSCC-18 pallets with Modulo-10 checks.",
     type: "website",
@@ -465,7 +498,7 @@ export const ROUTE_SEO_MAP: Record<string, RouteMetadata> = {
     breadcrumbLabel: "GS1 Supply Chain Labels"
   },
   "/sku-generator": {
-    title: "Warehouse SKU Barcode Generator (Prefix & Batch) - Barcoder Pro",
+    title: "Warehouse SKU & Prefix Barcode Generator - Barcoder Pro",
     description:
       "Generate sequential warehouse SKU barcode labels with aisle/bin prefix support, live Code 128/39/GS1-128 previews, CSV export, and bulk batch printing.",
     type: "website",
@@ -473,57 +506,57 @@ export const ROUTE_SEO_MAP: Record<string, RouteMetadata> = {
     breadcrumbLabel: "Warehouse SKU Generator"
   },
   "/retail-mrp-sticker-generator": {
-    title: "Free Retail MRP, Expiry & Barcode Sticker Maker - Barcoder Pro",
+    title: "Free Retail MRP & Expiry Sticker Maker - Barcoder Pro",
     description:
-      "Create printable retail barcode stickers with Store Name, Product Title, MRP (INR/USD/EUR/GBP), Tax note, Batch/Lot, MFG & Expiry dates in PNG, SVG, A4 PDF, and ZPL/TSPL.",
+      "Print retail MRP barcode stickers with Store Name, Product Title, Tax note, Batch/Lot, MFG & Expiry dates in PNG, vector SVG, A4 PDF & ZPL/TSPL locally.",
     type: "website",
     category: "BusinessApplication",
     breadcrumbLabel: "Retail MRP Sticker Maker"
   },
   "/upi-qr-standee-generator": {
-    title: "Free Printable UPI QR Standee Generator (A5/A4/Tent PDF) - Barcoder Pro",
+    title: "Free UPI QR Counter Standee Generator - Barcoder Pro",
     description:
-      "Design printable UPI payment QR counter standees for GPay, PhonePe, Paytm & BHIM with custom store name, fixed amount option, color themes, and A5/A4/foldable table tent PDF exports.",
+      "Design printable UPI payment QR standees for GPay, PhonePe, Paytm & BHIM with store name, optional amount, brand themes & A5/A4/foldable tent PDF exports.",
     type: "website",
     category: "BusinessApplication",
     breadcrumbLabel: "UPI QR Standee Generator"
   },
   "/wifi-qr-card-generator": {
-    title: "Free Printable Guest Wi-Fi QR Card Generator (A5/A4 PDF) - Barcoder Pro",
+    title: "Free Guest Wi-Fi QR Card & Tent Maker - Barcoder Pro",
     description:
-      "Create printable Guest Wi-Fi QR cards for cafés, hotels, and offices with WPA/WPA2/WPA3, WEP, or open networks, SSID and password box, PNG, vector SVG, and foldable tent PDF exports.",
+      "Create printable Guest Wi-Fi QR cards for cafés, hotels & offices (WPA/WPA2/WPA3/Open) with readable SSID/password box & A5/A4/tent PDF, SVG, PNG export.",
     type: "website",
     category: "BusinessApplication",
     breadcrumbLabel: "Guest Wi-Fi QR Card Generator"
   },
   "/csv-mrp-barcode-label-generator": {
-    title: "Free CSV to Unique MRP Barcode Sticker A4 PDF Generator - Barcoder Pro",
+    title: "Free CSV to MRP Barcode Sticker A4 PDF - Barcoder Pro",
     description:
-      "Upload CSV or paste product rows to auto-generate unique retail MRP stickers with individual barcodes, titles, batch, MFG/EXP dates, and copy counts in multi-page A4 PDF booklets.",
+      "Upload CSV or paste rows to auto-generate unique retail MRP barcode stickers with titles, batch, MFG/EXP dates & copy counts in multi-page A4 PDF booklets.",
     type: "website",
     category: "BusinessApplication",
     breadcrumbLabel: "CSV MRP Label Generator"
   },
   "/thermal-roll-barcode-label-pdf": {
-    title: "Free Thermal Roll Barcode Label PDF Generator (50x25, 40x30, Custom) - Barcoder Pro",
+    title: "Free Thermal Roll Barcode PDF Generator - Barcoder Pro",
     description:
-      "Generate exact-size thermal roll barcode PDFs for Zebra, TSC, Xprinter, Rongta, and DYMO. Presets for 50x25mm, 38x25mm, 40x30mm, 75x50mm, 100x50mm, custom mm/in, 1-4 across, 300 DPI PNG, and ZPL/TSPL.",
+      "Generate exact-size thermal roll barcode PDFs (50x25, 38x25, 40x30, 75x50mm, 1-4 across) for Zebra, TSC, Xprinter & DYMO with 300 DPI PNG & ZPL/TSPL.",
     type: "website",
     category: "BusinessApplication",
     breadcrumbLabel: "Thermal Roll PDF Generator"
   },
   "/4x6-shipping-label-generator": {
-    title: "Free 4x6 Shipping & Courier Label Builder (100x150mm PDF & ZPL) - Barcoder Pro",
+    title: "Free 4x6 Shipping Label Builder (PDF/ZPL) - Barcoder Pro",
     description:
-      "Create printable 4x6 inch (100x150mm) shipping and courier labels with COD/Prepaid badges, From/To addresses, Order ID, weight, dimensions, Code 128 tracking barcode, PNG, and Zebra ZPL II export.",
+      "Create 4x6 inch (100x150mm) shipping labels with COD/Prepaid badges, From/To addresses, Order ID, weight, Code 128 tracking barcode, PNG & Zebra ZPL II.",
     type: "website",
     category: "BusinessApplication",
     breadcrumbLabel: "4x6 Shipping Label Builder"
   },
   "/barcode-scan-verifier": {
-    title: "Free Online Barcode Scan Verifier & 650nm Red Laser Test - Barcoder Pro",
+    title: "Free Barcode Scan Verifier & Laser Test - Barcoder Pro",
     description:
-      "Verify barcode and QR scannability before printing. Test 650nm red-laser contrast, quiet-zone pixel width, GS1 Mod-10 check digits, ink-bleed simulation, and optical photo decoding locally.",
+      "Verify barcode & QR scannability before printing. Test 650nm red-laser contrast, quiet-zone pixel width, GS1 Mod-10 checksums & ink bleed locally.",
     type: "website",
     category: "BusinessApplication",
     breadcrumbLabel: "Barcode Scan Verifier"
@@ -537,7 +570,7 @@ export const ROUTE_SEO_MAP: Record<string, RouteMetadata> = {
     breadcrumbLabel: "Jewelry, Apparel & Pharmacy Tags"
   },
   "/csv-thermal-roll-mini-tag-batch-generator": {
-    title: "CSV to Thermal Roll PDF & Mini Tags Batch Maker - Barcoder Pro",
+    title: "CSV to Thermal Roll & Mini Tags Batch - Barcoder Pro",
     description:
       "Import CSV rows to batch-print 50x25mm thermal roll PDFs, jewelry flag tags, apparel hang tags, and pharmacy vial labels with Shop Brand Kit auto-fill.",
     type: "website",

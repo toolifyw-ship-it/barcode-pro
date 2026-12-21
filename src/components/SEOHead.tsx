@@ -2,7 +2,7 @@ import React, { useEffect } from "react";
 import { getBaseUrl } from "../lib/urlHelper";
 import { trackAppEvent } from "../lib/analytics";
 import { getSymbologySeoSpec } from "../lib/symbologySeoSpecs";
-import { ROUTE_SEO_MAP, type RouteMetadata } from "../lib/routeSeoData";
+import { FAQ_PAGE_ITEMS, ROUTE_SEO_MAP, type RouteMetadata } from "../lib/routeSeoData";
 import { PROGRAMMATIC_USE_CASES } from "./MultilingualSeoHub";
 
 export { ROUTE_SEO_MAP, type RouteMetadata };
@@ -303,31 +303,40 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ currentPath }) => {
         }
       });
     } else {
+      const isInfoPage =
+        meta.category === "AboutPage" ||
+        meta.category === "ContactPage" ||
+        meta.category === "ProfilePage" ||
+        meta.category === "WebPage";
       graphNodes.push({
-        "@type": "WebApplication",
+        "@type": isInfoPage ? meta.category : ["WebApplication", "SoftwareApplication"],
         "@id": `${canonicalUrl}#webapp`,
         name: meta.title.split(" - ")[0],
         alternateName: "Barcoder Pro",
         url: canonicalUrl,
         description: meta.description,
-        applicationCategory: meta.category || "BusinessApplication",
-        operatingSystem: "All",
-        browserRequirements: "Requires JavaScript and HTML5 Canvas.",
-        isAccessibleForFree: true,
-        offers: {
-          "@type": "Offer",
-          price: "0",
-          priceCurrency: "USD"
-        },
+        ...(!isInfoPage
+          ? {
+              applicationCategory: meta.category || "BusinessApplication",
+              operatingSystem: "All",
+              browserRequirements: "Requires JavaScript and HTML5 Canvas.",
+              isAccessibleForFree: true,
+              offers: {
+                "@type": "Offer",
+                price: "0",
+                priceCurrency: "USD"
+              },
+              featureList:
+                "18+ Barcode Symbologies (Code 128, EAN-13, UPC-A, GS1-128, QR Code with Logo, DataMatrix, PDF417, Aztec), Bulk CSV/ZIP Generator, Saved Projects Vault, Camera Barcode Scanner, A4 Sticker Print Layout, 100% Client-Side Offline Privacy",
+              potentialAction: {
+                "@type": "ViewAction",
+                name: "Generate Barcode via Direct Deep-Link",
+                target: `${homeUrl}?type={barcode_type}&data={barcode_data}`
+              }
+            }
+          : {}),
         author: { "@id": `${origin}/author#sukanta-singha` },
         publisher: { "@id": `${homeUrl}#organization` },
-        featureList:
-          "18+ Barcode Symbologies (Code 128, EAN-13, UPC-A, GS1-128, QR Code with Logo, DataMatrix, PDF417, Aztec), Bulk CSV/ZIP Generator, Saved Projects Vault, Camera Barcode Scanner, A4 Sticker Print Layout, 100% Client-Side Offline Privacy",
-        potentialAction: {
-          "@type": "ViewAction",
-          name: "Generate Barcode via Direct Deep-Link",
-          target: `${homeUrl}?type={barcode_type}&data={barcode_data}`
-        },
         speakable: {
           "@type": "SpeakableSpecification",
           cssSelector: symbologySpec ? ["h1", "h2", ".aeo-tldr-box"] : ["h1", "h2"]
@@ -381,32 +390,14 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ currentPath }) => {
       graphNodes.push({
         "@type": "FAQPage",
         "@id": `${canonicalUrl}#faq`,
-        mainEntity: [
-          {
-            "@type": "Question",
-            name: "Is Barcoder Pro completely free for commercial retail and Amazon FBA use?",
-            acceptedAnswer: {
-              "@type": "Answer",
-              text: "Yes. Barcoder Pro is 100% free for personal and commercial retail packaging, Amazon FBA labels, and warehouse logistics with zero watermarks or royalties."
-            }
-          },
-          {
-            "@type": "Question",
-            name: "Does Barcoder Pro upload or track my product SKU numbers?",
-            acceptedAnswer: {
-              "@type": "Answer",
-              text: "No. Every barcode and QR code is rendered 100% locally inside your browser using HTML5 Canvas and JavaScript. Zero SKU strings or camera frames are uploaded to external servers."
-            }
-          },
-          {
-            "@type": "Question",
-            name: "Which barcode format should I choose for retail checkout vs shipping cartons?",
-            acceptedAnswer: {
-              "@type": "Answer",
-              text: "Use 12-digit UPC-A in the USA/Canada or 13-digit EAN-13 internationally for retail POS checkout (with registered GS1 GTIN digits). Use Code 128 or GS1-128 for alphanumeric warehouse SKUs and shipping cartons."
-            }
+        mainEntity: FAQ_PAGE_ITEMS.map((item) => ({
+          "@type": "Question",
+          name: item.question,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: item.answer
           }
-        ]
+        }))
       });
     }
 

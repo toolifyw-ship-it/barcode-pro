@@ -51,7 +51,7 @@ function resolveBuildOrigin(env: Record<string, string | undefined>): string {
       return valid;
     }
   }
-  return 'https://barcoderpro-zeta.vercel.app';
+  return '';
 }
 
 function escapeHtmlAttr(value: string): string {

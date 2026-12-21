@@ -147,23 +147,23 @@
               "name": "Is Barcoder Pro completely free for commercial retail and Amazon FBA use?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Yes, Barcoder Pro is 100% free for personal and high-volume commercial retail use, Amazon FBA packaging, and warehouse shipping with zero watermarks or licensing fees."
+                "text": "Yes. Every barcode and QR code generated on Barcoder Pro is 100% royalty-free for commercial retail packaging, Amazon FBA FNSKU/UPC labels, Flipkart listings, and warehouse logistics with zero watermarks or subscription fees."
               }
             },
             {
               "@type": "Question",
-              "name": "How does Barcoder Pro protect user SKU data privacy?",
+              "name": "Does Barcoder Pro upload or store my private SKU numbers on external servers?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "All barcode rendering and camera scanning run locally inside your browser memory using client-side JavaScript and HTML5 Canvas. Zero product SKUs or serial numbers are uploaded to external servers."
+                "text": "No. All 1D linear barcodes, 2D matrix symbols, and live camera scans execute 100% client-side inside your browser using HTML5 Canvas and WebAssembly-grade JavaScript engines."
               }
             },
             {
               "@type": "Question",
-              "name": "Which barcode formats are supported by Barcoder Pro?",
+              "name": "Which barcode format should I choose for retail checkout vs warehouse cartons?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Barcoder Pro supports 18+ industry-standard formats: Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF, MSI Plessey, Pharmacode, Codabar, GS1-128, ISBN, POSTNET, QR Code with Logo, PDF417, DataMatrix, and Aztec."
+                "text": "Select 12-digit UPC-A (USA/Canada) or 13-digit EAN-13 (International) for retail POS checkout using registered GS1 GTIN numbers. Choose Code 128 or GS1-128 for alphanumeric warehouse SKUs and shipping cartons."
               }
             }
           ]
@@ -261,10 +261,23 @@
                 <h2 style="color: #1e3a8a; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; font-size: 22px;">Dedicated Barcode &amp; QR Generator Endpoints</h2>
                 <ul style="line-height: 2;">
                     <li><a href="/code128-generator">Code 128 Barcode Generator</a> — High-density alphanumeric shipping &amp; SKU labels.</li>
+                    <li><a href="/code39-generator">Code 39 Industrial Barcode Generator</a> — Defense LOGMARS, automotive &amp; warehouse asset tags.</li>
+                    <li><a href="/code93-generator">Code 93 High-Density Barcode Generator</a> — Compact dual-checksum logistics &amp; PCB labels.</li>
                     <li><a href="/ean13-generator">EAN-13 Retail Barcode Generator</a> — International 13-digit POS product barcodes with auto checksum.</li>
+                    <li><a href="/ean8-generator">EAN-8 Compact Retail Barcode Generator</a> — Space-saving 8-digit GTIN labels for small packaging.</li>
                     <li><a href="/upca-generator">UPC-A Retail Barcode Generator</a> — North American 12-digit retail checkout &amp; Amazon FBA standard.</li>
+                    <li><a href="/upce-generator">UPC-E Zero-Suppressed Barcode Generator</a> — Compact 8-digit North American retail barcodes.</li>
+                    <li><a href="/itf-generator">ITF-14 &amp; Interleaved 2 of 5 Generator</a> — Corrugated shipping cartons and master cases.</li>
+                    <li><a href="/msi-generator">MSI Plessey Inventory Barcode Generator</a> — Warehouse bin &amp; retail shelf-edge strips.</li>
+                    <li><a href="/pharmacode-generator">Pharmacode Pharmaceutical Barcode Maker</a> — Laetus packaging control codes for pharma cartons.</li>
+                    <li><a href="/codabar-generator">Codabar Library &amp; Blood Bank Generator</a> — Discrete self-checking clinical &amp; library tags.</li>
                     <li><a href="/gs1-barcode-generator">GS1-128 Supply Chain Barcode Maker</a> — Pallet SSCC, batch, and expiration Application Identifiers.</li>
+                    <li><a href="/isbn-generator">ISBN Book Barcode Generator</a> — Print-ready 978/979 Bookland EAN-13 book &amp; KDP labels.</li>
+                    <li><a href="/postnet-generator">POSTNET Postal Mail Barcode Generator</a> — USPS ZIP and delivery-point routing barcodes.</li>
                     <li><a href="/qr-code-generator">Smart QR Code Studio</a> — Custom logo QR codes for URLs, Wi-Fi, UPI payments, WhatsApp, and vCards.</li>
+                    <li><a href="/pdf417-generator">PDF417 2D Transport Barcode Generator</a> — Stacked 2D barcodes for boarding passes &amp; manifests.</li>
+                    <li><a href="/datamatrix-generator">DataMatrix ECC 200 Micro Barcode Generator</a> — High-density 2D codes for medical UDI &amp; PCB marking.</li>
+                    <li><a href="/aztec-generator">Aztec 2D Transit Barcode Maker</a> — Zero-quiet-zone mobile rail &amp; airline tickets.</li>
                     <li><a href="/bulk-barcode-generator">Bulk CSV &amp; A4 PDF Sticker Booklet Creator</a> — Generate up to 500+ barcodes at once in Vector SVG ZIP or multi-page A4 PDF booklets.</li>
                     <li><a href="/barcode-scanner">Online Camera Barcode Scanner</a> — Decode 1D/2D barcodes privately in your browser.</li>
                     <li><a href="/sku-generator">Warehouse SKU Barcode Generator</a> — Build aisle/bin prefix batches with 1-click export.</li>
@@ -290,6 +303,7 @@
                     <li><a href="/courier-logistics-barcode-labels">Courier &amp; Logistics Tracking Labels</a></li>
                     <li><a href="/warehouse-inventory-audit-scanner">Warehouse Inventory Audit Scanner</a></li>
                     <li><a href="/gs1-supply-chain-labels">GS1 Supply Chain &amp; Expiry Labels</a></li>
+                    <li><a href="/pricing">Free Forever Commercial Licensing &amp; Plans</a></li>
                     <li><a href="/about-us">About Us &amp; Architecture</a></li>
                     <li><a href="/author">Author Profile — Sukanta Singha</a></li>
                     <li><a href="/search">Search All Barcode Tools &amp; Guides</a></li>
@@ -303,6 +317,22 @@
                     <li><a href="/reviews">Verified Merchant Reviews</a></li>
                     <li><a href="/feedback">User Feedback</a></li>
                 </ul>
+            </section>
+
+            <section style="margin-bottom: 40px;">
+                <h2 style="color: #1e3a8a; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; font-size: 22px;">Frequently Asked Engineering Questions</h2>
+                <div style="margin-bottom: 16px; padding: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">
+                    <h3 style="margin: 0 0 6px 0; font-size: 16px; color: #0f172a;">Is Barcoder Pro completely free for commercial retail and Amazon FBA use?</h3>
+                    <p style="margin: 0; font-size: 14px; color: #334155;">Yes. Every barcode and QR code generated on Barcoder Pro is 100% royalty-free for commercial retail packaging, Amazon FBA FNSKU/UPC labels, Flipkart listings, and warehouse logistics with zero watermarks or subscription fees.</p>
+                </div>
+                <div style="margin-bottom: 16px; padding: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">
+                    <h3 style="margin: 0 0 6px 0; font-size: 16px; color: #0f172a;">Does Barcoder Pro upload or store my private SKU numbers on external servers?</h3>
+                    <p style="margin: 0; font-size: 14px; color: #334155;">No. All 1D linear barcodes, 2D matrix symbols, and live camera scans execute 100% client-side inside your browser using HTML5 Canvas and WebAssembly-grade JavaScript engines.</p>
+                </div>
+                <div style="margin-bottom: 16px; padding: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">
+                    <h3 style="margin: 0 0 6px 0; font-size: 16px; color: #0f172a;">Which barcode format should I choose for retail checkout vs warehouse cartons?</h3>
+                    <p style="margin: 0; font-size: 14px; color: #334155;">Select 12-digit UPC-A (USA/Canada) or 13-digit EAN-13 (International) for retail POS checkout using registered GS1 GTIN numbers. Choose Code 128 or GS1-128 for alphanumeric warehouse SKUs and shipping cartons.</p>
+                </div>
             </section>
         </main>
 

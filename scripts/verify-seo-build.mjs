@@ -57,11 +57,34 @@ function verifyHtmlShell(filePath, routeLabel) {
   assert(fs.existsSync(filePath), `Missing pre-rendered HTML shell: ${filePath}`);
   const html = fs.readFileSync(filePath, 'utf-8');
 
-  assert(/<title>[^<]+<\/title>/i.test(html), `${routeLabel}: Missing <title>`);
+  const titleMatch = html.match(/<title>([\s\S]*?)<\/title>/i);
+  assert(titleMatch && titleMatch[1].trim().length > 0, `${routeLabel}: Missing <title>`);
+  const decodedTitle = titleMatch[1]
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .trim();
   assert(
-    /<meta\s+name="description"\s+content="[^"]{10,}"/i.test(html),
-    `${routeLabel}: Missing or empty <meta name="description">`
+    decodedTitle.length <= 60,
+    `${routeLabel}: <title> exceeds 60 characters (${decodedTitle.length}): "${decodedTitle}"`
   );
+
+  const descMatch = html.match(/<meta\s+name="description"\s+content="([^"]*)"/i);
+  assert(descMatch && descMatch[1].trim().length >= 50, `${routeLabel}: Missing or too short <meta name="description">`);
+  const decodedDesc = descMatch[1]
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .trim();
+  assert(
+    decodedDesc.length <= 160,
+    `${routeLabel}: <meta name="description"> exceeds 160 characters (${decodedDesc.length}): "${decodedDesc}"`
+  );
+
   assert(
     /<link\s+rel="canonical"\s+id="canonical-link"\s+href="[^"]+"/i.test(html),
     `${routeLabel}: Missing canonical link`
@@ -82,7 +105,10 @@ function verifyHtmlShell(filePath, routeLabel) {
 
   const prerenderMatch = html.match(/<!-- PRERENDER_ROOT_START -->([\s\S]*?)<!-- PRERENDER_ROOT_END -->/);
   assert(prerenderMatch && prerenderMatch[1].trim().length > 80, `${routeLabel}: Empty pre-rendered root HTML`);
-  assert(/<h1[\s>][\s\S]*?<\/h1>/i.test(prerenderMatch[1]), `${routeLabel}: Missing <h1> in pre-rendered HTML`);
+  const h1Matches = prerenderMatch[1].match(/<h1[\s>][\s\S]*?<\/h1>/gi) || [];
+  assert(h1Matches.length === 1, `${routeLabel}: Expected exactly 1 <h1> in pre-rendered HTML, found ${h1Matches.length}`);
+  const h2Matches = prerenderMatch[1].match(/<h2[\s>][\s\S]*?<\/h2>/gi) || [];
+  assert(h2Matches.length >= 1, `${routeLabel}: Expected at least 1 <h2> in pre-rendered HTML`);
 
   const ldJsonMatch = html.match(
     /<script\s+id="barcoder-dynamic-ldjson"\s+type="application\/ld\+json">([\s\S]*?)<\/script>/i
@@ -98,6 +124,67 @@ function verifyHtmlShell(filePath, routeLabel) {
     Array.isArray(parsedLd['@graph']) && parsedLd['@graph'].length >= 2,
     `${routeLabel}: JSON-LD @graph must contain at least 2 schema entities`
   );
+
+  const canonicalMatch = html.match(/<link\s+rel="canonical"\s+id="canonical-link"\s+href="([^"]+)"/i);
+  assert(canonicalMatch && canonicalMatch[1], `${routeLabel}: Canonical href empty`);
+  const canonicalPath = canonicalMatch[1].startsWith('http')
+    ? new URL(canonicalMatch[1]).pathname || '/'
+    : canonicalMatch[1];
+  assert(
+    canonicalPath === routeLabel,
+    `${routeLabel}: Canonical path mismatch (${canonicalPath} !== ${routeLabel})`
+  );
+  assert(
+    /<meta\s+name="robots"\s+content="[^"]*index,\s*follow/i.test(html) &&
+      !/<meta\s+name="robots"\s+content="[^"]*noindex/i.test(html),
+    `${routeLabel}: Pre-rendered canonical shell is not set to index, follow`
+  );
+
+  const decodeEntities = (str) =>
+    str
+      .replace(/&amp;/g, '&')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>');
+
+  const decodedRootHtml = decodeEntities(prerenderMatch[1]);
+  const faqNode = parsedLd['@graph'].find(
+    (node) => node['@type'] === 'FAQPage' || (Array.isArray(node['@type']) && node['@type'].includes('FAQPage'))
+  );
+  if (faqNode) {
+    assert(
+      Array.isArray(faqNode.mainEntity) && faqNode.mainEntity.length > 0,
+      `${routeLabel}: FAQPage JSON-LD has empty mainEntity`
+    );
+    for (const qItem of faqNode.mainEntity) {
+      assert(
+        qItem['@type'] === 'Question' &&
+          typeof qItem.name === 'string' &&
+          qItem.name.trim().length > 0 &&
+          qItem.acceptedAnswer &&
+          qItem.acceptedAnswer['@type'] === 'Answer' &&
+          typeof qItem.acceptedAnswer.text === 'string' &&
+          qItem.acceptedAnswer.text.trim().length > 0,
+        `${routeLabel}: Invalid Question/Answer structure in FAQPage JSON-LD`
+      );
+      assert(
+        decodedRootHtml.includes(qItem.name) && decodedRootHtml.includes(qItem.acceptedAnswer.text),
+        `${routeLabel}: FAQPage JSON-LD item missing 1:1 visible HTML match ("${qItem.name}")`
+      );
+    }
+  }
+
+  const internalLinks = [];
+  const hrefRegex = /<a\s+[^>]*href="(\/[^"?#]*)(?:\?[^"#]*)?(?:#[^"]*)?"/gi;
+  let linkMatch = hrefRegex.exec(prerenderMatch[1]);
+  while (linkMatch) {
+    const cleanHref = linkMatch[1].length > 1 && linkMatch[1].endsWith('/') ? linkMatch[1].slice(0, -1) : linkMatch[1];
+    internalLinks.push(cleanHref || '/');
+    linkMatch = hrefRegex.exec(prerenderMatch[1]);
+  }
+
+  return { title: decodedTitle, description: decodedDesc, internalLinks, hasFaq: Boolean(faqNode) };
 }
 
 function main() {
@@ -174,7 +261,22 @@ function main() {
     );
   }
 
-  verifyHtmlShell(path.join(DIST_DIR, 'index.html'), '/');
+  for (const cfgFile of ['vercel.json', 'netlify.toml']) {
+    const cfgPath = path.join(ROOT_DIR, cfgFile);
+    if (fs.existsSync(cfgPath)) {
+      const cfgContent = fs.readFileSync(cfgPath, 'utf-8');
+      assert(!/X-XSS-Protection/i.test(cfgContent), `${cfgFile}: Deprecated X-XSS-Protection header found`);
+    }
+  }
+
+  const seenTitles = new Map();
+  const seenDescriptions = new Map();
+  const routeGraph = new Map();
+
+  const rootMeta = verifyHtmlShell(path.join(DIST_DIR, 'index.html'), '/');
+  seenTitles.set(rootMeta.title, '/');
+  seenDescriptions.set(rootMeta.description, '/');
+  routeGraph.set('/', rootMeta.internalLinks);
 
   const rootHtml = fs.readFileSync(path.join(DIST_DIR, 'index.html'), 'utf-8');
   assert(rootHtml.includes('/llms-full.txt'), 'dist/index.html missing alternate link to /llms-full.txt');
@@ -193,7 +295,21 @@ function main() {
     if (canonicalRoute === '/') continue;
     const rel = canonicalRoute.replace(/^\/+/, '');
     const routeHtmlPath = path.join(DIST_DIR, rel, 'index.html');
-    verifyHtmlShell(routeHtmlPath, canonicalRoute);
+    const pageMeta = verifyHtmlShell(routeHtmlPath, canonicalRoute);
+
+    assert(
+      !seenTitles.has(pageMeta.title),
+      `${canonicalRoute}: Duplicate <title> "${pageMeta.title}" already used on ${seenTitles.get(pageMeta.title)}`
+    );
+    seenTitles.set(pageMeta.title, canonicalRoute);
+
+    assert(
+      !seenDescriptions.has(pageMeta.description),
+      `${canonicalRoute}: Duplicate <meta name="description"> already used on ${seenDescriptions.get(pageMeta.description)}`
+    );
+    seenDescriptions.set(pageMeta.description, canonicalRoute);
+    routeGraph.set(canonicalRoute, pageMeta.internalLinks);
+
     const routeHtml = fs.readFileSync(routeHtmlPath, 'utf-8');
     assert(
       routeHtml.includes('https://www.producthunt.com/products/barcoder-pro'),
@@ -205,8 +321,24 @@ function main() {
     );
   }
 
+  // BFS from '/' to guarantee 0 orphan canonical routes
+  const visited = new Set(['/']);
+  const queue = ['/'];
+  while (queue.length > 0) {
+    const current = queue.shift();
+    const neighbors = routeGraph.get(current) || [];
+    for (const next of neighbors) {
+      if (!visited.has(next) && routeGraph.has(next)) {
+        visited.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  const orphans = expectedCanonicalRoutes.filter((r) => !visited.has(r));
+  assert(orphans.length === 0, `Orphan canonical routes unreachable from /: ${orphans.join(', ')}`);
+
   console.log(
-    `[SEO-VERIFY PASS] Verified ${expectedCanonicalRoutes.length} canonical routes, pre-rendered HTML + JSON-LD @graph + Product Hunt sameAs/badge, 0 noindex leaks, sitemaps, llms.txt, llms-full.txt, robots.txt, and IndexNow key (${indexNowKey}.txt).`
+    `[SEO-VERIFY PASS] Verified ${expectedCanonicalRoutes.length} canonical routes (unique titles <= 60 chars, unique descriptions <= 160 chars, H1/H2, 0 orphans), pre-rendered HTML + JSON-LD @graph + Product Hunt sameAs/badge, 0 noindex leaks, clean security headers, sitemaps, llms.txt, llms-full.txt, robots.txt, and IndexNow key (${indexNowKey}.txt).`
   );
 }
 

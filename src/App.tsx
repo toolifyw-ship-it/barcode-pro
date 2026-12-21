@@ -679,7 +679,50 @@ export default function App() {
   const isProjectsPath = (p: string) => p === "/saved-projects" || p === "/favorites";
   const isHomeOrFormatPath = (p: string) => p === "/" || p === "/index.html" || Boolean(PATH_TO_FORMAT_MAP[p]);
 
-  const [userInput, setUserInput] = useState<string>("1000202856");
+  const getDefaultSeedForFormat = (typeId: string): string => {
+    switch (typeId) {
+      case "CODE128":
+        return "Barcoder-2026";
+      case "CODE39":
+        return "PRO-CODE-39";
+      case "CODE93":
+        return "CODE93-SPEC";
+      case "EAN13":
+        return "978020137962";
+      case "EAN8":
+        return "5512345";
+      case "UPC":
+        return "01234567890";
+      case "UPCE":
+        return "0123456";
+      case "ITF":
+        return "12345678";
+      case "MSI":
+        return "1234567";
+      case "PHARMACODE":
+        return "12345";
+      case "CODABAR":
+        return "A123456B";
+      case "GS1_128":
+        return "(01)00012345678905";
+      case "ISBN":
+        return "9780306406157";
+      case "POSTNET":
+        return "12345";
+      case "QR":
+        return getDynamicUrl("/");
+      case "PDF417":
+        return "PDF417-STANDARD-DATA";
+      case "DATAMATRIX":
+        return "DATAMATRIX-DATA-2026";
+      case "AZTEC":
+        return "AZTEC-TICKET-99";
+      default:
+        return "Barcoder-2026";
+    }
+  };
+
+  const [userInput, setUserInput] = useState<string>("Barcoder-2026");
 
   const [currentType, setCurrentType] = useState<string>("CODE128");
   const [isTypeModalOpen, setIsTypeModalOpen] = useState<boolean>(false);
@@ -740,7 +783,22 @@ export default function App() {
       : currentPath;
     const mappedFormat = PATH_TO_FORMAT_MAP[cleanPath];
     if (mappedFormat) {
-      setCurrentType(mappedFormat);
+      setCurrentType((prevType) => {
+        if (prevType !== mappedFormat) {
+          try {
+            const params = new URLSearchParams(window.location.search);
+            const hasExplicitData = Boolean(
+              params.get("data") || params.get("code") || params.get("text")
+            );
+            if (!hasExplicitData) {
+              setUserInput(getDefaultSeedForFormat(mappedFormat));
+            }
+          } catch {
+            setUserInput(getDefaultSeedForFormat(mappedFormat));
+          }
+        }
+        return mappedFormat;
+      });
     }
   }, [currentPath]);
 
@@ -1019,6 +1077,9 @@ export default function App() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const logoImgRef = useRef<HTMLImageElement | null>(null);
+  const renderTimeoutRef = useRef<number | null>(null);
+  const renderSeqRef = useRef<number>(0);
+  const didMountLogoEffectRef = useRef<boolean>(false);
 
   // Day (Light) vs Night (Dark) mode configuration state
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
@@ -1227,9 +1288,13 @@ export default function App() {
           if (!routeSpecificFormat && restoredType) {
             setCurrentType(restoredType);
           }
-          if (typeof parsed.userInput === "string" && parsed.userInput.trim()) {
-            const { sanitized } = sanitizeBarcodeInput(parsed.userInput, restoredType);
-            if (sanitized) {
+          if (
+            typeof parsed.userInput === "string" &&
+            parsed.userInput.trim() &&
+            (!routeSpecificFormat || routeSpecificFormat === parsed.currentType)
+          ) {
+            const { sanitized, isValidForFormat } = sanitizeBarcodeInput(parsed.userInput, restoredType);
+            if (sanitized && isValidForFormat) {
               setUserInput(sanitized);
             }
           }
@@ -1461,7 +1526,7 @@ export default function App() {
       showToast("🔒 Unlock your Projects Vault first to encrypt & save new projects.");
       return;
     }
-    const cleanData = userInput.trim() || "1000202856";
+    const cleanData = userInput.trim() || getDefaultSeedForFormat(currentType);
     const now = Date.now();
     const newProj: SavedBarcodeProject = {
       id: `proj-${now}-${Math.random().toString(36).slice(2, 8)}`,
@@ -1493,7 +1558,7 @@ export default function App() {
       navigate("/saved-projects");
       return;
     }
-    const cleanData = userInput.trim() || "1000202856";
+    const cleanData = userInput.trim() || getDefaultSeedForFormat(currentType);
     const defaultCategory: ProjectCategory =
       currentType === "QR"
         ? cleanData.startsWith("upi://") || cleanData.startsWith("WIFI:")
@@ -1571,7 +1636,7 @@ export default function App() {
   };
 
   const handleShareDirectLink = async () => {
-    const cleanData = userInput.trim() || "1000202856";
+    const cleanData = userInput.trim() || getDefaultSeedForFormat(currentType);
     const cleanTag = customLabelTag.trim().slice(0, 64);
     const targetRoute = FORMAT_ROUTE_MAP[currentType] || "/";
     const params = new URLSearchParams();
@@ -1916,7 +1981,7 @@ export default function App() {
   };
 
   const generateLabelCells = async () => {
-    const activeData = userInput.trim() || "1000202856";
+    const activeData = userInput.trim() || getDefaultSeedForFormat(currentType);
     const activeType = currentType;
 
     const cache: Record<string, string> = {};
@@ -2275,29 +2340,9 @@ export default function App() {
     if (disableAutoDetect) {
       setIsAutoDetectEnabled(false);
     }
-    
+
     // Auto populate best suited generic format default values (The Seed values)
-    if (typeId === "CODE128") {
-      setUserInput("1000202856");
-    } else if (typeId === "CODE39") {
-      setUserInput("PRO-CODE-39");
-    } else if (typeId === "EAN13") {
-      setUserInput("978020137962");
-    } else if (typeId === "EAN8") {
-      setUserInput("5512345");
-    } else if (typeId === "UPC") {
-      setUserInput("01234567890");
-    } else if (typeId === "ITF") {
-      setUserInput("12345678");
-    } else if (typeId === "QR") {
-      setUserInput(getDynamicUrl("/"));
-    } else if (typeId === "PDF417") {
-      setUserInput("PDF417-STANDARD-DATA");
-    } else if (typeId === "DATAMATRIX") {
-      setUserInput("DATAMATRIX-DATA-2026");
-    } else if (typeId === "AZTEC") {
-      setUserInput("AZTEC-TICKET-99");
-    }
+    setUserInput(getDefaultSeedForFormat(typeId));
   };
 
   // QR Code Drag and Drop Logo handlers
@@ -2393,9 +2438,14 @@ export default function App() {
   useEffect(() => {
     if (!qrLogoImage) {
       logoImgRef.current = null;
-      generateCode();
+      if (didMountLogoEffectRef.current) {
+        generateCode();
+      } else {
+        didMountLogoEffectRef.current = true;
+      }
       return;
     }
+    didMountLogoEffectRef.current = true;
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.src = qrLogoImage;
@@ -2790,24 +2840,7 @@ export default function App() {
 
     if (rawData === "") {
       // Fallback seeds when input is blank
-      if (currentType === "CODE128") rawData = "1000202856";
-      else if (currentType === "CODE39") rawData = "PRO-CODE-39";
-      else if (currentType === "CODE93") rawData = "CODE93-SPEC";
-      else if (currentType === "EAN13") rawData = "978020137962";
-      else if (currentType === "EAN8") rawData = "5512345";
-      else if (currentType === "UPC") rawData = "01234567890";
-      else if (currentType === "UPCE") rawData = "0123456";
-      else if (currentType === "ITF") rawData = "12345678";
-      else if (currentType === "MSI") rawData = "1234567";
-      else if (currentType === "PHARMACODE") rawData = "12345";
-      else if (currentType === "CODABAR") rawData = "A123456B";
-      else if (currentType === "GS1_128") rawData = "(01)00012345678905";
-      else if (currentType === "ISBN") rawData = "9780306406157";
-      else if (currentType === "POSTNET") rawData = "12345";
-      else if (currentType === "QR") rawData = getDynamicUrl("/");
-      else if (currentType === "PDF417") rawData = "PDF417-STANDARD-DATA";
-      else if (currentType === "DATAMATRIX") rawData = "DATAMATRIX-DATA-2026";
-      else if (currentType === "AZTEC") rawData = "AZTEC-TICKET-99";
+      rawData = getDefaultSeedForFormat(currentType);
     }
 
     // Apply strict whitelist input sanitization to neutralize any potential script/XSS injection
@@ -2872,11 +2905,20 @@ export default function App() {
         setUserInput(cleaned);
         setDidAutoFormat(true);
       }
+    } else if (processedData.trim() === "") {
+      processedData = getDefaultSeedForFormat(currentType);
     }
+
+    if (renderTimeoutRef.current !== null) {
+      window.clearTimeout(renderTimeoutRef.current);
+    }
+    const renderSeq = ++renderSeqRef.current;
 
     // Trigger asynchronous canvas renders
     setIsPreviewAnimating(false);
-    setTimeout(() => {
+    renderTimeoutRef.current = window.setTimeout(() => {
+      renderTimeoutRef.current = null;
+      if (renderSeq !== renderSeqRef.current) return;
       try {
         const barcodeCanvas = barcodeCanvasRef.current;
         const qrCanvas = qrCanvasRef.current;
@@ -2893,7 +2935,7 @@ export default function App() {
                 : Math.min(Math.round(responsiveQrWidth * scaleFactor), Math.max(120, qrContainerWidth - 32));
 
             renderQRCode(qrCanvas, processedData, {
-              width: targetQrWidth,
+              width: Number.isFinite(targetQrWidth) ? targetQrWidth : 220,
               margin: 2,
               errorCorrectionLevel: qrErrorCorrectionLevel,
               color: {
@@ -2901,6 +2943,7 @@ export default function App() {
                 light: backgroundColor
               }
             }).then(() => {
+              if (renderSeq !== renderSeqRef.current) return;
               setFormatError(false);
               if (logoImgRef.current) {
                 const ctx = qrCanvas.getContext("2d");
@@ -2943,6 +2986,7 @@ export default function App() {
                 }
               }
             }).catch((error) => {
+              if (renderSeq !== renderSeqRef.current) return;
               console.error("QR Code rendering error:", error);
               setFormatError(true);
             });
@@ -2950,7 +2994,8 @@ export default function App() {
         } else if (["PDF417", "DATAMATRIX", "AZTEC", "CODE93", "UPCE", "PHARMACODE", "CODABAR", "GS1_128", "ISBN", "POSTNET"].includes(currentType)) {
           if (barcodeCanvas) {
             const bcid = getBcidForType(currentType);
-            const maxAllowedScale = Math.max(1, Math.floor((wrapperWidth - 32) / 80));
+            const safeWrapperW = Number.isFinite(wrapperWidth) && wrapperWidth > 80 ? wrapperWidth : 400;
+            const maxAllowedScale = Math.max(1, Math.floor((safeWrapperW - 32) / 80));
             const finalBwipScale = isCustomDimensionsActive
               ? Math.min(Math.max(1, Math.round(customWidthPx / 120)), maxAllowedScale)
               : Math.min(scaleFactor, maxAllowedScale);
@@ -2958,15 +3003,17 @@ export default function App() {
             renderBwipJs(barcodeCanvas, {
               bcid: bcid,
               text: processedData,
-              scale: finalBwipScale,
+              scale: Number.isFinite(finalBwipScale) ? finalBwipScale : 2,
               height: isCustomDimensionsActive ? Math.max(15, Math.round(customHeightPx / 8)) : undefined,
               includetext: displayValue,
               textxalign: 'center',
               barcolor: foregroundColor.replace('#', ''),
               backgroundcolor: backgroundColor.replace('#', '')
             }).then(() => {
+              if (renderSeq !== renderSeqRef.current) return;
               setFormatError(false);
             }).catch((err) => {
+              if (renderSeq !== renderSeqRef.current) return;
               console.warn("bwipjs rendering error fallback:", err);
               renderJsBarcode(barcodeCanvas, processedData, {
                 format: "CODE128",
@@ -2978,8 +3025,10 @@ export default function App() {
                 margin: isCustomDimensionsActive ? Math.min(15, Math.round(customHeightPx * 0.06)) : Math.round(6 * scaleFactor),
                 background: backgroundColor
               }).then(() => {
+                if (renderSeq !== renderSeqRef.current) return;
                 setFormatError(false);
               }).catch(() => {
+                if (renderSeq !== renderSeqRef.current) return;
                 setFormatError(true);
               });
             });
@@ -3003,21 +3052,31 @@ export default function App() {
                 estimatedModules = processedData.length * 12 + 20;
               }
 
+              const safeWrapperW = Number.isFinite(wrapperWidth) && wrapperWidth > 80 ? wrapperWidth : 400;
+              const safeScale = Number.isFinite(scaleFactor) && scaleFactor > 0 ? scaleFactor : 2;
+
               // We want: (estimatedModules * finalBarWidth) + padding < wrapperWidth
-              const maxAllowedBarWidth = Math.max(0.8, (wrapperWidth - 40) / (estimatedModules || 95));
+              const maxAllowedBarWidth = Math.max(0.8, (safeWrapperW - 40) / (estimatedModules || 95));
               // Clamp final bar width to standard values so it remains sharp and easy to scan
-              const finalBarWidth = isCustomDimensionsActive
+              const rawBarWidth = isCustomDimensionsActive
                 ? Math.min(Math.max(0.6, (customWidthPx - 40) / (estimatedModules || 95)), maxAllowedBarWidth)
-                : Math.min(1.15 * scaleFactor, maxAllowedBarWidth);
-              const finalHeight = isCustomDimensionsActive
+                : Math.min(1.15 * safeScale, maxAllowedBarWidth);
+              const finalBarWidth = Number.isFinite(rawBarWidth) ? rawBarWidth : 1.5;
+
+              const rawHeight = isCustomDimensionsActive
                 ? Math.max(25, customHeightPx - (displayValue ? 28 : 10))
-                : Math.min(120, Math.round(40 * scaleFactor + 5));
-              const finalFontSize = isCustomDimensionsActive
+                : Math.min(120, Math.round(40 * safeScale + 5));
+              const finalHeight = Number.isFinite(rawHeight) ? rawHeight : 85;
+
+              const rawFontSize = isCustomDimensionsActive
                 ? Math.max(9, Math.min(18, Math.round(customHeightPx * 0.16)))
-                : Math.min(15, Math.round(7 * scaleFactor));
-              const finalMargin = isCustomDimensionsActive
+                : Math.min(15, Math.round(7 * safeScale));
+              const finalFontSize = Number.isFinite(rawFontSize) ? rawFontSize : 14;
+
+              const rawMargin = isCustomDimensionsActive
                 ? Math.min(15, Math.max(4, Math.round(customHeightPx * 0.06)))
-                : Math.min(20, Math.round(6 * scaleFactor));
+                : Math.min(20, Math.round(6 * safeScale));
+              const finalMargin = Number.isFinite(rawMargin) ? rawMargin : 12;
 
               renderJsBarcode(barcodeCanvas, processedData, {
                 format: currentType === "MSI" ? "MSI" : currentType,
@@ -3029,24 +3088,29 @@ export default function App() {
                 margin: finalMargin,
                 background: backgroundColor
               }).then(() => {
+                if (renderSeq !== renderSeqRef.current) return;
                 setFormatError(false);
               }).catch((err) => {
+                if (renderSeq !== renderSeqRef.current) return;
                 console.warn("JsBarcode rendering error fallback:", err);
                 renderBwipJs(barcodeCanvas, {
                   bcid: getBcidForType(currentType),
                   text: processedData,
-                  scale: Math.min(scaleFactor, 2),
+                  scale: Math.min(safeScale, 2),
                   includetext: displayValue,
                   textxalign: 'center',
                   barcolor: foregroundColor.replace('#', ''),
                   backgroundcolor: backgroundColor.replace('#', '')
                 }).then(() => {
+                  if (renderSeq !== renderSeqRef.current) return;
                   setFormatError(false);
                 }).catch(() => {
+                  if (renderSeq !== renderSeqRef.current) return;
                   setFormatError(true);
                 });
               });
             } catch (err) {
+              if (renderSeq !== renderSeqRef.current) return;
               console.warn("JsBarcode sync error:", err);
             }
           }
@@ -3054,6 +3118,7 @@ export default function App() {
         setIsLoading(false);
         requestAnimationFrame(() => setIsPreviewAnimating(true));
       } catch (err) {
+        if (renderSeq !== renderSeqRef.current) return;
         console.error("Barcode generation structure match error:", err);
         setFormatError(true);
         setIsLoading(false);
@@ -3100,24 +3165,7 @@ export default function App() {
     let rawData = quarantine.sanitized;
 
     if (rawData === "") {
-      if (currentType === "CODE128") rawData = "1000202856";
-      else if (currentType === "CODE39") rawData = "PRO-CODE-39";
-      else if (currentType === "CODE93") rawData = "CODE93-SPEC";
-      else if (currentType === "EAN13") rawData = "978020137962";
-      else if (currentType === "EAN8") rawData = "5512345";
-      else if (currentType === "UPC") rawData = "01234567890";
-      else if (currentType === "UPCE") rawData = "0123456";
-      else if (currentType === "ITF") rawData = "12345678";
-      else if (currentType === "MSI") rawData = "1234567";
-      else if (currentType === "PHARMACODE") rawData = "12345";
-      else if (currentType === "CODABAR") rawData = "A123456B";
-      else if (currentType === "GS1_128") rawData = "(01)00012345678905";
-      else if (currentType === "ISBN") rawData = "9780306406157";
-      else if (currentType === "POSTNET") rawData = "12345";
-      else if (currentType === "QR") rawData = getDynamicUrl("/");
-      else if (currentType === "PDF417") rawData = "PDF417-STANDARD-DATA";
-      else if (currentType === "DATAMATRIX") rawData = "DATAMATRIX-DATA-2026";
-      else if (currentType === "AZTEC") rawData = "AZTEC-TICKET-99";
+      rawData = getDefaultSeedForFormat(currentType);
     }
 
     const { sanitized } = sanitizeBarcodeInput(rawData, currentType);
@@ -5900,7 +5948,7 @@ export default function App() {
           isDarkMode={isDarkMode}
           projects={savedProjects}
           currentDraft={{
-            data: userInput.trim() || "1000202856",
+            data: userInput.trim() || getDefaultSeedForFormat(currentType),
             type: currentType,
             foregroundColor,
             backgroundColor,
@@ -7945,7 +7993,7 @@ export default function App() {
                           <span className="text-blue-500 font-bold mr-1">✓</span> Mobile Friendly
                         </div>
                         <div className={`p-3 rounded-lg font-semibold ${isDarkMode ? "bg-slate-800/50 text-slate-400" : "bg-slate-100 text-slate-750"}`}>
-                          <span className="text-blue-500 font-bold mr-1">✓</span> 10+ Formats
+                          <span className="text-blue-500 font-bold mr-1">✓</span> 18+ Formats
                         </div>
                         <div className={`p-3 rounded-lg font-semibold ${isDarkMode ? "bg-slate-800/50 text-slate-400" : "bg-slate-100 text-slate-750"}`}>
                           <span className="text-blue-500 font-bold mr-1">✓</span> Privacy Safe
@@ -8027,7 +8075,7 @@ export default function App() {
                           : "bg-white border-slate-200 shadow-sm"
                       }`}>
                           <h3 className={`text-base font-bold mb-2 ${isDarkMode ? "text-slate-200" : "text-slate-800"}`}>📦 What is a Barcode?</h3>
-                          <p className={`text-xs ${isDarkMode ? "text-slate-400" : "text-slate-600"} mb-4`}>A barcode is a machine-readable optical label that contains information about the item to which it is attached. Barcodes store data using variable-width lines and spaces, and are scanned by optical readers. They are essential for retail, inventory management, logistics, and product tracking. Barcoder Pro supports 10+ barcode formats including Code 128, EAN-13, and UPC-A.</p>
+                          <p className={`text-xs ${isDarkMode ? "text-slate-400" : "text-slate-600"} mb-4`}>A barcode is a machine-readable optical label that contains information about the item to which it is attached. Barcodes store data using variable-width lines and spaces, and are scanned by optical readers. They are essential for retail, inventory management, logistics, and product tracking. Barcoder Pro supports 18+ barcode formats including Code 128, EAN-13, and UPC-A.</p>
                           
                           <h3 className={`text-base font-bold mb-2 ${isDarkMode ? "text-slate-200" : "text-slate-800"}`}>📱 What is a QR Code?</h3>
                           <p className={`text-xs ${isDarkMode ? "text-slate-400" : "text-slate-600"} mb-4`}>QR Code (Quick Response Code) is a two-dimensional matrix barcode that can store URLs, text, contact information, and more. QR codes are widely used for marketing, contactless payments, product authentication, and digital ticketing. Unlike linear barcodes, QR codes can store up to 4,296 alphanumeric characters.</p>

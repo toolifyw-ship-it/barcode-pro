@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { isOwnerSessionActive, subscribeOwnerSession } from "../lib/ownerAuth";
+import { FAQ_PAGE_ITEMS } from "../lib/routeSeoData";
 
 interface StaticPagesProps {
   path: string;
@@ -543,35 +544,10 @@ export const StaticPages: React.FC<StaticPagesProps> = ({
               Direct answers to the most common commercial retail, Amazon FBA, thermal printer DPI, and GS1 barcode questions.
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {[
-                {
-                  q: "Are barcodes generated on Barcoder Pro free for commercial retail sales?",
-                  a: "Yes. Every PNG, vector SVG, PDF, and bulk ZIP barcode generated on Barcoder Pro is 100% royalty-free for commercial retail packaging, Amazon FBA, Flipkart, Walmart, and global logistics with zero attribution required."
-                },
-                {
-                  q: "When do I need an official GS1 GTIN vs. a free internal barcode?",
-                  a: "Public retail stores and online marketplaces (Amazon, Walmart, supermarkets) require a unique GTIN-13 (EAN-13) or GTIN-12 (UPC-A) licensed from GS1 under your company name. Internal warehouse tracking, bin racks, and private POS inventories can use Code 128 or Code 39 free without GS1 registration."
-                },
-                {
-                  q: "Does Barcoder Pro upload or log my SKU numbers on a server?",
-                  a: "Never. All 1D and 2D barcode encoding runs 100% locally inside your web browser via HTML5 Canvas and SVG. Your inventory serials, Wi-Fi passwords, and UPI links never leave your device."
-                },
-                {
-                  q: "Which export format is best for 203 DPI and 300 DPI thermal printers?",
-                  a: "Export Vector SVG for Adobe Illustrator / CorelDRAW packaging dielines, or use PNG at 3x–5x scale for Zebra, TSC, Honeywell, and Rollo thermal label printers."
-                },
-                {
-                  q: "How can I generate 100 to 500+ sequential barcodes at once?",
-                  a: "Open the Bulk Batch Creator (/bulk-barcode-generator), enter a sequential range (such as PROD-0001 to PROD-0500) or upload a CSV column from Excel/Google Sheets, and click Download All as ZIP."
-                },
-                {
-                  q: "Can I bookmark or save my product barcodes for repeat re-orders?",
-                  a: "Yes. Open the Saved Projects Vault (/saved-projects) to store up to 100 categorized SKU presets locally in your browser and back them up as a portable JSON file."
-                }
-              ].map((item, idx) => (
+              {FAQ_PAGE_ITEMS.map((item, idx) => (
                 <div key={idx} className={`p-5 rounded-2xl border ${bgSubCard} space-y-2`}>
-                  <h2 className="font-bold text-sm text-blue-400">{item.q}</h2>
-                  <p>{item.a}</p>
+                  <h2 className="font-bold text-sm text-blue-400">{item.question}</h2>
+                  <p>{item.answer}</p>
                 </div>
               ))}
             </div>

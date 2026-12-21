@@ -47,7 +47,7 @@ export function generateThermalPrinterScript(opts: ThermalCommandOptions): strin
   const marginX = Math.round(6 * dotsPerMm);
   const marginY = Math.round(4 * dotsPerMm);
 
-  const rawPayload = opts.payload.trim() || "1000202856";
+  const rawPayload = opts.payload.trim() || "Barcoder-2026";
   const rawTag = (opts.customLabelTag || "").trim();
   const moduleDots = Math.max(2, Math.min(8, Math.round((opts.scaleFactor * dotsPerMm) / 8)));
   const barHeightDots = Math.round(Math.min(heightDots * 0.52, Math.max(60, 14 * dotsPerMm)));

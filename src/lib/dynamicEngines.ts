@@ -12,13 +12,42 @@ let bwipJsPromise: Promise<any> | null = null;
 let jsPdfPromise: Promise<any> | null = null;
 let jsZipPromise: Promise<any> | null = null;
 
+function resolveJsBarcodeFn(mod: any): any {
+  if (typeof mod === "function") return mod;
+  if (mod && typeof mod.default === "function") return mod.default;
+  if (mod?.default && typeof mod.default.default === "function") return mod.default.default;
+  if (typeof window !== "undefined" && typeof (window as unknown as { JsBarcode?: unknown }).JsBarcode === "function") {
+    return (window as unknown as { JsBarcode: unknown }).JsBarcode;
+  }
+  return mod?.default || mod || null;
+}
+
+function resolveQRCodeModule(mod: any): any {
+  if (mod && typeof mod.toCanvas === "function") return mod;
+  if (mod?.default && typeof mod.default.toCanvas === "function") return mod.default;
+  if (mod?.default?.default && typeof mod.default.default.toCanvas === "function") return mod.default.default;
+  return mod?.default || mod || null;
+}
+
+function resolveBwipModule(mod: any): any {
+  if (mod && typeof mod.toCanvas === "function") return mod;
+  if (mod?.default && typeof mod.default.toCanvas === "function") return mod.default;
+  if (mod?.default?.default && typeof mod.default.default.toCanvas === "function") return mod.default.default;
+  return mod?.default || mod || null;
+}
+
 /**
  * Dynamically loads JsBarcode on demand
  */
 export async function getJsBarcode(): Promise<any> {
   if (typeof window === "undefined") return null;
   if (!jsBarcodePromise) {
-    jsBarcodePromise = import("jsbarcode").then((mod) => mod.default || mod);
+    jsBarcodePromise = import("jsbarcode")
+      .then((mod) => resolveJsBarcodeFn(mod))
+      .catch((err) => {
+        jsBarcodePromise = null;
+        throw err;
+      });
   }
   return jsBarcodePromise;
 }
@@ -29,7 +58,12 @@ export async function getJsBarcode(): Promise<any> {
 export async function getQRCode(): Promise<any> {
   if (typeof window === "undefined") return null;
   if (!qrCodePromise) {
-    qrCodePromise = import("qrcode").then((mod) => mod.default || mod);
+    qrCodePromise = import("qrcode")
+      .then((mod) => resolveQRCodeModule(mod))
+      .catch((err) => {
+        qrCodePromise = null;
+        throw err;
+      });
   }
   return qrCodePromise;
 }
@@ -40,7 +74,12 @@ export async function getQRCode(): Promise<any> {
 export async function getBwipJs(): Promise<any> {
   if (typeof window === "undefined") return null;
   if (!bwipJsPromise) {
-    bwipJsPromise = import("bwip-js").then((mod) => mod.default || mod);
+    bwipJsPromise = import("bwip-js")
+      .then((mod) => resolveBwipModule(mod))
+      .catch((err) => {
+        bwipJsPromise = null;
+        throw err;
+      });
   }
   return bwipJsPromise;
 }
@@ -51,7 +90,12 @@ export async function getBwipJs(): Promise<any> {
 export async function getJsPDF(): Promise<any> {
   if (typeof window === "undefined") return null;
   if (!jsPdfPromise) {
-    jsPdfPromise = import("jspdf").then((mod) => mod.jsPDF || mod.default || mod);
+    jsPdfPromise = import("jspdf")
+      .then((mod) => mod.jsPDF || mod.default || mod)
+      .catch((err) => {
+        jsPdfPromise = null;
+        throw err;
+      });
   }
   return jsPdfPromise;
 }
@@ -62,7 +106,12 @@ export async function getJsPDF(): Promise<any> {
 export async function getJSZip(): Promise<any> {
   if (typeof window === "undefined") return null;
   if (!jsZipPromise) {
-    jsZipPromise = import("jszip").then((mod) => mod.default || mod);
+    jsZipPromise = import("jszip")
+      .then((mod) => mod.default || mod)
+      .catch((err) => {
+        jsZipPromise = null;
+        throw err;
+      });
   }
   return jsZipPromise;
 }
@@ -72,7 +121,7 @@ export async function getJSZip(): Promise<any> {
  */
 export async function renderQRCode(canvas: HTMLCanvasElement, text: string, options: any): Promise<void> {
   const qr = await getQRCode();
-  if (!qr) throw new Error("QRCode engine unavailable");
+  if (!qr || typeof qr.toCanvas !== "function") throw new Error("QRCode engine unavailable");
   return new Promise((resolve, reject) => {
     qr.toCanvas(canvas, text, options, (err: any) => {
       if (err) reject(err);
@@ -86,7 +135,7 @@ export async function renderQRCode(canvas: HTMLCanvasElement, text: string, opti
  */
 export async function renderBwipJs(canvas: HTMLCanvasElement, options: any): Promise<void> {
   const bwip = await getBwipJs();
-  if (!bwip) throw new Error("bwip-js engine unavailable");
+  if (!bwip || typeof bwip.toCanvas !== "function") throw new Error("bwip-js engine unavailable");
   return new Promise((resolve, reject) => {
     try {
       bwip.toCanvas(canvas, options);
@@ -102,7 +151,7 @@ export async function renderBwipJs(canvas: HTMLCanvasElement, options: any): Pro
  */
 export async function renderJsBarcode(canvas: HTMLCanvasElement, text: string, options: any): Promise<void> {
   const barcode = await getJsBarcode();
-  if (!barcode) throw new Error("JsBarcode engine unavailable");
+  if (typeof barcode !== "function") throw new Error("JsBarcode engine unavailable");
   barcode(canvas, text, options);
 }
 

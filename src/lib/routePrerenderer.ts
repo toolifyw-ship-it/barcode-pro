@@ -1,4 +1,4 @@
-import { ROUTE_SEO_MAP, type RouteMetadata } from "./routeSeoData.ts";
+import { FAQ_PAGE_ITEMS, ROUTE_SEO_MAP, type RouteMetadata } from "./routeSeoData.ts";
 import { SYMBOLOGY_SEO_SPECS, type SymbologySeoSpec } from "./symbologySeoSpecs.ts";
 
 interface BlogSummarySpec {
@@ -592,23 +592,7 @@ const STATIC_ROUTE_SPECS: Record<string, StaticRouteSpec> = {
       "All encoding and camera frame analysis run strictly inside browser memory.",
       "Supports true vector SVG paths and Zebra/TSC thermal printer scripts alongside 300+ DPI PNG/PDF.",
     ],
-    faqs: [
-      {
-        question: "Is Barcoder Pro completely free for commercial retail and Amazon FBA use?",
-        answer:
-          "Yes. Barcoder Pro is 100% free for personal and commercial retail packaging, Amazon FBA labels, and warehouse logistics with zero watermarks or royalties.",
-      },
-      {
-        question: "Does Barcoder Pro upload or track my product SKU numbers?",
-        answer:
-          "No. Every barcode and QR code is rendered 100% locally inside your browser using HTML5 Canvas and JavaScript. Zero SKU strings or camera frames are uploaded to external servers.",
-      },
-      {
-        question: "Which barcode format should I choose for retail checkout vs shipping cartons?",
-        answer:
-          "Use 12-digit UPC-A in the USA/Canada or 13-digit EAN-13 internationally for retail POS checkout (with registered GS1 GTIN digits). Use Code 128 or GS1-128 for alphanumeric warehouse SKUs and shipping cartons.",
-      },
-    ],
+    faqs: [...FAQ_PAGE_ITEMS],
     links: [
       { label: "Launch Barcode Generator", href: "/" },
       { label: "Read GS1 Engineering Guide", href: "/blog/gs1-guide" },
@@ -787,8 +771,14 @@ function buildFooterHtml(): string {
       <a href="/qr-code-generator" style="color: #93c5fd; margin: 0 8px;">QR Code</a>
       <a href="/bulk-barcode-generator" style="color: #93c5fd; margin: 0 8px;">Bulk Creator</a>
       <a href="/barcode-scanner" style="color: #93c5fd; margin: 0 8px;">Scanner</a>
+      <a href="/pricing" style="color: #93c5fd; margin: 0 8px;">Pricing</a>
       <a href="/blog" style="color: #93c5fd; margin: 0 8px;">Blog</a>
       <a href="/faq" style="color: #93c5fd; margin: 0 8px;">FAQ</a>
+      <a href="/about-us" style="color: #93c5fd; margin: 0 8px;">About</a>
+      <a href="/privacy-policy" style="color: #93c5fd; margin: 0 8px;">Privacy</a>
+      <a href="/terms-of-service" style="color: #93c5fd; margin: 0 8px;">Terms</a>
+      <a href="/contact-us" style="color: #93c5fd; margin: 0 8px;">Contact</a>
+      <a href="/search" style="color: #93c5fd; margin: 0 8px;">Directory</a>
     </nav>
     <div style="margin: 12px auto 14px auto;">
       <a href="https://www.producthunt.com/products/barcoder-pro?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-barcoder-pro" target="_blank" rel="noopener noreferrer" style="display: inline-block; max-width: 100%;">
@@ -1147,16 +1137,19 @@ export function buildPrerenderedRouteLdJson(
       },
     });
   } else {
+    const isInfoPage =
+      meta.category === "AboutPage" ||
+      meta.category === "ContactPage" ||
+      meta.category === "ProfilePage" ||
+      meta.category === "WebPage";
     graphNodes.push({
-      "@type": meta.category === "AboutPage" || meta.category === "ContactPage" || meta.category === "ProfilePage" ? meta.category : "WebApplication",
+      "@type": isInfoPage ? meta.category : ["WebApplication", "SoftwareApplication"],
       "@id": `${canonicalUrl}#webapp`,
       name: meta.title.split(" - ")[0],
       alternateName: "Barcoder Pro",
       url: canonicalUrl,
       description: meta.description,
-      ...(meta.category !== "AboutPage" &&
-      meta.category !== "ContactPage" &&
-      meta.category !== "ProfilePage"
+      ...(!isInfoPage
         ? {
             applicationCategory: meta.category || "BusinessApplication",
             operatingSystem: "All",
@@ -1186,6 +1179,60 @@ export function buildPrerenderedRouteLdJson(
           text: item.answer,
         },
       })),
+    });
+  }
+
+  if (
+    effectivePath === "/" ||
+    effectivePath.endsWith("-generator") ||
+    effectivePath === "/blog" ||
+    isBlogArticle
+  ) {
+    graphNodes.push({
+      "@type": "HowTo",
+      "@id": `${canonicalUrl}#howto-walkthrough`,
+      name: `How to Generate Print-Ready ${
+        symSpec ? symSpec.shortName : "Commercial"
+      } Barcodes in Under 60 Seconds`,
+      description:
+        "Step-by-step interactive workflow covering ISO/GS1 symbology selection, Modulo-10/103 check-digit verification, 300 DPI thermal calibration, and vector SVG or A4 sticker export.",
+      image: socialImageUrl,
+      totalTime: "PT1M",
+      supply: [
+        { "@type": "HowToSupply", name: "Product SKU, GS1 GTIN digits, or QR payload" },
+        { "@type": "HowToSupply", name: "Thermal label roll or A4 self-adhesive sticker sheet" },
+      ],
+      tool: [{ "@type": "HowToTool", name: "Barcoder Pro Client-Side Vector Engine" }],
+      step: [
+        {
+          "@type": "HowToStep",
+          position: 1,
+          name: "Select ISO/GS1 Barcode Symbology",
+          text: "Choose EAN-13 or UPC-A for retail POS checkout, Code 128 or GS1-128 for warehouse cartons, or QR/DataMatrix for 2D payloads.",
+          url: `${canonicalUrl}#generator`,
+        },
+        {
+          "@type": "HowToStep",
+          position: 2,
+          name: "Enter Payload & Verify Check Digit",
+          text: "Type your SKU or GTIN digits—Barcoder Pro automatically validates Modulo-10 / Modulo-103 checksums in real time.",
+          url: `${canonicalUrl}#generator`,
+        },
+        {
+          "@type": "HowToStep",
+          position: 3,
+          name: "Calibrate Quiet Zone & Thermal DPI",
+          text: "Maintain dark bars on a solid white background with full quiet-zone margins matched to 203, 300, or 600 DPI printheads.",
+          url: `${canonicalUrl}#educational-guide-hub`,
+        },
+        {
+          "@type": "HowToStep",
+          position: 4,
+          name: "Export Vector SVG, PNG, ZIP, or A4 Sheet",
+          text: "Download lossless vector SVG, 300+ DPI PNG, bulk ZIP archives, or print multi-column A4 sheets at 100% Actual Size.",
+          url: `${canonicalUrl}#educational-guide-hub`,
+        },
+      ],
     });
   }
 
