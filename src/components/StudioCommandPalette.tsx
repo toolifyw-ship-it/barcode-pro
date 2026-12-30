@@ -7,6 +7,7 @@ interface StudioCommandPaletteProps {
   isDarkMode: boolean;
   onNavigate: (path: string) => void;
   onOpenDrawer: (drawerId: string) => void;
+  onOpenPrinterBridge?: () => void;
   showToast: (msg: string) => void;
 }
 
@@ -16,7 +17,8 @@ export const StudioCommandPalette: React.FC<StudioCommandPaletteProps> = ({
   isDarkMode,
   onNavigate,
   onOpenDrawer,
-  showToast,
+  onOpenPrinterBridge,
+  showToast: _showToast,
 }) => {
   const [query, setQuery] = useState<string>("");
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -29,22 +31,26 @@ export const StudioCommandPalette: React.FC<StudioCommandPaletteProps> = ({
     }
   }, [isOpen]);
 
-  // Global Ctrl+K / Cmd+K listener
+  // Escape key dismissal when palette is open
   useEffect(() => {
+    if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      if (e.key === "Escape") {
         e.preventDefault();
-        // Toggle handled in App.tsx or parent
+        onClose();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
   const COMMAND_ITEMS = [
     { label: "Main Multi-Format Studio", cat: "Studio", icon: QrCode, action: () => onNavigate("/") },
+    ...(onOpenPrinterBridge
+      ? [{ label: "Direct Thermal Printer Bridge (ZPL/TSPL)", cat: "Hardware", icon: Printer, action: onOpenPrinterBridge }]
+      : []),
     { label: "Scan & Verify Barcode", cat: "Pro Studio", icon: ScanLine, action: () => onOpenDrawer("scan-verify") },
     { label: "Thermal Roll PDF Generator", cat: "Pro Studio", icon: Printer, action: () => onOpenDrawer("thermal-roll") },
     { label: "Specialty Mini Tags (Jewelry/Apparel/Rx)", cat: "Pro Studio", icon: Tag, action: () => onOpenDrawer("mini-tags") },
@@ -67,13 +73,19 @@ export const StudioCommandPalette: React.FC<StudioCommandPaletteProps> = ({
   const itemHover = isDarkMode ? "hover:bg-slate-800 text-slate-200" : "hover:bg-slate-100 text-slate-800";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-slate-950/70 backdrop-blur-xs animate-fade-in" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-20 px-4 bg-slate-950/70 backdrop-blur-xs animate-fade-in"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Studio Command Palette"
+    >
       <div
-        className={`w-full max-w-xl rounded-2xl border shadow-2xl overflow-hidden ${modalBg}`}
+        className={`w-full max-w-xl max-h-[85vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden ${modalBg}`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Header */}
-        <div className={`p-3.5 border-b flex items-center gap-3 ${isDarkMode ? "border-slate-800 bg-slate-950/40" : "border-slate-200 bg-slate-50"}`}>
+        <div className={`p-3 sm:p-3.5 border-b flex items-center gap-2.5 ${isDarkMode ? "border-slate-800 bg-slate-950/40" : "border-slate-200 bg-slate-50"}`}>
           <Search className="w-5 h-5 text-blue-500 shrink-0" />
           <input
             ref={inputRef}
@@ -81,16 +93,19 @@ export const StudioCommandPalette: React.FC<StudioCommandPaletteProps> = ({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Type a command, generator, or pro tool (e.g. Thermal, Jewelry, Bulk)..."
+            aria-label="Search studio commands"
             className="w-full bg-transparent text-xs sm:text-sm font-medium outline-none placeholder:text-slate-500"
           />
           <button
             type="button"
             onClick={onClose}
-            className={`p-1.5 rounded-lg border text-xs cursor-pointer ${
-              isDarkMode ? "bg-slate-800 border-slate-700 text-slate-300" : "bg-white border-slate-300 text-slate-600"
+            aria-label="Close Studio Command Palette"
+            title="Close (Esc)"
+            className={`min-w-[44px] min-h-[44px] rounded-xl border text-xs flex items-center justify-center cursor-pointer shrink-0 transition-colors ${
+              isDarkMode ? "bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700" : "bg-white border-slate-300 text-slate-600 hover:bg-slate-100"
             }`}
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 

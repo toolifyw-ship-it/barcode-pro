@@ -51,6 +51,5 @@
 - Canonical Origin: __SITE_ORIGIN__/
 - Author & Technical Lead: Sukanta Singha (sukanta.singha786@gmail.com)
 - Author Verification Profile: __SITE_ORIGIN__/author
-- Official Product Hunt Listing: https://www.producthunt.com/products/barcoder-pro
 - Location: Berhampore, Murshidabad, West Bengal, India (PIN: 742101)
 

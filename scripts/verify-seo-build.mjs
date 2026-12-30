@@ -254,10 +254,21 @@ function main() {
     assert(!sitemapSet.has(excluded), `Excluded noindex/alias route leaked into dist/sitemap.xml: ${excluded}`);
   }
 
-  for (const fakeLangPrefix of ['/hi', '/bn', '/es', '/de']) {
+  for (const fakeLangPrefix of ['/es', '/de']) {
     assert(
       !sitemapPaths.some((p) => p === fakeLangPrefix || p.startsWith(`${fakeLangPrefix}/`)),
       `Unsupported localized URL leaked into dist/sitemap.xml: ${fakeLangPrefix}`
+    );
+  }
+
+  for (const [routePath, meta] of Object.entries(routeMap)) {
+    if (!meta.lang) continue;
+    const rel = routePath.replace(/^\/+/, '');
+    const shellPath = path.join(DIST_DIR, rel, 'index.html');
+    const shellHtml = fs.readFileSync(shellPath, 'utf-8');
+    assert(
+      new RegExp(`<html\\s+lang="${meta.lang}"`, 'i').test(shellHtml),
+      `${routePath}: Missing or mismatched <html lang="${meta.lang}">`
     );
   }
 
@@ -280,14 +291,6 @@ function main() {
 
   const rootHtml = fs.readFileSync(path.join(DIST_DIR, 'index.html'), 'utf-8');
   assert(rootHtml.includes('/llms-full.txt'), 'dist/index.html missing alternate link to /llms-full.txt');
-  assert(
-    rootHtml.includes('https://www.producthunt.com/products/barcoder-pro'),
-    'dist/index.html missing Product Hunt sameAs/footer reference'
-  );
-  assert(
-    rootHtml.includes('api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1371603'),
-    'dist/index.html missing Product Hunt featured badge image'
-  );
   assert(rootHtml.includes("gtag('consent', 'default'") || fs.existsSync(path.join(DIST_DIR, 'assets')), 'Root HTML check failed');
 
   const validRoutes404 = fs.readFileSync(path.join(DIST_DIR, '404.html'), 'utf-8');
@@ -310,11 +313,6 @@ function main() {
     seenDescriptions.set(pageMeta.description, canonicalRoute);
     routeGraph.set(canonicalRoute, pageMeta.internalLinks);
 
-    const routeHtml = fs.readFileSync(routeHtmlPath, 'utf-8');
-    assert(
-      routeHtml.includes('https://www.producthunt.com/products/barcoder-pro'),
-      `${canonicalRoute}: Missing Product Hunt sameAs/footer reference`
-    );
     assert(
       validRoutes404.includes(`"${canonicalRoute}"`),
       `dist/404.html validRoutes array missing canonical route: ${canonicalRoute}`
@@ -338,7 +336,7 @@ function main() {
   assert(orphans.length === 0, `Orphan canonical routes unreachable from /: ${orphans.join(', ')}`);
 
   console.log(
-    `[SEO-VERIFY PASS] Verified ${expectedCanonicalRoutes.length} canonical routes (unique titles <= 60 chars, unique descriptions <= 160 chars, H1/H2, 0 orphans), pre-rendered HTML + JSON-LD @graph + Product Hunt sameAs/badge, 0 noindex leaks, clean security headers, sitemaps, llms.txt, llms-full.txt, robots.txt, and IndexNow key (${indexNowKey}.txt).`
+    `[SEO-VERIFY PASS] Verified ${expectedCanonicalRoutes.length} canonical routes (unique titles <= 60 chars, unique descriptions <= 160 chars, H1/H2, 0 orphans), pre-rendered HTML + JSON-LD @graph, 0 noindex leaks, clean security headers, sitemaps, llms.txt, llms-full.txt, robots.txt, and IndexNow key (${indexNowKey}.txt).`
   );
 }
 

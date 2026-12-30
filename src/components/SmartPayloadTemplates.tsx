@@ -93,7 +93,7 @@ export const SmartPayloadTemplates: React.FC<SmartPayloadTemplatesProps> = ({
   ];
 
   return (
-    <div className="w-full max-w-full min-w-0 mb-2.5 space-y-2">
+    <div className="smart-payload-templates w-full max-w-full min-w-0 mb-2.5 space-y-2">
       {/* Segmented Smart Template Selector - Single compact row on mobile, wrapped on tablet/desktop */}
       <div
         className={`flex flex-nowrap sm:flex-wrap items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto scrollbar-none ${
@@ -159,8 +159,22 @@ export const SmartPayloadTemplates: React.FC<SmartPayloadTemplatesProps> = ({
             isDarkMode ? 'bg-slate-900/50 border-slate-800' : 'bg-slate-50 border-slate-200'
           }`}
         >
-          <div className="text-[10px] font-bold text-blue-500">
-            Guest Wi-Fi Auto-Connect QR (No Typing Password)
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-[10px] font-bold text-blue-500">
+              Guest Wi-Fi Auto-Connect QR (No Typing Password)
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setWifiSsid('Barcoder-Guest-WiFi');
+                setWifiPass('Secure2026!');
+                setWifiEnc('WPA');
+                updateWifi('Barcoder-Guest-WiFi', 'Secure2026!', 'WPA');
+              }}
+              className="px-2.5 py-1 rounded-md bg-teal-600 hover:bg-teal-500 text-white font-bold text-[10px] flex items-center gap-1 cursor-pointer shadow-xs transition-all"
+            >
+              <span>⚡ Quick-Fill Wi-Fi Template</span>
+            </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <input

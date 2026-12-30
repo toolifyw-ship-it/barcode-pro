@@ -253,6 +253,60 @@ export const RetailStickerBuilder: React.FC<RetailStickerBuilderProps> = ({
     showToast("Loaded sample retail MRP sticker details.");
   };
 
+  const handleApplyIndianPreset = (preset: "kirana" | "d2c" | "pharma") => {
+    if (preset === "kirana") {
+      onChange({
+        ...config,
+        enabled: true,
+        templateId: "compact_kirana",
+        storeName: "APNA KIRANA STORE",
+        productTitle: "Toor Dal Premium 1kg",
+        mrp: "165",
+        currency: "INR",
+        includeTaxText: true,
+        skuNote: "Net Wt: 1kg",
+        batchLot: "KIR-26A",
+        mfgDate: "12/2026",
+        expiryDate: "06/2027",
+      });
+      showToast("Applied Kirana MRP (INR) sticker preset!");
+      return;
+    }
+    if (preset === "d2c") {
+      onChange({
+        ...config,
+        enabled: true,
+        templateId: "classic_mrp",
+        storeName: "DESI D2C BRAND",
+        productTitle: "Cotton Kurta - Size L",
+        mrp: "799",
+        currency: "INR",
+        includeTaxText: true,
+        skuNote: "Size: L | Color: Navy",
+        batchLot: "LOT-2026-D2C",
+        mfgDate: "12/2026",
+        expiryDate: "",
+      });
+      showToast("Applied D2C Apparel sticker preset!");
+      return;
+    }
+    onChange({
+      ...config,
+      enabled: true,
+      templateId: "pharmacy_expiry",
+      storeName: "SEVA MEDICOS",
+      productTitle: "Vitamin C 500mg Strip",
+      mrp: "85",
+      currency: "INR",
+      includeTaxText: true,
+      skuNote: "10 Tablets | Store Cool",
+      batchLot: "RX26B09",
+      mfgDate: "11/2026",
+      expiryDate: "10/2028",
+    });
+    showToast("Applied Pharma EXP sticker preset!");
+  };
+
   const handleReset = () => {
     onChange({
       ...DEFAULT_RETAIL_STICKER_CONFIG,
@@ -355,11 +409,44 @@ export const RetailStickerBuilder: React.FC<RetailStickerBuilderProps> = ({
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <span className={labelClass}>Choose Retail Sticker Template</span>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleApplyIndianPreset("kirana")}
+                  className={`min-h-[34px] px-2.5 rounded-lg border text-[10px] font-bold cursor-pointer transition-colors whitespace-nowrap ${
+                    isDarkMode
+                      ? "bg-slate-900 border-emerald-500/40 text-emerald-300 hover:bg-slate-800"
+                      : "bg-white border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                  }`}
+                >
+                  Kirana MRP (INR)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleApplyIndianPreset("d2c")}
+                  className={`min-h-[34px] px-2.5 rounded-lg border text-[10px] font-bold cursor-pointer transition-colors whitespace-nowrap ${
+                    isDarkMode
+                      ? "bg-slate-900 border-indigo-500/40 text-indigo-300 hover:bg-slate-800"
+                      : "bg-white border-indigo-300 text-indigo-700 hover:bg-indigo-50"
+                  }`}
+                >
+                  D2C Apparel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleApplyIndianPreset("pharma")}
+                  className={`min-h-[34px] px-2.5 rounded-lg border text-[10px] font-bold cursor-pointer transition-colors whitespace-nowrap ${
+                    isDarkMode
+                      ? "bg-slate-900 border-amber-500/40 text-amber-300 hover:bg-slate-800"
+                      : "bg-white border-amber-300 text-amber-700 hover:bg-amber-50"
+                  }`}
+                >
+                  Pharma EXP
+                </button>
                 <button
                   type="button"
                   onClick={handleApplySamplePreset}
-                  className={`min-h-[34px] px-2.5 rounded-lg border text-[10px] font-bold cursor-pointer transition-colors ${
+                  className={`min-h-[34px] px-2.5 rounded-lg border text-[10px] font-bold cursor-pointer transition-colors whitespace-nowrap ${
                     isDarkMode
                       ? "bg-slate-900 border-slate-700 text-blue-400 hover:bg-slate-800"
                       : "bg-white border-slate-300 text-blue-700 hover:bg-blue-50"
@@ -370,7 +457,7 @@ export const RetailStickerBuilder: React.FC<RetailStickerBuilderProps> = ({
                 <button
                   type="button"
                   onClick={handleReset}
-                  className={`min-h-[34px] px-2.5 rounded-lg border text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors ${
+                  className={`min-h-[34px] px-2.5 rounded-lg border text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
                     isDarkMode
                       ? "bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800"
                       : "bg-white border-slate-300 text-slate-600 hover:bg-slate-100"

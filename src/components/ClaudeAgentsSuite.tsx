@@ -188,7 +188,7 @@ export const ClaudeAgentsSuite: React.FC<ClaudeAgentsSuiteProps> = ({
     { id: 35, category: "link_building", name: "Profile Backlink Builder (LinkedIn, Twitter, GitHub)", desc: "Builds high-authority developer profile links with verified HTTPS URLs." },
     { id: 36, category: "link_building", name: "Broken Link & 404 Reclaim Prospector", desc: "Finds obsolete competitor barcode tools to pitch BarcoderPro as replacement." },
     { id: 37, category: "link_building", name: "Digital PR & Logistics Outreach Pitch Crafter", desc: "Generates data-driven pitches on retail supply chain automation." },
-    { id: 38, category: "link_building", name: "Curated Open-Source Directory Submitter", desc: "Prepares submissions for ProductHunt, IndieHackers, and Dev.to directories." },
+    { id: 38, category: "link_building", name: "Curated Open-Source Directory Submitter", desc: "Prepares submissions for IndieHackers and Dev.to directories." },
     { id: 39, category: "link_building", name: "Unlinked Brand Mentions Reclaim Engine", desc: "Monitors web mentions of 'Barcoder Pro' to request editorial hyperlinks." },
     { id: 40, category: "link_building", name: "Competitor Backlink Cloner & Gap Closer", desc: "Extracts top-ranking competitor referring domains for targeted outreach." },
 

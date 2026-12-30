@@ -55,6 +55,13 @@ import {
   loadShopBrandKit,
   type ShopBrandKit,
 } from "../lib/shopBrandKit";
+import {
+  exportRowsToXlsx,
+  isExcelFile,
+  isLegacyXlsFile,
+  readExcelRows,
+  rowsToCsv,
+} from "../lib/excelHelper";
 
 const CSV_MRP_DRAFT_KEY = "barcoderpro_csv_mrp_draft_v1";
 const CSV_MRP_SAVED_KEY = "barcoderpro_csv_mrp_saved_v1";
@@ -511,9 +518,32 @@ export const CsvMrpBatchDrawer: React.FC<CsvMrpBatchDrawerProps> = ({
     miniShowFoldOrHole,
   ]);
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
+
+    if (isLegacyXlsFile(file)) {
+      showToast("Legacy .xls is not supported. Please save as .xlsx or .csv.");
+      return;
+    }
+
+    if (isExcelFile(file)) {
+      try {
+        const rows = await readExcelRows(file);
+        if (rows.length === 0) {
+          showToast("Excel sheet appears empty.");
+          return;
+        }
+        setRawCsv(rowsToCsv(rows));
+        showToast(`Loaded "${file.name}" (${rows.length} rows) from Excel!`);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Could not read Excel (.xlsx) file.";
+        showToast(message);
+      }
+      return;
+    }
+
     if (file.size > 2 * 1024 * 1024) {
       showToast("CSV file is too large (max 2 MB).");
       return;
@@ -528,7 +558,6 @@ export const CsvMrpBatchDrawer: React.FC<CsvMrpBatchDrawerProps> = ({
       showToast("Could not read CSV file. Please try again.");
     };
     reader.readAsText(file);
-    e.target.value = "";
   };
 
   const handleDownloadSampleCsv = () => {
@@ -546,6 +575,29 @@ export const CsvMrpBatchDrawer: React.FC<CsvMrpBatchDrawerProps> = ({
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
     showToast("Downloaded sample CSV template!");
+  };
+
+  const handleDownloadSampleXlsx = async () => {
+    try {
+      const content = outputMode === "a4_mrp" ? SAMPLE_MRP_CSV : SAMPLE_SPECIALTY_CSV;
+      const parsed = parseCsvTable(content);
+      if (parsed.headers.length === 0) return;
+      const dataRows = parsed.rows.map((row) =>
+        parsed.headers.map((header) => row[header] ?? "")
+      );
+      await exportRowsToXlsx({
+        headers: parsed.headers,
+        rows: dataRows,
+        fileName:
+          outputMode === "a4_mrp"
+            ? "barcoder-sample-mrp-batch.xlsx"
+            : "barcoder-sample-mini-thermal-batch.xlsx",
+        sheetName: outputMode === "a4_mrp" ? "MRP Batch" : "Mini Tags",
+      });
+      showToast("Downloaded sample Excel (.xlsx) template!");
+    } catch {
+      showToast("Could not generate sample Excel (.xlsx) template.");
+    }
   };
 
   const handleExportPdf = async () => {
@@ -775,7 +827,7 @@ export const CsvMrpBatchDrawer: React.FC<CsvMrpBatchDrawerProps> = ({
             <input
               ref={fileInputRef}
               type="file"
-              accept=".csv,text/csv"
+              accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               onChange={handleFileUpload}
               className="hidden"
             />
@@ -785,7 +837,7 @@ export const CsvMrpBatchDrawer: React.FC<CsvMrpBatchDrawerProps> = ({
               className="min-h-[44px] px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <Upload className="w-4 h-4" />
-              <span>Upload CSV</span>
+              <span>Upload CSV / Excel</span>
             </button>
             <button
               type="button"
@@ -802,6 +854,18 @@ export const CsvMrpBatchDrawer: React.FC<CsvMrpBatchDrawerProps> = ({
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Load Sample</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadSampleXlsx}
+              className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                isDarkMode
+                  ? "bg-emerald-950/60 hover:bg-emerald-900/60 border-emerald-700/70 text-emerald-300"
+                  : "bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-700"
+              }`}
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Template .xlsx</span>
             </button>
             <button
               type="button"

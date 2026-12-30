@@ -6,7 +6,8 @@ export const ADSTERRA_DIRECT_LINK_STORAGE_KEY = "barcoder_adsterra_direct_link";
 export const ADSTERRA_EXTRA_BANNERS_STORAGE_KEY = "barcoder_enable_extra_banners";
 export const ADSTERRA_BANNERS_EVENT = "barcoder-adsterra-banners-changed";
 const DIRECT_LINK_COOLDOWN_KEY = "barcoder_direct_link_last_ts";
-const DIRECT_LINK_COOLDOWN_MS = 3 * 60 * 1000; // 3-minute smart session cap to keep UX smooth
+const DIRECT_LINK_DOWNLOAD_COUNT_KEY = "barcoder_direct_link_dl_count";
+const DIRECT_LINK_COOLDOWN_MS = 10 * 60 * 1000; // 10-minute gentle cooldown to keep repeat use comfortable
 
 const APPROVED_MONETIZATION_HOST_SUFFIXES = [
   "profitableratecpmnetwork.com",
@@ -97,11 +98,19 @@ export function getAdsterraDirectLinkUrl(): string {
  */
 export function triggerAdsterraDirectLink(): void {
   if (typeof window === "undefined" || typeof document === "undefined") return;
+  if (isOwnerSessionActive()) return;
 
   const directUrl = getAdsterraDirectLinkUrl();
   if (!directUrl) return;
 
   try {
+    const dlCount = Number(sessionStorage.getItem(DIRECT_LINK_DOWNLOAD_COUNT_KEY) || "0") + 1;
+    sessionStorage.setItem(DIRECT_LINK_DOWNLOAD_COUNT_KEY, String(dlCount));
+    // Always let a visitor's first download complete with zero redirect interruption
+    if (dlCount <= 1) {
+      return;
+    }
+
     const now = Date.now();
     const lastTriggered = Number(sessionStorage.getItem(DIRECT_LINK_COOLDOWN_KEY) || "0");
     if (now - lastTriggered < DIRECT_LINK_COOLDOWN_MS) {
@@ -109,7 +118,7 @@ export function triggerAdsterraDirectLink(): void {
     }
     sessionStorage.setItem(DIRECT_LINK_COOLDOWN_KEY, String(now));
   } catch {
-    // Proceed once if sessionStorage is restricted
+    // Proceed cleanly if sessionStorage is restricted
   }
 
   try {

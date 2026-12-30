@@ -895,7 +895,6 @@ export const SeoGrowthHub2026: React.FC<SeoGrowthHub2026Props> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1 text-xs">
                 {[
                   { name: "GitHub Profile", da: "DA 96", type: "Dofollow Bio", url: "https://github.com/" },
-                  { name: "ProductHunt", da: "DA 91", type: "Maker Profile", url: "https://www.producthunt.com/" },
                   { name: "Crunchbase", da: "DA 90", type: "Company Org", url: "https://www.crunchbase.com/" },
                   { name: "AlternativeTo", da: "DA 84", type: "Software Listing", url: "https://alternativeto.net/" },
                   { name: "SourceForge", da: "DA 93", type: "Project Bio", url: "https://sourceforge.net/" },
@@ -944,7 +943,7 @@ export const SeoGrowthHub2026: React.FC<SeoGrowthHub2026Props> = ({
               <h4 className="font-bold text-sm text-blue-400">Tactical Off-Page Link Building for Active Domain ({liveHost})</h4>
               <ul className="space-y-2 list-disc list-inside text-slate-400">
                 <li><strong>GitHub Open Source Release:</strong> Publish the client-side Barcoder Pro engine repo with a clean dofollow backlink to <code>{liveSiteUrl}</code>.</li>
-                <li><strong>ProductHunt &amp; Dev.to Launch:</strong> Post technical showcase &quot;How I built a 0ms serverless barcode generator in React&quot;.</li>
+                <li><strong>Dev.to Launch:</strong> Post technical showcase &quot;How I built a 0ms serverless barcode generator in React&quot;.</li>
                 <li><strong>Indian Retail &amp; GST Forum Discussions:</strong> Share solution guides on IndiaMART seller communities, Amazon FBA Seller Central forums, and Vyapar app groups.</li>
                 <li><strong>Google Business Profile (Berhampore):</strong> Map technical services entity with verified NAP citations.</li>
               </ul>

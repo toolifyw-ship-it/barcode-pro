@@ -6,6 +6,8 @@ export interface RouteMetadata {
   breadcrumbLabel?: string;
   canonicalPath?: string;
   noindex?: boolean;
+  lang?: string;
+  dir?: "ltr" | "rtl";
 }
 
 export const FAQ_PAGE_ITEMS: ReadonlyArray<{ question: string; answer: string }> = [
@@ -576,5 +578,125 @@ export const ROUTE_SEO_MAP: Record<string, RouteMetadata> = {
     type: "website",
     category: "BusinessApplication",
     breadcrumbLabel: "CSV Thermal & Mini Tag Batch"
+  },
+  "/bn": {
+    title: "বিনামূল্যে বারকোড ও QR কোড জেনারেটর - Barcoder Pro",
+    description:
+      "দোকান, কিরানা ও গুদামের জন্য বিনামূল্যে EAN-13, Code 128, UPI QR ও Excel বাল্ক বারকোড তৈরি করুন। ১০০% ফ্রি এবং সম্পূর্ণ প্রাইভেট।",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "বাংলা বারকোড জেনারেটর",
+    lang: "bn-IN",
+    dir: "ltr"
+  },
+  "/hi": {
+    title: "मुफ़्त बारकोड और QR कोड जनरेटर - Barcoder Pro",
+    description:
+      "किराना दुकान, मेडिकल स्टोर और गोदाम के लिए मुफ़्त EAN-13, Code 128, UPI QR व Excel बल्क बारकोड बनाएँ। 100% फ्री और प्राइवेट।",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "हिन्दी बारकोड जनरेटर",
+    lang: "hi-IN",
+    dir: "ltr"
+  },
+  "/ta": {
+    title: "இலவச பார்கோடு & QR குறியீடு உருவாக்கி - Barcoder Pro",
+    description:
+      "கடைகள் மற்றும் கிடங்குகளுக்கு இலவச EAN-13, Code 128, UPI QR மற்றும் Excel பல்க் பார்கோடுகளை பாதுகாப்பாக உருவாக்கவும்.",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "தமிழ் பார்கோடு உருவாக்கி",
+    lang: "ta-IN",
+    dir: "ltr"
+  },
+  "/te": {
+    title: "ఉచిత బార్‌కోడ్ & QR కోడ్ జనరేటర్ - Barcoder Pro",
+    description:
+      "దుకాణాలు, ఫార్మసీలు & గోడౌన్ల కోసం ఉచిత EAN-13, Code 128, UPI QR మరియు Excel బల్క్ బార్‌కోడ్‌లను సురక్షితంగా రూపొందించండి.",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "తెలుగు బార్‌కోడ్ జనరేటర్",
+    lang: "te-IN",
+    dir: "ltr"
+  },
+  "/mr": {
+    title: "मोफत बारकोड व QR कोड जनरेटर - Barcoder Pro",
+    description:
+      "किराणा दुकान, मेडिकल स्टोअर आणि गोडाऊनसाठी मोफत EAN-13, Code 128, UPI QR व Excel बल्क बारकोड सुरक्षितपणे तयार करा.",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "मराठी बारकोड जनरेटर",
+    lang: "mr-IN",
+    dir: "ltr"
+  },
+  "/gu": {
+    title: "મફત બારકોડ અને QR કોડ જનરેટર - Barcoder Pro",
+    description:
+      "દુકાન, ફાર્મસી અને વેરહાઉસ માટે મફત EAN-13, Code 128, UPI QR અને Excel બલ્ક બારકોડ 100% સુરક્ષિત રીતે બનાવો.",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "ગુજરાતી બારકોડ જનરેટર",
+    lang: "gu-IN",
+    dir: "ltr"
+  },
+  "/kn": {
+    title: "ಉಚಿತ ಬಾರ್‌ಕೋಡ್ ಮತ್ತು QR ಕೋಡ್ ಜನರೇಟರ್ - Barcoder Pro",
+    description:
+      "ಅಂಗಡಿ, ಫಾರ್ಮಸಿ ಮತ್ತು ಗೋದಾಮುಗಳಿಗಾಗಿ ಉಚಿತ EAN-13, Code 128, UPI QR ಹಾಗೂ Excel ಬಲ್ಕ್ ಬಾರ್‌ಕೋಡ್‌ಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ತಯಾರಿಸಿ.",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "ಕನ್ನಡ ಬಾರ್‌ಕೋಡ್ ಜನರೇಟರ್",
+    lang: "kn-IN",
+    dir: "ltr"
+  },
+  "/ml": {
+    title: "സൗജന്യ ബാർകോഡ് & QR കോഡ് ജനറേറ്റർ - Barcoder Pro",
+    description:
+      "കടകൾ, ഫാർമസികൾ, വെയർഹൗസുകൾ എന്നിവയ്ക്കായി സൗജന്യ EAN-13, Code 128, UPI QR, Excel ബൾക്ക് ബാർകോഡുകൾ സുരക്ഷിതമായി നിർമ്മിക്കൂ.",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "മലയാളം ബാർകോഡ് ജനറേറ്റർ",
+    lang: "ml-IN",
+    dir: "ltr"
+  },
+  "/pa": {
+    title: "ਮੁਫ਼ਤ ਬਾਰਕੋਡ ਅਤੇ QR ਕੋਡ ਜਨਰੇਟਰ - Barcoder Pro",
+    description:
+      "ਦੁਕਾਨਾਂ, ਮੈਡੀਕਲ ਸਟੋਰਾਂ ਅਤੇ ਗੋਦਾਮਾਂ ਲਈ ਮੁਫ਼ਤ EAN-13, Code 128, UPI QR ਅਤੇ Excel ਬਲਕ ਬਾਰਕੋਡ ਸੁਰੱਖਿਅਤ ਢੰਗ ਨਾਲ ਬਣਾਓ।",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "ਪੰਜਾਬੀ ਬਾਰਕੋਡ ਜਨਰੇਟਰ",
+    lang: "pa-IN",
+    dir: "ltr"
+  },
+  "/or": {
+    title: "ମାଗଣା ବାରକୋଡ୍ ଏବଂ QR କୋଡ୍ ଜେନେରେଟର - Barcoder Pro",
+    description:
+      "ଦୋକାନ, ଫାର୍ମାସି ଓ ଗୋଦାମ ପାଇଁ ମାଗଣା EAN-13, Code 128, UPI QR ଏବଂ Excel ବଲ୍କ ବାରକୋଡ୍ ସମ୍ପୂର୍ଣ୍ଣ ସୁରକ୍ଷିତ ଭାବେ ତିଆରି କରନ୍ତୁ।",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "ଓଡ଼ିଆ ବାରକୋଡ୍ ଜେନେରେଟର",
+    lang: "or-IN",
+    dir: "ltr"
+  },
+  "/as": {
+    title: "বিনামূলীয়া বাৰকোড আৰু QR জেনেৰেটৰ - Barcoder Pro",
+    description:
+      "দোকান, ফাৰ্মাচী আৰু গুদামৰ বাবে বিনামূলীয়া EAN-13, Code 128, UPI QR আৰু Excel বাল্ক বাৰকোড ১০০% সুৰক্ষিতভাৱে তৈয়াৰ কৰক।",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "অসমীয়া বাৰকোড জেনেৰেটৰ",
+    lang: "as-IN",
+    dir: "ltr"
+  },
+  "/ur": {
+    title: "مفت بارکوڈ اور QR کوڈ جنریٹر - Barcoder Pro",
+    description:
+      "دکانوں، فارمیسی اور گوداموں کے لیے مفت EAN-13، Code 128، UPI QR اور Excel بلک بارکوڈز 100% محفوظ طریقے سے براؤزر میں بنائیں۔",
+    type: "website",
+    category: "BusinessApplication",
+    breadcrumbLabel: "اردو بارکوڈ جنریٹر",
+    lang: "ur-IN",
+    dir: "rtl"
   }
 };

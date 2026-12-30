@@ -22,7 +22,9 @@
     "qrcode": "^1.5.4",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
-    "vite": "6.4.6"
+    "read-excel-file": "^9.3.34",
+    "vite": "6.4.6",
+    "write-excel-file": "^4.1.24"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Printer, Check, Wifi, WifiOff, AlertCircle, RefreshCw, Send } from "lucide-react";
+import { Printer, Check, Wifi, WifiOff, AlertCircle, RefreshCw, Send, X } from "lucide-react";
 
 const PRINTER_BRIDGE_STORAGE_KEY = "barcoderpro_printer_bridge_v1";
 
@@ -9,6 +9,15 @@ interface PrinterBridgeConfig {
   autoConnect: boolean;
 }
 
+function isSafePrinterWebSocketUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    return parsed.protocol === "ws:" || parsed.protocol === "wss:";
+  } catch {
+    return false;
+  }
+}
+
 function loadBridgeConfig(): PrinterBridgeConfig {
   if (typeof window === "undefined") {
     return { bridgeHost: "ws://localhost:9100", printerLanguage: "ZPL", autoConnect: false };
@@ -16,7 +25,14 @@ function loadBridgeConfig(): PrinterBridgeConfig {
   try {
     const raw = localStorage.getItem(PRINTER_BRIDGE_STORAGE_KEY);
     if (!raw) return { bridgeHost: "ws://localhost:9100", printerLanguage: "ZPL", autoConnect: false };
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw) as Partial<PrinterBridgeConfig>;
+    return {
+      bridgeHost: typeof parsed.bridgeHost === "string" && isSafePrinterWebSocketUrl(parsed.bridgeHost)
+        ? parsed.bridgeHost
+        : "ws://localhost:9100",
+      printerLanguage: parsed.printerLanguage === "TSPL" ? "TSPL" : "ZPL",
+      autoConnect: Boolean(parsed.autoConnect),
+    };
   } catch {
     return { bridgeHost: "ws://localhost:9100", printerLanguage: "ZPL", autoConnect: false };
   }
@@ -56,6 +72,18 @@ export const ThermalPrinterBridgeModal: React.FC<ThermalPrinterBridgeModalProps>
   }, [config]);
 
   useEffect(() => {
+    if (!isOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
     return () => {
       if (socketRef.current) {
         try {
@@ -68,13 +96,21 @@ export const ThermalPrinterBridgeModal: React.FC<ThermalPrinterBridgeModalProps>
   if (!isOpen) return null;
 
   const handleConnect = () => {
+    const targetUrl = config.bridgeHost.trim();
+    if (!isSafePrinterWebSocketUrl(targetUrl)) {
+      setConnectionStatus("error");
+      setStatusMessage("Invalid WebSocket URL. Must begin with ws:// or wss:// (e.g. ws://localhost:9100).");
+      showToast("Invalid WebSocket URL (requires ws:// or wss://).");
+      return;
+    }
+
     setConnectionStatus("connecting");
-    setStatusMessage(`Connecting to ${config.bridgeHost}...`);
+    setStatusMessage(`Connecting to ${targetUrl}...`);
     try {
       if (socketRef.current) {
         socketRef.current.close();
       }
-      const ws = new WebSocket(config.bridgeHost);
+      const ws = new WebSocket(targetUrl);
       socketRef.current = ws;
 
       ws.onopen = () => {
@@ -93,9 +129,10 @@ export const ThermalPrinterBridgeModal: React.FC<ThermalPrinterBridgeModalProps>
         setConnectionStatus("disconnected");
         setStatusMessage("Printer bridge connection closed.");
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Unknown error";
       setConnectionStatus("error");
-      setStatusMessage(`Connection error: ${err.message || "Unknown error"}`);
+      setStatusMessage(`Connection error: ${msg}`);
     }
   };
 
@@ -124,9 +161,21 @@ export const ThermalPrinterBridgeModal: React.FC<ThermalPrinterBridgeModalProps>
       socketRef.current.send(commandPayload);
       showToast("🔥 Print commands dispatched to thermal printer successfully!");
       setStatusMessage(`Dispatched ${commandPayload.length} bytes to thermal printer at ${new Date().toLocaleTimeString()}`);
-    } catch (err: any) {
-      showToast(`Failed to dispatch print command: ${err.message}`);
-      setStatusMessage(`Dispatch error: ${err.message}`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Dispatch error";
+      showToast(`Failed to dispatch print command: ${msg}`);
+      setStatusMessage(`Dispatch error: ${msg}`);
+    }
+  };
+
+  const handleLanguageChange = (lang: "ZPL" | "TSPL") => {
+    setConfig((prev) => ({ ...prev, printerLanguage: lang }));
+    const skuMatch = commandPayload.match(/\^FD([^\^]+)\^FS/) || commandPayload.match(/BARCODE[^"]*"([^"]+)"/);
+    const activeSku = skuMatch ? skuMatch[1] : "Barcoder-2026";
+    if (lang === "TSPL") {
+      setCommandPayload(`SIZE 50 mm, 25 mm\nGAP 3 mm, 0 mm\nCLS\nBARCODE 30,30,"128",60,1,0,2,2,"${activeSku}"\nPRINT 1,1`);
+    } else {
+      setCommandPayload(`^XA\n^PW400\n^LL200\n^FO20,20^A0N,24,24^FD${activeSku}^FS\n^FO20,55^BY2,2,80^BCN,80,Y,N,N^FD${activeSku}^FS\n^XZ`);
     }
   };
 
@@ -136,33 +185,64 @@ export const ThermalPrinterBridgeModal: React.FC<ThermalPrinterBridgeModalProps>
   }`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-fade-in">
-      <div className={`w-full max-w-xl rounded-2xl border p-5 sm:p-6 shadow-2xl space-y-4 ${modalBg}`}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-xl bg-teal-600/15 border border-teal-500/30 flex items-center justify-center text-teal-500">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-xs animate-fade-in"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Direct Thermal Printer Bridge"
+    >
+      <div
+        className={`w-full max-w-xl max-h-[85vh] overflow-y-auto rounded-2xl border p-4 sm:p-6 shadow-2xl space-y-4 ${modalBg}`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-9 h-9 rounded-xl bg-teal-600/15 border border-teal-500/30 flex items-center justify-center text-teal-500 shrink-0">
               <Printer className="w-5 h-5" />
             </span>
-            <div>
+            <div className="min-w-0">
               <h2 className="text-base font-extrabold tracking-tight">Direct Thermal Printer Bridge</h2>
               <p className={`text-xs ${isDarkMode ? "text-slate-400" : "text-slate-500"}`}>
-                Send ZPL II or TSPL commands directly to your network or USB thermal printer via Web-Socket daemon.
+                Send ZPL II or TSPL commands directly to your network or USB thermal printer via WebSocket daemon.
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
+            aria-label="Close Thermal Printer Bridge Modal"
+            title="Close (Esc)"
+            className={`min-w-[44px] min-h-[44px] rounded-xl text-xs font-bold border flex items-center justify-center cursor-pointer shrink-0 transition-colors ${
               isDarkMode ? "bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700" : "bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200"
             }`}
           >
-            Close
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Connection Bar */}
-        <div className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${
+        {/* Language Toggle & Connection Bar */}
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Protocol:</span>
+          {(["ZPL", "TSPL"] as const).map((lang) => (
+            <button
+              key={lang}
+              type="button"
+              onClick={() => handleLanguageChange(lang)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer transition-colors ${
+                config.printerLanguage === lang
+                  ? "bg-teal-600 border-teal-600 text-white"
+                  : isDarkMode
+                    ? "bg-slate-950 border-slate-800 text-slate-400 hover:text-white"
+                    : "bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200"
+              }`}
+            >
+              {lang} {lang === "ZPL" ? "(Zebra / II)" : "(TSC / Thermal)"}
+            </button>
+          ))}
+        </div>
+
+        <div className={`p-3 rounded-xl border flex flex-wrap items-end justify-between gap-3 ${
           isDarkMode ? "bg-slate-950/60 border-slate-800" : "bg-slate-50 border-slate-200"
         }`}>
           <div className="space-y-1 min-w-0 flex-1">
@@ -179,12 +259,12 @@ export const ThermalPrinterBridgeModal: React.FC<ThermalPrinterBridgeModalProps>
             />
           </div>
 
-          <div className="flex items-end gap-2 pt-5">
+          <div className="flex items-end gap-2">
             {connectionStatus === "connected" ? (
               <button
                 type="button"
                 onClick={handleDisconnect}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 <WifiOff className="w-4 h-4" />
                 <span>Disconnect</span>
@@ -194,7 +274,7 @@ export const ThermalPrinterBridgeModal: React.FC<ThermalPrinterBridgeModalProps>
                 type="button"
                 onClick={handleConnect}
                 disabled={connectionStatus === "connecting"}
-                className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 {connectionStatus === "connecting" ? (
                   <RefreshCw className="w-4 h-4 animate-spin" />
@@ -242,7 +322,7 @@ export const ThermalPrinterBridgeModal: React.FC<ThermalPrinterBridgeModalProps>
           <button
             type="button"
             onClick={onClose}
-            className={`px-4 py-2.5 rounded-xl border text-xs font-bold cursor-pointer ${
+            className={`min-h-[40px] px-4 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
               isDarkMode ? "bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700" : "bg-white border-slate-300 text-slate-700 hover:bg-slate-100"
             }`}
           >
@@ -252,7 +332,7 @@ export const ThermalPrinterBridgeModal: React.FC<ThermalPrinterBridgeModalProps>
             type="button"
             onClick={handleSendToPrinter}
             disabled={connectionStatus !== "connected"}
-            className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 disabled:opacity-50 text-white text-xs font-extrabold flex items-center gap-2 cursor-pointer shadow-md"
+            className="min-h-[40px] px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 disabled:opacity-50 text-white text-xs font-extrabold flex items-center gap-2 cursor-pointer shadow-md"
           >
             <Send className="w-4 h-4" />
             <span>Send to Thermal Printer</span>

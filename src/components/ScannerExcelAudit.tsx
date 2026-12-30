@@ -9,6 +9,7 @@
 
 import React, { useState, useEffect } from "react";
 import { getISTTimestamp } from "../lib/safetyBackup";
+import { exportRowsToXlsx } from "../lib/excelHelper";
 
 export interface ScanAuditItem {
   id: string;
@@ -144,6 +145,33 @@ export const ScannerExcelAudit: React.FC<ScannerExcelAuditProps> = ({
     showToast("📥 Inventory audit CSV downloaded successfully!");
   };
 
+  const handleExportXlsx = async () => {
+    if (auditItems.length === 0) {
+      showToast("⚠️ No scanned items to export.");
+      return;
+    }
+    try {
+      const headers = ["Barcode / SKU", "Format", "Quantity", "Scanned Timestamp (IST)", "Notes / Location"];
+      const rows = auditItems.map((item) => [
+        item.barcode,
+        item.format,
+        item.quantity,
+        item.scannedAtIST,
+        item.notes || "",
+      ]);
+      await exportRowsToXlsx({
+        headers,
+        rows,
+        fileName: `barcoder_pro_warehouse_audit_${new Date().toISOString().slice(0, 10)}.xlsx`,
+        sheetName: "Warehouse Audit",
+        columnWidths: [24, 14, 12, 26, 28],
+      });
+      showToast("📗 Excel (.xlsx) audit sheet downloaded!");
+    } catch {
+      showToast("❌ Could not export Excel (.xlsx). Please try CSV.");
+    }
+  };
+
   const totalQuantity = auditItems.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
@@ -168,12 +196,21 @@ export const ScannerExcelAudit: React.FC<ScannerExcelAuditProps> = ({
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={handleExportCsv}
+            onClick={handleExportXlsx}
             disabled={auditItems.length === 0}
             className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-extrabold text-xs flex items-center gap-2 shadow-lg cursor-pointer transition-all min-h-[44px]"
           >
+            <span>📗</span>
+            <span>Export Excel .xlsx ({auditItems.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={auditItems.length === 0}
+            className="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-extrabold text-xs flex items-center gap-1.5 shadow cursor-pointer transition-all min-h-[44px]"
+          >
             <span>📥</span>
-            <span>Export CSV / Excel ({auditItems.length})</span>
+            <span>CSV ({auditItems.length})</span>
           </button>
           {auditItems.length > 0 && (
             <button

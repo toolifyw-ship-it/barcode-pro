@@ -1,5 +1,6 @@
 import { FAQ_PAGE_ITEMS, ROUTE_SEO_MAP, type RouteMetadata } from "./routeSeoData.ts";
 import { SYMBOLOGY_SEO_SPECS, type SymbologySeoSpec } from "./symbologySeoSpecs.ts";
+import { INDIAN_LANG_LIST, INDIAN_LANG_PAGES, type IndianLangPageData } from "./indianLangSeoData.ts";
 
 interface BlogSummarySpec {
   title: string;
@@ -763,6 +764,9 @@ function escapeHtml(value: string): string {
 }
 
 function buildFooterHtml(): string {
+  const langLinks = INDIAN_LANG_LIST.map(
+    (item) => `<a href="${escapeHtml(item.path)}" hreflang="${escapeHtml(item.hreflang)}" style="color: #cbd5e1; margin: 0 6px;">${escapeHtml(item.nativeName)}</a>`
+  ).join(" ");
   return `<footer style="background: #0f172a; color: #94a3b8; text-align: center; padding: 24px 16px; font-size: 14px;">
     <nav aria-label="Primary Footer Links" style="margin-bottom: 10px;">
       <a href="/" style="color: #93c5fd; margin: 0 8px;">Studio</a>
@@ -780,11 +784,9 @@ function buildFooterHtml(): string {
       <a href="/contact-us" style="color: #93c5fd; margin: 0 8px;">Contact</a>
       <a href="/search" style="color: #93c5fd; margin: 0 8px;">Directory</a>
     </nav>
-    <div style="margin: 12px auto 14px auto;">
-      <a href="https://www.producthunt.com/products/barcoder-pro?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-barcoder-pro" target="_blank" rel="noopener noreferrer" style="display: inline-block; max-width: 100%;">
-        <img alt="Barcoder Pro - Free Barcode &amp; QR Code Generator Online | Product Hunt" width="250" height="54" loading="lazy" decoding="async" style="max-width: 100%; height: auto; border-radius: 8px;" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1371603&amp;theme=light&amp;t=1797702521023" />
-      </a>
-    </div>
+    <nav aria-label="Indian Language Editions" style="margin-bottom: 10px; font-size: 12px;">
+      <span style="color: #94a3b8;">India Languages:</span> ${langLinks}
+    </nav>
     <p>&copy; 2026 Barcoder Pro. All Rights Reserved. Created by Sukanta Singha, Berhampore, Murshidabad, West Bengal, India (PIN: 742101).</p>
   </footer>`;
 }
@@ -969,12 +971,59 @@ function renderStaticSpecBody(spec: StaticRouteSpec, meta: RouteMetadata): strin
   ${buildFooterHtml()}`;
 }
 
+function renderIndianLangBody(page: IndianLangPageData): string {
+  const bullets = page.specs.map((s) => `<li>${escapeHtml(s)}</li>`).join("\n");
+  const faqHtml = page.faqs
+    .map(
+      (item) => `<div style="margin-bottom: 16px; padding: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">
+        <h3 style="margin: 0 0 6px 0; font-size: 16px; color: #0f172a;">${escapeHtml(item.question)}</h3>
+        <p style="margin: 0; font-size: 14px; color: #334155;">${escapeHtml(item.answer)}</p>
+      </div>`
+    )
+    .join("\n");
+
+  const dirAttr = page.dir === "rtl" ? ' dir="rtl"' : "";
+  return `<header lang="${escapeHtml(page.hreflang)}"${dirAttr} style="background: #0f172a; color: #ffffff; padding: 24px 16px; text-align: center;">
+    <p style="margin: 0 0 6px 0; font-size: 12px; color: #93c5fd;">${escapeHtml(page.badge)}</p>
+    <h1 style="margin: 0; font-size: 28px; font-weight: 800;">${escapeHtml(page.title)}</h1>
+    <p style="margin: 8px auto 0 auto; max-width: 760px; font-size: 15px; opacity: 0.92;">${escapeHtml(page.subtitle)}</p>
+  </header>
+  <main lang="${escapeHtml(page.hreflang)}"${dirAttr} style="max-width: 1100px; margin: 30px auto; padding: 0 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.7; color: #334155;">
+    <nav aria-label="Breadcrumb" style="font-size: 13px; margin-bottom: 18px; color: #64748b;">
+      <a href="/">Home</a> &rsaquo; <span>${escapeHtml(page.nativeName)}</span>
+    </nav>
+    <section class="aeo-tldr-box" style="margin-bottom: 28px; padding: 18px; background: #eff6ff; border-left: 4px solid #2563eb; border-radius: 8px;">
+      <h2 style="margin: 0 0 8px 0; color: #1e3a8a; font-size: 18px;">${escapeHtml(page.overviewHeading)}</h2>
+      <p style="margin: 0;">${escapeHtml(page.subtitle)}</p>
+    </section>
+    <section style="margin-bottom: 32px;">
+      <h2 style="color: #1e3a8a; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; font-size: 20px;">${escapeHtml(page.specsHeading)}</h2>
+      <ul style="line-height: 1.9;">${bullets}</ul>
+    </section>
+    <section style="margin-bottom: 32px;">
+      <h2 style="color: #1e3a8a; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; font-size: 20px;">${escapeHtml(page.faqHeading)}</h2>
+      ${faqHtml}
+    </section>
+    ${renderLinksSection(page.ctaLabel, [
+      { label: page.ctaLabel, href: page.targetPath },
+      { label: page.bulkCtaLabel, href: "/bulk-barcode-generator" },
+      { label: page.backLabel, href: "/" },
+    ])}
+  </main>
+  ${buildFooterHtml()}`;
+}
+
 /**
  * Generates authentic, crawlable static HTML inside <div id="root"> for each pre-rendered route
  * so AI engines (ChatGPT, Perplexity, Claude, Lovable) & Search bots read unique semantic content.
  */
 export function buildPrerenderedRootHtml(routePath: string, meta: RouteMetadata): string {
   const effectivePath = meta.canonicalPath || routePath;
+
+  const indianLangPage = INDIAN_LANG_PAGES[effectivePath];
+  if (indianLangPage) {
+    return renderIndianLangBody(indianLangPage);
+  }
 
   const symSpec = SYMBOLOGY_SEO_SPECS[effectivePath];
   if (symSpec && effectivePath !== "/") {
@@ -1032,6 +1081,7 @@ export function buildPrerenderedRouteLdJson(
   const socialImageUrl = `${baseOrigin}/og-image.png`;
   const isBlogArticle = effectivePath.startsWith("/blog/");
   const symSpec = SYMBOLOGY_SEO_SPECS[effectivePath];
+  const indianLangPage = INDIAN_LANG_PAGES[effectivePath];
   const useCaseSpec = USE_CASE_SPECS[effectivePath];
   const staticSpec = STATIC_ROUTE_SPECS[effectivePath];
 
@@ -1095,7 +1145,6 @@ export function buildPrerenderedRouteLdJson(
       },
       foundingDate: "2024",
       areaServed: "Worldwide",
-      sameAs: ["https://www.producthunt.com/products/barcoder-pro"],
     },
     {
       "@type": "WebSite",
@@ -1159,6 +1208,7 @@ export function buildPrerenderedRouteLdJson(
         : {}),
       author: { "@id": `${baseOrigin}/author#sukanta-singha` },
       publisher: { "@id": `${homeUrl}#organization` },
+      inLanguage: meta.lang || "en-US",
       speakable: {
         "@type": "SpeakableSpecification",
         cssSelector: ["h1", "h2", ".aeo-tldr-box"],
@@ -1166,11 +1216,12 @@ export function buildPrerenderedRouteLdJson(
     });
   }
 
-  const faqs = symSpec?.faqs || useCaseSpec?.faqs || staticSpec?.faqs;
+  const faqs = symSpec?.faqs || indianLangPage?.faqs || useCaseSpec?.faqs || staticSpec?.faqs;
   if (faqs && faqs.length > 0) {
     graphNodes.push({
       "@type": "FAQPage",
       "@id": `${canonicalUrl}#faq`,
+      ...(indianLangPage ? { inLanguage: indianLangPage.hreflang } : {}),
       mainEntity: faqs.map((item) => ({
         "@type": "Question",
         name: item.question,

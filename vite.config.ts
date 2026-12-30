@@ -9,6 +9,7 @@ import {
   buildPrerenderedRootHtml,
   buildPrerenderedRouteLdJson
 } from './src/lib/routePrerenderer.ts';
+import { INDIAN_LANG_FOOTER_LINKS, INDIAN_LANG_PATHS } from './src/lib/useCasePaths.ts';
 
 /**
  * Resolves the production or custom domain origin dynamically at build/server time
@@ -302,16 +303,28 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
       const baseHtmlPath = path.join(distDir, 'index.html');
       if (!fs.existsSync(baseHtmlPath)) return;
 
-      let baseHtml = fs.readFileSync(baseHtmlPath, 'utf-8');
-      if (buildOrigin && !/hreflang=/i.test(baseHtml)) {
+      const buildRegionalHreflangBlock = () => {
+        if (!buildOrigin) return '';
         const rootCanonical = escapeHtmlAttr(`${buildOrigin}/`);
-        const rootHreflangBlock = [
+        return [
           `    <link rel="alternate" hreflang="en" href="${rootCanonical}" />`,
           `    <link rel="alternate" hreflang="en-IN" href="${rootCanonical}" />`,
+          ...INDIAN_LANG_FOOTER_LINKS.map(
+            (l) => `    <link rel="alternate" hreflang="${l.hreflang}" href="${escapeHtmlAttr(`${buildOrigin}${l.path}`)}" />`
+          ),
           `    <link rel="alternate" hreflang="x-default" href="${rootCanonical}" />`
         ].join('\n');
-        baseHtml = baseHtml.replace('</head>', () => `${rootHreflangBlock}\n</head>`);
-        fs.writeFileSync(baseHtmlPath, baseHtml, 'utf-8');
+      };
+
+      const rawBaseHtml = fs.readFileSync(baseHtmlPath, 'utf-8');
+      const baseHtml = rawBaseHtml.replace(/\n?\s*<link\s+rel="alternate"\s+hreflang="[^"]+"\s+href="[^"]*"\s*\/?>/gi, '');
+      if (buildOrigin) {
+        const rootHreflangBlock = buildRegionalHreflangBlock();
+        fs.writeFileSync(
+          baseHtmlPath,
+          baseHtml.replace('</head>', () => `${rootHreflangBlock}\n</head>`),
+          'utf-8'
+        );
       }
 
       for (const [routePath, meta] of Object.entries(ROUTE_SEO_MAP)) {
@@ -327,7 +340,9 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
         const routeLdJson = buildPrerenderedRouteLdJson(routePath, meta, buildOrigin);
         const routeRootHtml = buildPrerenderedRootHtml(routePath, meta);
 
+        const htmlLang = escapeHtmlAttr(meta.lang || 'en');
         let routeHtml = baseHtml
+          .replace(/<html\s+lang="[^"]*"/i, () => `<html lang="${htmlLang}"`)
           .replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${safeTitle}</title>`)
           .replace(
             /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
@@ -371,12 +386,14 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
             () => `<!-- PRERENDER_ROOT_START -->\n${routeRootHtml}\n    <!-- PRERENDER_ROOT_END -->`
           );
 
-        if (buildOrigin && !/hreflang=/i.test(routeHtml)) {
-          const hreflangBlock = [
-            `    <link rel="alternate" hreflang="en" href="${safeCanonical}" />`,
-            `    <link rel="alternate" hreflang="en-IN" href="${safeCanonical}" />`,
-            `    <link rel="alternate" hreflang="x-default" href="${safeCanonical}" />`
-          ].join('\n');
+        if (buildOrigin) {
+          const hreflangBlock = INDIAN_LANG_PATHS.has(targetPath)
+            ? buildRegionalHreflangBlock()
+            : [
+                `    <link rel="alternate" hreflang="en" href="${safeCanonical}" />`,
+                `    <link rel="alternate" hreflang="en-IN" href="${safeCanonical}" />`,
+                `    <link rel="alternate" hreflang="x-default" href="${safeCanonical}" />`
+              ].join('\n');
           routeHtml = routeHtml.replace('</head>', () => `${hreflangBlock}\n</head>`);
         }
 
@@ -399,7 +416,7 @@ export default defineConfig(({ mode }) => {
 
   const securityHeaders = {
     'Content-Security-Policy':
-      "default-src 'self' https: data: blob: 'unsafe-inline' 'unsafe-eval'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://pagead2.googlesyndication.com https://www.googletagmanager.com https://adservice.google.com https://googleads.g.doubleclick.net https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://*.profitableratecpmnetwork.com https://*.highrevenueformat.com https://*.alwingulla.com https://*.profitablecpmrate.com https://*.tsyndicate.com blob:; worker-src 'self' blob:; manifest-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https:; font-src 'self' https://fonts.gstatic.com data: https:; img-src 'self' data: blob: https:; connect-src 'self' https: blob: data:; frame-src 'self' https: data: blob:; object-src 'none'; base-uri 'self';",
+      "default-src 'self' https: data: blob: 'unsafe-inline' 'unsafe-eval'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://pagead2.googlesyndication.com https://www.googletagmanager.com https://adservice.google.com https://googleads.g.doubleclick.net https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://*.profitableratecpmnetwork.com https://*.highrevenueformat.com https://*.alwingulla.com https://*.profitablecpmrate.com https://*.tsyndicate.com blob:; worker-src 'self' blob:; manifest-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https:; font-src 'self' https://fonts.gstatic.com data: https:; img-src 'self' data: blob: https:; connect-src 'self' https: wss: ws://localhost:* ws://127.0.0.1:* blob: data:; frame-src 'self' https: data: blob:; object-src 'none'; base-uri 'self';",
     'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',

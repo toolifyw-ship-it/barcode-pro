@@ -54,7 +54,7 @@ export const SITE_CONFIG: SiteConfig = {
   siteName: "BarcoderPro",
   domain: resolvedDomain || "current-host",
   incomeModel: "adsense_only",
-  enableAdSense: envMeta.VITE_ENABLE_ADSENSE === "true",
+  enableAdSense: envMeta.VITE_ENABLE_ADSENSE !== "false",
   adsenseId: "ca-pub-2742120971645455",
   adsterraSocialBarSrc:
     envMeta.VITE_ADSTERRA_SOCIAL_BAR_SRC?.trim() ||

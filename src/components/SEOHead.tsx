@@ -3,7 +3,9 @@ import { getBaseUrl } from "../lib/urlHelper";
 import { trackAppEvent } from "../lib/analytics";
 import { getSymbologySeoSpec } from "../lib/symbologySeoSpecs";
 import { FAQ_PAGE_ITEMS, ROUTE_SEO_MAP, type RouteMetadata } from "../lib/routeSeoData";
-import { PROGRAMMATIC_USE_CASES } from "./MultilingualSeoHub";
+import { PROGRAMMATIC_USE_CASES } from "../lib/programmaticUseCases";
+import { INDIAN_LANG_FOOTER_LINKS, INDIAN_LANG_PATHS } from "../lib/useCasePaths";
+import { INDIAN_LANG_PAGES } from "../lib/indianLangSeoData";
 
 export { ROUTE_SEO_MAP, type RouteMetadata };
 
@@ -154,6 +156,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ currentPath }) => {
     const shouldNoindex = Boolean(meta.noindex || is404Route || isPreviewOrStagingHost());
 
     document.title = meta.title;
+    document.documentElement.lang = meta.lang || "en";
     setMetaTag('meta[name="description"]', "name", "description", meta.description);
     setMetaTag(
       'meta[name="robots"]',
@@ -165,12 +168,20 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ currentPath }) => {
     );
     setLinkTag("canonical", canonicalUrl);
 
-    if (shouldNoindex) {
-      removeHreflangTags();
-    } else {
-      setHreflangTag("en", canonicalUrl);
-      setHreflangTag("en-IN", canonicalUrl);
-      setHreflangTag("x-default", canonicalUrl);
+    removeHreflangTags();
+    if (!shouldNoindex) {
+      if (effectiveCanonicalPath === "/" || INDIAN_LANG_PATHS.has(effectiveCanonicalPath)) {
+        setHreflangTag("en", homeUrl);
+        setHreflangTag("en-IN", homeUrl);
+        INDIAN_LANG_FOOTER_LINKS.forEach((langItem) => {
+          setHreflangTag(langItem.hreflang, `${origin}${langItem.path}`);
+        });
+        setHreflangTag("x-default", homeUrl);
+      } else {
+        setHreflangTag("en", canonicalUrl);
+        setHreflangTag("en-IN", canonicalUrl);
+        setHreflangTag("x-default", canonicalUrl);
+      }
     }
 
     setMetaTag('meta[property="og:title"]', "property", "og:title", meta.title);
@@ -260,8 +271,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ currentPath }) => {
           email: "sukanta.singha786@gmail.com"
         },
         foundingDate: "2024",
-        areaServed: "Worldwide",
-        sameAs: ["https://www.producthunt.com/products/barcoder-pro"]
+        areaServed: "Worldwide"
       },
       {
         "@type": "WebSite",
@@ -335,6 +345,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ currentPath }) => {
               }
             }
           : {}),
+        inLanguage: meta.lang || "en-US",
         author: { "@id": `${origin}/author#sukanta-singha` },
         publisher: { "@id": `${homeUrl}#organization` },
         speakable: {
@@ -350,6 +361,21 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ currentPath }) => {
         "@type": "FAQPage",
         "@id": `${canonicalUrl}#faq`,
         mainEntity: symbologySpec.faqs.map((item) => ({
+          "@type": "Question",
+          name: item.question,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: item.answer
+          }
+        }))
+      });
+    } else if (INDIAN_LANG_PAGES[effectiveCanonicalPath]) {
+      const langSeo = INDIAN_LANG_PAGES[effectiveCanonicalPath];
+      graphNodes.push({
+        "@type": "FAQPage",
+        "@id": `${canonicalUrl}#faq`,
+        inLanguage: langSeo.hreflang,
+        mainEntity: langSeo.faqs.map((item) => ({
           "@type": "Question",
           name: item.question,
           acceptedAnswer: {
