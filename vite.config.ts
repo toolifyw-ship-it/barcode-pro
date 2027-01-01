@@ -278,7 +278,16 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
       attachDynamicSeoMiddleware(server.middlewares);
     },
     transformIndexHtml(html) {
-      return hydrateTemplate(html, buildOrigin);
+      let optimized = hydrateTemplate(html, buildOrigin)
+        .replace(
+          /<link rel="preconnect" href="https:\/\/(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)">/gi,
+          '<link rel="dns-prefetch" href="https://$1">'
+        );
+      optimized = optimized.replace(
+        /<link\s+rel="stylesheet"\s+crossorigin\s+href="(\/assets\/[^"]+\.css)"\s*\/?>/i,
+        '<link rel="preload" as="style" crossorigin href="$1">\n    <link rel="stylesheet" crossorigin href="$1">'
+      );
+      return optimized;
     },
     closeBundle() {
       const distDir = resolvedOutDir;
@@ -549,6 +558,20 @@ export default defineConfig(({ mode }) => {
                 expiration: {
                   maxEntries: 10,
                   maxAgeSeconds: 60 * 60 * 24 * 365
+                },
+                cacheableResponse: {
+                  statuses: [0, 200]
+                }
+              }
+            },
+            {
+              urlPattern: /^https?:\/\/[^/]+\/(?:pwa-.*\.png|apple-touch-icon\.png|favicon\.(?:ico|svg))$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'static-icons-cache',
+                expiration: {
+                  maxEntries: 20,
+                  maxAgeSeconds: 60 * 60 * 24 * 30
                 },
                 cacheableResponse: {
                   statuses: [0, 200]

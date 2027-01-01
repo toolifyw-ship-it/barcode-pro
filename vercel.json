@@ -68,6 +68,15 @@
       ]
     },
     {
+      "source": "/(favicon\\.ico|favicon\\.svg|apple-touch-icon\\.png|pwa-.*\\.png|og-image\\.png|twitter-card\\.png)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=2592000, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
       "source": "/ads.txt",
       "headers": [
         {

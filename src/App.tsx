@@ -13,7 +13,6 @@ import {
   renderJsBarcodeSVG,
   appendVectorTagToSvg
 } from "./lib/dynamicEngines";
-import { ScriptLoader } from "./components/ScriptLoader";
 import { formatInrPrice } from "./lib/siteConfig";
 import {
   clearOwnerFailAttempts,
@@ -41,40 +40,13 @@ import {
   getDPDPAct2023ComplianceText 
 } from "./lib/safetyBackup";
 import { sanitizeBarcodeInput, sanitizeBulkInput, escapeHtml, sanitizeStaticHtml } from "./lib/sanitizer";
-import {
-  AdsterraRectangle300x250,
-  AdsterraResponsiveBanner,
-  AdsterraNativeBanner,
-  AdsterraSideRail,
-  AdsterraMobileStickyBar,
-} from "./components/AdsterraBanners";
-import { SEOHead } from "./components/SEOHead";
-import { OfflineReadyIndicator, PWADownloadBanner } from "./components/PWAInstallButton";
+import { PWADownloadBanner } from "./components/PWAInstallButton";
 import { SmartPayloadTemplates } from "./components/SmartPayloadTemplates";
 import { INDIAN_LANG_FOOTER_LINKS, isMultilingualOrUseCasePath } from "./lib/useCasePaths";
-import { ClipboardCopyBadge, type ClipboardCopyEvent } from "./components/ClipboardCopyBadge";
-import {
-  createNativeBarcodeDetector,
-  decodeBarcodeFromImageFile,
-  isBarcodeDetectorSupported,
-  normalizeDetectedFormat,
-  playScannerBeep,
-} from "./lib/realBarcodeScanner";
-import {
-  BULK_A4_GRID_PRESETS,
-  type BulkA4GridPresetId,
-  exportBulkA4PdfBooklet,
-  exportBulkVectorSvgZip,
-} from "./lib/bulkExporters";
+import type { ClipboardCopyEvent } from "./components/ClipboardCopyBadge";
+import type { BulkA4GridPresetId } from "./lib/bulkExporters";
 import { ScannabilityCheckerCard } from "./components/ScannabilityCheckerCard";
 import { RecentBarcodesStrip } from "./components/RecentBarcodesStrip";
-import {
-  exportRowsToXlsx,
-  extractBarcodeValuesFromRows,
-  isExcelFile,
-  isLegacyXlsFile,
-  readExcelRows,
-} from "./lib/excelHelper";
 import {
   DEFAULT_RETAIL_STICKER_CONFIG,
   decodeRetailStickerQueryParams,
@@ -103,6 +75,15 @@ import { lazyWithRetry } from "./lib/lazyWithRetry";
 
 // Lazy-loaded components for optimal Core Web Vitals & lightweight mobile bundle (with automatic dynamic-import retry recovery)
 const CookieConsentBanner = lazyWithRetry(() => import("./components/CookieConsentBanner").then(m => ({ default: m.CookieConsentBanner })));
+const ScriptLoader = lazyWithRetry(() => import("./components/ScriptLoader").then(m => ({ default: m.ScriptLoader })));
+const SEOHead = lazyWithRetry(() => import("./components/SEOHead").then(m => ({ default: m.SEOHead })));
+const OfflineReadyIndicator = lazyWithRetry(() => import("./components/PWAInstallButton").then(m => ({ default: m.OfflineReadyIndicator })));
+const ClipboardCopyBadge = lazyWithRetry(() => import("./components/ClipboardCopyBadge").then(m => ({ default: m.ClipboardCopyBadge })));
+const AdsterraRectangle300x250 = lazyWithRetry(() => import("./components/AdsterraBanners").then(m => ({ default: m.AdsterraRectangle300x250 })));
+const AdsterraResponsiveBanner = lazyWithRetry(() => import("./components/AdsterraBanners").then(m => ({ default: m.AdsterraResponsiveBanner })));
+const AdsterraNativeBanner = lazyWithRetry(() => import("./components/AdsterraBanners").then(m => ({ default: m.AdsterraNativeBanner })));
+const AdsterraSideRail = lazyWithRetry(() => import("./components/AdsterraBanners").then(m => ({ default: m.AdsterraSideRail })));
+const AdsterraMobileStickyBar = lazyWithRetry(() => import("./components/AdsterraBanners").then(m => ({ default: m.AdsterraMobileStickyBar })));
 const EducationalGuide = lazyWithRetry(() => import("./components/EducationalGuide").then(m => ({ default: m.EducationalGuide })));
 const StaticPages = lazyWithRetry(() => import("./components/StaticPages").then(m => ({ default: m.StaticPages })));
 const BlogSystem = lazyWithRetry(() => import("./components/BlogSystem").then(m => ({ default: m.BlogSystem })));
@@ -123,6 +104,17 @@ const IsoDataValidatorBox = lazyWithRetry(() => import("./components/IsoDataVali
 const MultilingualSeoHub = lazyWithRetry(() => import("./components/MultilingualSeoHub").then(m => ({ default: m.MultilingualSeoHub })));
 const ScannerExcelAudit = lazyWithRetry(() => import("./components/ScannerExcelAudit").then(m => ({ default: m.ScannerExcelAudit })));
 const WarehouseSkuGenerator = lazyWithRetry(() => import("./components/WarehouseSkuGenerator").then(m => ({ default: m.WarehouseSkuGenerator })));
+
+const BULK_A4_GRID_PRESET_LIST: Array<{
+  id: BulkA4GridPresetId;
+  label: string;
+  description: string;
+}> = [
+  { id: "24-up", label: "24-up (3x8)", description: "Standard A4 Sticker Sheet (63.5 x 33.9 mm)" },
+  { id: "30-up", label: "30-up (3x10)", description: "Retail & Product Tag Sheet" },
+  { id: "40-up", label: "40-up (4x10)", description: "Mini Inventory & Asset Stickers" },
+  { id: "10-up", label: "10-up (2x5)", description: "Large Shipping & Carton Labels" },
+];
 
 interface BarcodeType {
   id: string;
@@ -2386,8 +2378,52 @@ export default function App() {
     } catch (e) {}
   }, []);
 
-  // Sync / render barcodes whenever inputs change with 120ms debounce for ultra-responsive fluid typing
+  // Defer non-critical ads, analytics, cookie banner, and below-fold modules until after first paint + idle or first user interaction
+  const [isNonCriticalReady, setIsNonCriticalReady] = useState<boolean>(false);
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    let activated = false;
+    let rafId = 0;
+    let timerId: number | null = null;
+    const activate = () => {
+      if (activated) return;
+      activated = true;
+      setIsNonCriticalReady(true);
+      cleanup();
+    };
+    const cleanup = () => {
+      window.removeEventListener("scroll", activate);
+      window.removeEventListener("pointerdown", activate);
+      window.removeEventListener("touchstart", activate);
+      window.removeEventListener("keydown", activate);
+      window.removeEventListener("barcoder:open-cookie-banner", activate);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      if (timerId !== null) window.clearTimeout(timerId);
+    };
+    window.addEventListener("scroll", activate, { once: true, passive: true });
+    window.addEventListener("pointerdown", activate, { once: true, passive: true });
+    window.addEventListener("touchstart", activate, { once: true, passive: true });
+    window.addEventListener("keydown", activate, { once: true, passive: true });
+    window.addEventListener("barcoder:open-cookie-banner", activate, { once: true });
+    rafId = window.requestAnimationFrame(() => {
+      timerId = window.setTimeout(activate, 1200);
+    });
+    return cleanup;
+  }, []);
+
+  // Prewarm primary barcode engine immediately & paint initial preview with 0ms debounce for faster Mobile LCP
+  const isInitialBarcodeRenderRef = useRef<boolean>(true);
+  useEffect(() => {
+    void getJsBarcode();
+  }, []);
+
+  // Sync / render barcodes whenever inputs change (0ms initial paint, 120ms debounce for responsive typing)
+  useEffect(() => {
+    if (isInitialBarcodeRenderRef.current) {
+      isInitialBarcodeRenderRef.current = false;
+      generateCode();
+      return;
+    }
     const timer = setTimeout(() => {
       generateCode();
     }, 120);
@@ -4318,6 +4354,7 @@ export default function App() {
         const filename = `${prefix}${String(idx + 1).padStart(2, "0")}_${code.type}_${sanitizedFilename}.png`;
         return [idx + 1, code.data, code.type, filename, timestamp, "Generated"];
       });
+      const { exportRowsToXlsx } = await import("./lib/excelHelper");
       await exportRowsToXlsx({
         headers,
         rows,
@@ -4340,6 +4377,7 @@ export default function App() {
     showToast(`📐 Building True Vector SVG ZIP (${bulkCodes.length} files)...`);
     setZipProgress({ current: 0, total: bulkCodes.length, label: "Building Vector SVGs" });
     try {
+      const { exportBulkVectorSvgZip } = await import("./lib/bulkExporters");
       await exportBulkVectorSvgZip({
         items: bulkCodes,
         scaleFactor: bulkScaleFactor,
@@ -4368,6 +4406,7 @@ export default function App() {
     showToast(`📄 Building Multi-Page A4 PDF Booklet (${bulkCodes.length} labels)...`);
     setZipProgress({ current: 0, total: bulkCodes.length, label: "Building A4 PDF Booklet" });
     try {
+      const { exportBulkA4PdfBooklet } = await import("./lib/bulkExporters");
       const { pageCount, presetLabel } = await exportBulkA4PdfBooklet({
         items: bulkCodes,
         presetId: bulkA4Preset,
@@ -4487,6 +4526,12 @@ export default function App() {
         : undefined;
       setHasScannerTorch(Boolean(capabilities?.torch));
 
+      const {
+        createNativeBarcodeDetector,
+        normalizeDetectedFormat,
+        playScannerBeep,
+      } = await import("./lib/realBarcodeScanner");
+
       const detector = await createNativeBarcodeDetector();
       if (!detector) {
         setCameraError(
@@ -4570,6 +4615,7 @@ export default function App() {
 
     setCameraError(null);
     showToast("🔍 Decoding barcode from image...");
+    const { decodeBarcodeFromImageFile, playScannerBeep } = await import("./lib/realBarcodeScanner");
     const outcome = await decodeBarcodeFromImageFile(file);
 
     if (outcome.ok && outcome.text) {
@@ -4696,7 +4742,7 @@ export default function App() {
                       </p>
                     ) : (
                       <p className="absolute bottom-3 text-[11px] text-emerald-300 font-bold bg-black/75 px-3 py-1 rounded-lg z-20">
-                        {isBarcodeDetectorSupported()
+                        {typeof window !== "undefined" && "BarcodeDetector" in window
                           ? "🎥 Live optical detector active — align barcode inside frame"
                           : "🎥 Camera live — auto-detect requires Chrome/Edge BarcodeDetector"}
                       </p>
@@ -4995,7 +5041,11 @@ export default function App() {
         </React.Suspense>
 
         {/* Responsive Ad Placement on Scanner Page */}
-        <AdsterraResponsiveBanner className="mt-8" />
+        {isNonCriticalReady && (
+          <React.Suspense fallback={null}>
+            <AdsterraResponsiveBanner className="mt-8" />
+          </React.Suspense>
+        )}
       </div>
     );
   };
@@ -5003,12 +5053,17 @@ export default function App() {
   // CSV / Excel (.xlsx) File Parser & Uploader for Bulk Batch Generator
   const handleCsvFileUpload = async (file: File) => {
     if (!file) return;
-    if (isLegacyXlsFile(file)) {
+    const lowerFileName = file.name.toLowerCase();
+    if (lowerFileName.endsWith(".xls") && !lowerFileName.endsWith(".xlsx")) {
       showToast("⚠️ Legacy .xls format is not supported. Save as .xlsx or .csv and retry.");
       return;
     }
-    if (isExcelFile(file)) {
+    if (
+      lowerFileName.endsWith(".xlsx") ||
+      file.type === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    ) {
       try {
+        const { readExcelRows, extractBarcodeValuesFromRows } = await import("./lib/excelHelper");
         const rows = await readExcelRows(file);
         const extractedCodes = extractBarcodeValuesFromRows(rows);
         if (extractedCodes.length === 0) {
@@ -5919,7 +5974,7 @@ export default function App() {
                         : "bg-white border-slate-300 text-slate-800"
                     }`}
                   >
-                    {BULK_A4_GRID_PRESETS.map((preset) => (
+                    {BULK_A4_GRID_PRESET_LIST.map((preset) => (
                       <option key={preset.id} value={preset.id}>
                         {preset.label} — {preset.description}
                       </option>
@@ -6300,7 +6355,11 @@ export default function App() {
         </React.Suspense>
 
         {/* Responsive Ad Placement on Bulk Generator Page */}
-        <AdsterraResponsiveBanner className="mt-8" onNavigateInternal={navigate} />
+        {isNonCriticalReady && (
+          <React.Suspense fallback={null}>
+            <AdsterraResponsiveBanner className="mt-8" onNavigateInternal={navigate} />
+          </React.Suspense>
+        )}
       </div>
     );
   };
@@ -6415,14 +6474,14 @@ export default function App() {
       {/* 1-Click Mobile App Download Banner with Small Size X Close Button */}
       <PWADownloadBanner onShowToast={showToast} />
 
-      {/* Asynchronous Non-Blocking Script Loader (Consent-Aware afterInteractive Strategy) */}
-      <ScriptLoader currentPath={currentPath} />
-
-      {/* Decoupled Helmet-Pattern Dynamic SEO & Schema.org JSON-LD Manager */}
-      <SEOHead currentPath={currentPath} />
-
-      {/* Offline PWA Local Engine Status Indicator */}
-      <OfflineReadyIndicator />
+      {/* Asynchronous Non-Blocking Script Loader & SEOHead (Deferred until after initial LCP frame or first interaction) */}
+      {isNonCriticalReady && (
+        <React.Suspense fallback={null}>
+          <ScriptLoader currentPath={currentPath} />
+          <SEOHead currentPath={currentPath} />
+          <OfflineReadyIndicator />
+        </React.Suspense>
+      )}
       
       {/* Header element */}
       <header className="premium-header sticky top-0 z-50 w-full max-w-[100vw] min-w-0 box-border overflow-x-clip" role="banner">
@@ -6493,9 +6552,13 @@ export default function App() {
         </div>
       </header>
  
-      {/* Unclipped Desktop Outer Side Rail Ad Slots (Zero content squeeze) */}
-      <AdsterraSideRail side="left" onNavigateInternal={navigate} />
-      <AdsterraSideRail side="right" onNavigateInternal={navigate} />
+      {/* Unclipped Desktop Outer Side Rail Ad Slots (Zero content squeeze, deferred past initial paint) */}
+      {isNonCriticalReady && (
+        <React.Suspense fallback={null}>
+          <AdsterraSideRail side="left" onNavigateInternal={navigate} />
+          <AdsterraSideRail side="right" onNavigateInternal={navigate} />
+        </React.Suspense>
+      )}
 
       {/* Main page content body */}
       <main className="max-w-6xl w-full min-w-0 mx-auto px-3 sm:px-6 py-5 sm:py-8 flex-1" role="main">
@@ -8505,7 +8568,11 @@ export default function App() {
                 </section>
 
                 {/* Adsterra 300x250 Medium Rectangle (Code 1) */}
-                <AdsterraRectangle300x250 onNavigateInternal={navigate} />
+                {isNonCriticalReady && (
+                  <React.Suspense fallback={null}>
+                    <AdsterraRectangle300x250 onNavigateInternal={navigate} />
+                  </React.Suspense>
+                )}
 
                 {/* Expandable SEO Details panel */}
                 <div className="seo-collapsible">
@@ -8572,28 +8639,22 @@ export default function App() {
             </p>
         </section>
 
-        {/* Adsterra Responsive Banner (Code 2 Mobile 320x50, Code 3 Desktop 728x90) */}
-        <AdsterraResponsiveBanner onNavigateInternal={navigate} />
-
-        {/* Active Symbology ISO/GS1 AEO Specification, Deep-Link Formula & Format FAQ */}
-        <React.Suspense fallback={null}>
-          <SymbologyAeoCard
-            currentPath={currentPath}
-            currentType={currentType}
-            currentData={userInput}
-            isDarkMode={isDarkMode}
-            navigate={navigate}
-            showToast={showToast}
-          />
-        </React.Suspense>
-
-        {/* Technical Educational Manual & AdSense Content Core */}
-        <React.Suspense fallback={<div className="py-8 text-center text-slate-500 text-xs">Loading educational guide...</div>}>
-          <EducationalGuide isDarkMode={isDarkMode} navigate={navigate} />
-        </React.Suspense>
-
-        {/* Adsterra Native Recommendations (Code 4) */}
-        <AdsterraNativeBanner onNavigateInternal={navigate} />
+        {/* Below-Fold Ads, AEO Specs & Educational Manual (Code-split & deferred past critical Hero/Barcode LCP) */}
+        {isNonCriticalReady && (
+          <React.Suspense fallback={null}>
+            <AdsterraResponsiveBanner onNavigateInternal={navigate} />
+            <SymbologyAeoCard
+              currentPath={currentPath}
+              currentType={currentType}
+              currentData={userInput}
+              isDarkMode={isDarkMode}
+              navigate={navigate}
+              showToast={showToast}
+            />
+            <EducationalGuide isDarkMode={isDarkMode} navigate={navigate} />
+            <AdsterraNativeBanner onNavigateInternal={navigate} />
+          </React.Suspense>
+        )}
 
         {/* Enterprise Barcode Suite Quick Modules (100% Domain-Agnostic) */}
         <div className={`mt-10 w-full max-w-full overflow-hidden border-y py-5 rounded-xl transition-all duration-300 ${
@@ -9544,17 +9605,17 @@ export default function App() {
         </div>
       )}
 
-      {/* Sequenced Mobile Sticky 320x50 Ad Bar (Shows strictly after Cookie + Install dismissed) */}
-      <AdsterraMobileStickyBar onNavigateInternal={navigate} />
-
-      {/* Enterprise Cookie Consent & Privacy Banner (Deferred) */}
-      <React.Suspense fallback={null}>
-        <CookieConsentBanner 
-          onOpenPrivacy={() => setActiveDropdown("privacy")} 
-          onOpenTerms={() => setActiveDropdown("terms")} 
-          isDarkMode={isDarkMode}
-        />
-      </React.Suspense>
+      {/* Sequenced Mobile Sticky 320x50 Ad Bar & Enterprise Cookie Consent (Deferred past critical LCP frame) */}
+      {isNonCriticalReady && (
+        <React.Suspense fallback={null}>
+          <AdsterraMobileStickyBar onNavigateInternal={navigate} />
+          <CookieConsentBanner 
+            onOpenPrivacy={() => setActiveDropdown("privacy")} 
+            onOpenTerms={() => setActiveDropdown("terms")} 
+            isDarkMode={isDarkMode}
+          />
+        </React.Suspense>
+      )}
 
       {/* Dynamic clipboards toasts alerts feedback indicator with responsive positioning & cut option */}
       {toastMessage && (
@@ -9575,10 +9636,14 @@ export default function App() {
       )}
 
       {/* Floating Clipboard Badge Confirmation (SVG / PNG) */}
-      <ClipboardCopyBadge
-        event={clipboardBadgeEvent}
-        onDismiss={() => setClipboardBadgeEvent(null)}
-      />
+      {clipboardBadgeEvent && (
+        <React.Suspense fallback={null}>
+          <ClipboardCopyBadge
+            event={clipboardBadgeEvent}
+            onDismiss={() => setClipboardBadgeEvent(null)}
+          />
+        </React.Suspense>
+      )}
 
       {/* Secret Owner Verification Gate - Strict Single Owner Lock */}
       {isOwnerGateOpen && (
