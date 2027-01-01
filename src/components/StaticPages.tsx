@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { isOwnerSessionActive, subscribeOwnerSession } from "../lib/ownerAuth";
 import { FAQ_PAGE_ITEMS } from "../lib/routeSeoData";
+import { SITE_CONFIG, formatInrPrice } from "../lib/siteConfig";
 
 interface StaticPagesProps {
   path: string;
@@ -13,6 +14,7 @@ interface StaticPagesProps {
   setReviewCount: React.Dispatch<React.SetStateAction<number>>;
   avgRating: number;
   setAvgRating: React.Dispatch<React.SetStateAction<number>>;
+  onOpenSubscriptionModal?: () => void;
 }
 
 interface DirectoryEntry {
@@ -64,7 +66,8 @@ const DIRECTORY_INDEX: DirectoryEntry[] = [
   { title: "Terms of Service & Royalty-Free License", path: "/terms-of-service", category: "Company & Policies", keywords: "terms commercial ownership test scan" },
   { title: "Editorial Policy & ISO/GS1 Peer Review", path: "/editorial-policy", category: "Company & Policies", keywords: "editorial accuracy iso gs1 standards" },
   { title: "Print Verification Disclaimer", path: "/disclaimer", category: "Company & Policies", keywords: "disclaimer print verification bwr contrast" },
-  { title: "Cookies & Local Storage Policy", path: "/cookies-policy", category: "Company & Policies", keywords: "cookies localstorage adsense consent" }
+  { title: "Cookies & Local Storage Policy", path: "/cookies-policy", category: "Company & Policies", keywords: "cookies localstorage adsense adsterra consent" },
+  { title: "Refund Policy (Pre-Launch Status)", path: "/refund-policy", category: "Company & Policies", keywords: "refund policy billing coming soon free core" }
 ];
 
 export const StaticPages: React.FC<StaticPagesProps> = ({
@@ -77,7 +80,8 @@ export const StaticPages: React.FC<StaticPagesProps> = ({
   reviewCount,
   setReviewCount,
   avgRating,
-  setAvgRating
+  setAvgRating,
+  onOpenSubscriptionModal
 }) => {
   // Contact form state
   const [contactName, setContactName] = useState("");
@@ -129,6 +133,55 @@ export const StaticPages: React.FC<StaticPagesProps> = ({
     return subscribeOwnerSession(setIsOwnerUnlocked);
   }, []);
 
+  const [localDataCleared, setLocalDataCleared] = useState(false);
+  const [confirmDeleteLocalData, setConfirmDeleteLocalData] = useState(false);
+
+  const handleDeleteAllLocalData = () => {
+    try {
+      const keysToClear = [
+        "barcoderProLastWorkspace",
+        "barcoderProRecentList",
+        "barcoderProVaultEncrypted",
+        "barcoderProSavedProjects",
+        "barcoderProTheme",
+        "barcoderProCustomReviews",
+        "barcoderProAvgRating",
+        "barcoderProReviewCount",
+        "barcoder_referral_state",
+        "barcoder_referred_by",
+        "barcoderProGenCount",
+        "real_search_count",
+        "cookie_consent_accepted",
+        "cookie_consent_timestamp",
+        "cookie_consent_preferences",
+        "barcoder_pwa_dismissed_v2"
+      ];
+      keysToClear.forEach((k) => {
+        try {
+          window.localStorage.removeItem(k);
+        } catch {}
+      });
+      try {
+        window.sessionStorage.removeItem("cookie_banner_dismissed_session");
+      } catch {}
+      window.dispatchEvent(
+        new CustomEvent("barcoder:consent-updated", {
+          detail: {
+            essential: true,
+            analytics: false,
+            marketing: false,
+            updatedAt: new Date().toISOString()
+          }
+        })
+      );
+      setConfirmDeleteLocalData(false);
+      setLocalDataCleared(true);
+      showToast("All local Barcoder Pro storage, saved projects, and consent preferences deleted.");
+    } catch {
+      showToast("Could not clear browser storage in this context.");
+    }
+  };
+
   const handleSpaNav = (e: React.MouseEvent<HTMLAnchorElement>, targetPath: string) => {
     if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
       e.preventDefault();
@@ -158,12 +211,7 @@ export const StaticPages: React.FC<StaticPagesProps> = ({
 
   const handleContactSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!contactName.trim() || !contactEmail.trim() || !contactMessage.trim()) {
-      showToast("❌ Please fill in all required fields.");
-      return;
-    }
-    setContactSubmitted(true);
-    showToast("📩 Message received! We will reply within 24 hours.");
+    showToast("Support form is not active yet. Please use FAQ, Pricing, or Refund Policy links.");
   };
 
   const handleFeedbackSubmit = (e: React.FormEvent) => {
@@ -216,7 +264,7 @@ export const StaticPages: React.FC<StaticPagesProps> = ({
                 <a href="/author" onClick={(e) => handleSpaNav(e, "/author")} className="text-blue-400 font-bold hover:underline">
                   Sukanta Singha
                 </a>{" "}
-                out of <strong>Berhampore, Murshidabad, West Bengal, India (PIN: 742101)</strong>, Barcoder Pro was created after recognizing that merchants, warehouse operators, and small business owners were frequently forced to pay recurring subscription fees or use clunky web utilities just to print standard ISO/GS1 product label formats.
+                out of <strong>Berhampore, West Bengal, India</strong>, Barcoder Pro was created after recognizing that merchants, warehouse operators, and small business owners were frequently forced to pay recurring subscription fees or use clunky web utilities just to print standard ISO/GS1 product label formats.
               </p>
             </div>
 
@@ -235,8 +283,8 @@ export const StaticPages: React.FC<StaticPagesProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               <div className={`p-4 rounded-xl border ${bgSubCard}`}>
                 <p className="font-bold text-xs uppercase tracking-wider text-blue-400">📍 Headquarters &amp; Hub</p>
-                <p className="text-xs mt-1">Berhampore, Murshidabad, West Bengal, India (742101)</p>
-                <p className="text-[11px] text-slate-400 mt-1">Contact: sukanta.singha786@gmail.com</p>
+                <p className="text-xs mt-1">Berhampore, West Bengal, India</p>
+                <p className="text-[11px] text-slate-400 mt-1">Support: Self-Service Documentation &amp; FAQ</p>
               </div>
               <div className={`p-4 rounded-xl border ${bgSubCard}`}>
                 <p className="font-bold text-xs uppercase tracking-wider text-blue-400">🏆 Supported Specifications</p>
@@ -251,33 +299,85 @@ export const StaticPages: React.FC<StaticPagesProps> = ({
         return (
           <div className="space-y-6 text-xs sm:text-sm leading-relaxed">
             <div>
-              <h2 className="text-base font-extrabold text-blue-500 mb-2">1. Absolute Zero-Data Collection Guarantee</h2>
+              <h2 className="text-base font-extrabold text-blue-500 mb-2">1. Browser-First Barcode Processing &amp; India DPDP Act 2023 Notice</h2>
               <p className="mb-3 text-slate-400">
-                Our core operational principle is total user data sovereignty. <strong>We do not collect, capture, store, transmit, or sell any data that you enter, paste, or scan into Barcoder Pro.</strong>
+                Barcoder Pro generates, previews, and decodes barcode and QR strings inside your own browser memory. <strong>We do not operate user accounts or upload your barcode payloads, SKU numbers, or scanner camera frames to our servers.</strong>
               </p>
               <p className="text-slate-400">
-                When you generate a Code 128 label for a high-value parcel or enter a custom URL into our QR Code generator, that data string remains entirely inside your browser memory context.
+                In accordance with India&apos;s Digital Personal Data Protection (DPDP) Act 2023, GDPR, and CCPA, this notice clearly details the data items stored or processed on your device, their purpose, your consent withdrawal controls, data deletion options, and grievance redressal.
               </p>
             </div>
 
-            <div className={`p-5 rounded-2xl border ${bgSubCard} space-y-2`}>
-              <h3 className="text-base font-extrabold text-blue-400">2. Scanner Camera Security</h3>
-              <p className={isDarkMode ? "text-slate-300" : "text-slate-600"}>
-                When using our <strong>Scanner Lens</strong> tool, camera feeds are captured using standard HTML5 MediaDevices APIs. <strong>Video frames are parsed locally in real-time inside your browser frame.</strong> At no point is any camera video stream or image file transmitted to external servers.
-              </p>
+            <div className={`p-5 rounded-2xl border ${bgSubCard} space-y-2.5`}>
+              <h3 className="text-base font-extrabold text-blue-400">2. Data Items &amp; Specific Purpose</h3>
+              <ul className={`list-disc pl-5 space-y-1.5 ${isDarkMode ? "text-slate-300" : "text-slate-600"}`}>
+                <li><strong>Essential Browser Storage (<code>localStorage</code>):</strong> Stores theme mode, recent barcode history, Saved Projects Vault (client-side encrypted when locked), and your cookie consent choice solely to preserve your workspace between visits.</li>
+                <li><strong>Optional Analytics &amp; Advertising Cookies:</strong> Loaded/personalized only according to your affirmative consent via Cookie Settings (Google Analytics, Google AdSense, and Adsterra) for traffic measurement and keeping core tools free.</li>
+                <li><strong>Camera Access (<code>navigator.mediaDevices.getUserMedia</code>):</strong> Activated only when you click scan and grant browser camera permission; frames are decoded locally in RAM and never transmitted by the barcode engine.</li>
+              </ul>
             </div>
 
-            <div className={`p-5 rounded-2xl border ${bgSubCard} space-y-2`}>
-              <h3 className="text-base font-extrabold text-blue-400">3. Google AdSense &amp; Analytics Cookies</h3>
-              <p className={`${isDarkMode ? "text-slate-300" : "text-slate-600"} mb-2`}>
-                We integrate official Google AdSense auto-ad units to support bandwidth and hosting costs. Google AdSense may place cookies to serve non-personalized or personalized ads based on your general browsing patterns.
-              </p>
+            <div className={`p-5 rounded-2xl border ${bgSubCard} space-y-3`}>
+              <h3 className="text-base font-extrabold text-blue-400">3. Your Rights, Consent Withdrawal &amp; Data Deletion</h3>
               <p className={isDarkMode ? "text-slate-300" : "text-slate-600"}>
-                You can opt out of personalized advertising by visiting your{" "}
+                As a Data Principal, you have the right to know what storage is used, withdraw optional cookie/ad consent at any time, request erasure of browser-held preferences/vault records, and seek grievance redressal.
+              </p>
+              <div className="flex flex-wrap gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent("barcoder:open-cookie-banner"))}
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold cursor-pointer transition-colors"
+                >
+                  Change / Withdraw Cookie Consent
+                </button>
+                {confirmDeleteLocalData ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleDeleteAllLocalData}
+                      className="min-h-[44px] px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer transition-colors"
+                    >
+                      Confirm Delete All Local Data
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteLocalData(false)}
+                      className="min-h-[44px] px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold cursor-pointer transition-colors"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteLocalData(true)}
+                    className="min-h-[44px] px-4 py-2 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer transition-colors"
+                  >
+                    {localDataCleared ? "Local Data Deleted ✓" : "Delete All Local Browser Data"}
+                  </button>
+                )}
+              </div>
+              <p className="text-[11px] text-slate-400">
+                Third-party ad personalization can also be managed anytime via{" "}
                 <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer" className="text-blue-400 underline font-bold">
                   Google Ad Settings
                 </a>{" "}
-                dashboard. Our platform complies with GDPR, CCPA, and India&apos;s Digital Personal Data Protection (DPDP) Act 2023.
+                or your browser cookie controls.
+              </p>
+            </div>
+
+            <div className={`p-5 rounded-2xl border ${bgSubCard} space-y-2`}>
+              <h3 className="text-base font-extrabold text-blue-400">4. Grievance Officer &amp; Complaint Mechanism (DPDP)</h3>
+              <p className={isDarkMode ? "text-slate-300" : "text-slate-600"}>
+                <strong>Data Fiduciary / Grievance Officer:</strong> {SITE_CONFIG.grievanceName}<br />
+                <strong>Office Location:</strong> {SITE_CONFIG.grievanceAddress}
+              </p>
+              <p className={isDarkMode ? "text-slate-300" : "text-slate-600"}>
+                Since user accounts and server databases are not operated and live support form submission is not yet active (see{" "}
+                <a href="/contact-us" onClick={(e) => handleSpaNav(e, "/contact-us")} className="text-blue-400 underline font-bold">
+                  Contact Status
+                </a>
+                ), you can exercise immediate self-service erasure above. Under India&apos;s DPDP Act 2023, any unresolved data protection grievance after contacting the Grievance Officer may be escalated to the Data Protection Board of India.
               </p>
             </div>
           </div>
@@ -361,25 +461,100 @@ export const StaticPages: React.FC<StaticPagesProps> = ({
         return (
           <div className="space-y-6 text-xs sm:text-sm leading-relaxed">
             <div>
-              <h2 className="text-base font-extrabold text-blue-500 mb-2">Cookies &amp; Local Storage Policy</h2>
+              <h2 className="text-base font-extrabold text-blue-500 mb-2">Cookies, Consent Withdrawal &amp; Local Storage</h2>
               <p className="mb-3 text-slate-400">
-                Barcoder Pro minimizes browser storage to essential functions and transparent advertising cookies.
+                Barcoder Pro requires affirmative consent before loading optional analytics or personalized ad scripts. You can change or withdraw consent anytime.
               </p>
             </div>
 
             <div className="space-y-3">
               <div className={`p-4 rounded-xl border ${bgSubCard}`}>
-                <h3 className="font-bold text-blue-400 mb-1">1. Essential LocalStorage (Client-Side Only)</h3>
-                <p>We use browser <code>localStorage</code> solely to remember your UI preference (Dark/Light mode), Saved Projects Vault, recent scan history, and cookie consent state. This data stays entirely on your device.</p>
+                <h3 className="font-bold text-blue-400 mb-1">1. Essential LocalStorage (Device Only)</h3>
+                <p>We use browser <code>localStorage</code> to save your cookie consent choice, theme mode (Dark/Light), Saved Projects Vault, and recent barcode history directly on your device.</p>
               </div>
               <div className={`p-4 rounded-xl border ${bgSubCard}`}>
-                <h3 className="font-bold text-blue-400 mb-1">2. Third-Party Advertising Cookies (Google AdSense)</h3>
+                <h3 className="font-bold text-blue-400 mb-1">2. Third-Party Advertising Cookies (Google AdSense &amp; Adsterra)</h3>
                 <p>
-                  Google AdSense uses cookies to serve non-intrusive advertisements that fund platform maintenance. You can manage personalized ad preferences in your{" "}
+                  Both <strong>Google AdSense</strong> and <strong>Adsterra</strong> ad integrations may set cookies or read device signals to deliver, cap, and measure advertisements according to your consent choice. You can manage Google ad personalization in your{" "}
                   <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer" className="text-blue-400 underline font-bold">
                     Google Ad Settings
-                  </a>.
+                  </a>{" "}
+                  or clear site cookies in your browser settings.
                 </p>
+              </div>
+              <div className={`p-4 rounded-xl border ${bgSubCard}`}>
+                <h3 className="font-bold text-blue-400 mb-1">3. Camera Permission &amp; Self-Service Controls</h3>
+                <p className="mb-3">The barcode scanner activates your device camera via <code>getUserMedia</code> only when you grant browser permission and start a scan.</p>
+                <div className="flex flex-wrap gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => window.dispatchEvent(new CustomEvent("barcoder:open-cookie-banner"))}
+                    className="min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold cursor-pointer transition-colors"
+                  >
+                    Change / Withdraw Cookie Consent
+                  </button>
+                  {confirmDeleteLocalData ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleDeleteAllLocalData}
+                        className="min-h-[44px] px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer transition-colors"
+                      >
+                        Confirm Delete All Local Data
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteLocalData(false)}
+                        className="min-h-[44px] px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold cursor-pointer transition-colors"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteLocalData(true)}
+                      className="min-h-[44px] px-4 py-2 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer transition-colors"
+                    >
+                      {localDataCleared ? "Local Data Deleted ✓" : "Delete Local Browser Data"}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+
+      case "/refund-policy":
+        return (
+          <div className="space-y-6 text-xs sm:text-sm leading-relaxed">
+            <div className={`p-5 rounded-2xl border ${bgSubCard} space-y-2`}>
+              <h2 className="text-base font-extrabold text-blue-500">Current Billing &amp; Ads-Only Status</h2>
+              <p className={isDarkMode ? "text-slate-300" : "text-slate-600"}>
+                <strong>Barcoder Pro has no paid plans.</strong> All barcode and QR code tools are <strong>Free Forever, supported by ads</strong>. No payments, subscriptions, or billing transactions are collected on this website.
+              </p>
+            </div>
+            <div className="space-y-3">
+              <div className={`p-4 rounded-xl border ${bgSubCard}`}>
+                <h3 className="font-bold text-blue-400 mb-1">1. Free Forever ({formatInrPrice(0)})</h3>
+                <p>Every barcode format, QR builder, PNG/SVG/PDF export, bulk CSV/Excel generator, and scanner tool is completely free, so no charges or refund requests apply.</p>
+              </div>
+              <div className={`p-4 rounded-xl border ${bgSubCard}`}>
+                <h3 className="font-bold text-blue-400 mb-1">2. No Payment Collection</h3>
+                <p>
+                  Because we operate purely on an ad-supported model, we never collect credit cards, UPI payments, or subscription fees.
+                </p>
+              </div>
+              <div className={`p-4 rounded-xl border ${bgSubCard} flex flex-wrap gap-3`}>
+                <a href="/pricing" onClick={(e) => handleSpaNav(e, "/pricing")} className="text-blue-400 hover:underline font-bold">
+                  View Pricing Status →
+                </a>
+                <a href="/faq" onClick={(e) => handleSpaNav(e, "/faq")} className="text-blue-400 hover:underline font-bold">
+                  Technical FAQ →
+                </a>
+                <a href="/terms-of-service" onClick={(e) => handleSpaNav(e, "/terms-of-service")} className="text-blue-400 hover:underline font-bold">
+                  Terms of Service →
+                </a>
               </div>
             </div>
           </div>
@@ -400,7 +575,7 @@ export const StaticPages: React.FC<StaticPagesProps> = ({
                   Full-Stack Web Systems Engineer · ISO/IEC &amp; GS1 Barcode Specification Specialist · Creator of Barcoder Pro
                 </p>
                 <p className="text-xs text-blue-400 font-semibold pt-1">
-                  📍 Berhampore, Murshidabad, West Bengal, India (PIN: 742101) · ✉️ sukanta.singha786@gmail.com
+                  📍 Berhampore, West Bengal, India
                 </p>
               </div>
             </div>
@@ -565,96 +740,57 @@ export const StaticPages: React.FC<StaticPagesProps> = ({
       case "/contact-us":
       case "/contact":
         return (
-          <div>
-            {contactSubmitted ? (
-              <div className="p-8 text-center bg-green-500/10 border border-green-500/20 rounded-2xl animate-fade">
-                <span className="text-4xl" aria-hidden="true">🎉</span>
-                <h2 className="text-lg font-bold text-green-400 mt-2 mb-1">Message Sent Successfully!</h2>
-                <p className="text-xs text-slate-300 leading-relaxed max-w-md mx-auto">
-                  Thank you, <strong>{contactName}</strong>. Your message has been sent directly to lead developer Sukanta Singha at <strong className="text-blue-400">sukanta.singha786@gmail.com</strong>. We will respond within 24 hours.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setContactSubmitted(false);
-                    setContactName("");
-                    setContactEmail("");
-                    setContactMessage("");
-                  }}
-                  className="mt-5 min-h-[44px] px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold cursor-pointer"
-                >
-                  Send Another Inquiry
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleContactSubmit} className="space-y-4 text-xs">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="contact-name" className="block font-bold uppercase tracking-wider mb-1.5 text-slate-400">
-                      Your Full Name
-                    </label>
-                    <input
-                      id="contact-name"
-                      type="text"
-                      value={contactName}
-                      onChange={(e) => setContactName(e.target.value)}
-                      placeholder="e.g. Sukanta Singha"
-                      className={`w-full px-4 py-3 rounded-xl border font-semibold outline-none focus:ring-1 focus:ring-blue-500 ${
-                        isDarkMode ? "bg-slate-950 border-slate-800 text-white" : "bg-slate-50 border-slate-200 text-slate-800"
-                      }`}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="contact-email" className="block font-bold uppercase tracking-wider mb-1.5 text-slate-400">
-                      Your Email Address
-                    </label>
-                    <input
-                      id="contact-email"
-                      type="email"
-                      value={contactEmail}
-                      onChange={(e) => setContactEmail(e.target.value)}
-                      placeholder="e.g. name@example.com"
-                      className={`w-full px-4 py-3 rounded-xl border font-semibold outline-none focus:ring-1 focus:ring-blue-500 ${
-                        isDarkMode ? "bg-slate-950 border-slate-800 text-white" : "bg-slate-50 border-slate-200 text-slate-800"
-                      }`}
-                      required
-                    />
-                  </div>
-                </div>
+          <div className="space-y-5 text-xs sm:text-sm leading-relaxed">
+            <div className={`p-5 rounded-2xl border ${bgSubCard} space-y-2`}>
+              <h2 className="text-base font-extrabold text-blue-500">Support Form Not Active Yet</h2>
+              <p className={isDarkMode ? "text-slate-300" : "text-slate-600"}>
+                Direct message submission is not active on this website right now — no form endpoint is connected, so messages are not sent or stored. Please use the documentation links below while live support is being prepared.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <a
+                href="/faq"
+                onClick={(e) => handleSpaNav(e, "/faq")}
+                className={`p-4 rounded-xl border ${bgSubCard} hover:border-blue-500/60 transition-colors no-underline space-y-1`}
+              >
+                <div className="font-bold text-blue-400 text-xs uppercase">Help Center</div>
+                <div className={`font-bold ${titleColor}`}>Technical FAQ →</div>
+              </a>
+              <a
+                href="/pricing"
+                onClick={(e) => handleSpaNav(e, "/pricing")}
+                className={`p-4 rounded-xl border ${bgSubCard} hover:border-blue-500/60 transition-colors no-underline space-y-1`}
+              >
+                <div className="font-bold text-blue-400 text-xs uppercase">Plans &amp; Status</div>
+                <div className={`font-bold ${titleColor}`}>Pricing Page →</div>
+              </a>
+              <a
+                href="/refund-policy"
+                onClick={(e) => handleSpaNav(e, "/refund-policy")}
+                className={`p-4 rounded-xl border ${bgSubCard} hover:border-blue-500/60 transition-colors no-underline space-y-1`}
+              >
+                <div className="font-bold text-blue-400 text-xs uppercase">Billing Status</div>
+                <div className={`font-bold ${titleColor}`}>Refund Policy →</div>
+              </a>
+            </div>
+
+            <div className={`p-4 rounded-xl border ${bgSubCard} text-xs text-slate-400 space-y-2`}>
+              <div className="flex items-start gap-2.5">
+                <span aria-hidden="true">📍</span>
                 <div>
-                  <label htmlFor="contact-message" className="block font-bold uppercase tracking-wider mb-1.5 text-slate-400">
-                    Message / Inquiry Details
-                  </label>
-                  <textarea
-                    id="contact-message"
-                    rows={5}
-                    value={contactMessage}
-                    onChange={(e) => setContactMessage(e.target.value)}
-                    placeholder="Describe your request, bug report, or enterprise label requirement here..."
-                    className={`w-full p-4 rounded-xl border font-semibold outline-none resize-none leading-relaxed focus:ring-1 focus:ring-blue-500 ${
-                      isDarkMode ? "bg-slate-950 border-slate-800 text-white" : "bg-slate-50 border-slate-200 text-slate-800"
-                    }`}
-                    required
-                  ></textarea>
+                  <p className={`font-bold ${titleColor}`}>Location &amp; DPDP Grievance Officer:</p>
+                  <p>{SITE_CONFIG.grievanceName} — {SITE_CONFIG.grievanceAddress}.</p>
                 </div>
-                <div className={`p-4 rounded-xl border ${bgSubCard} text-[11px] leading-relaxed text-slate-400 flex items-start gap-2.5`}>
-                  <span aria-hidden="true">📍</span>
-                  <div>
-                    <p className={`font-bold ${titleColor}`}>Office &amp; Support Hub:</p>
-                    <p>
-                      Berhampore, Murshidabad, West Bengal, India (PIN: 742101). For enterprise consulting, custom barcode API integrations, or direct partnership offerings, contact developer Sukanta Singha directly at <strong className="text-blue-400">sukanta.singha786@gmail.com</strong>.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="submit"
-                  className="w-full min-h-[44px] py-3.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold uppercase rounded-xl transition-all tracking-wider shadow-lg shadow-blue-500/20 cursor-pointer"
-                >
-                  📩 Send Message to Mailbox
-                </button>
-              </form>
-            )}
+              </div>
+              <p>
+                To delete local browser preferences/vault data or withdraw cookie consent immediately, visit{" "}
+                <a href="/privacy-policy" onClick={(e) => handleSpaNav(e, "/privacy-policy")} className="text-blue-400 hover:underline font-semibold">
+                  Privacy Policy &amp; DPDP Notice
+                </a>{" "}
+                or click Cookie Settings in the footer.
+              </p>
+            </div>
           </div>
         );
 
@@ -780,58 +916,72 @@ export const StaticPages: React.FC<StaticPagesProps> = ({
         return (
           <div className="space-y-6 text-xs sm:text-sm leading-relaxed">
             <div>
-              <h2 className="text-base font-extrabold text-blue-500 mb-2">100% Free Forever for Commercial &amp; Personal Use</h2>
+              <h2 className="text-base font-extrabold text-emerald-500 mb-2">
+                Free Forever, Supported by Ads ({formatInrPrice(0)})
+              </h2>
               <p className="mb-3 text-slate-400">
-                At Barcoder Pro, we believe essential barcode and QR code utilities should remain accessible to all small business owners, warehouse operators, and retail merchants globally with zero paywalls, zero subscription tiers, and zero hidden licensing fees.
+                Barcoder Pro is <strong>Free Forever, supported by ads</strong>. There are <strong>no paid plans, no subscriptions, no GST billing, and no payment collection</strong> — every commercial tool runs openly in your browser.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className={`p-6 rounded-2xl border ${bgSubCard} space-y-4`}>
-                <div className="flex items-center justify-between">
-                  <span className="text-emerald-400 font-extrabold text-xs uppercase">
-                    Commercial Free License
-                  </span>
-                  <span className={`text-2xl font-black tabular-nums ${titleColor}`}>$0</span>
-                </div>
-                <h3 className={`text-lg font-bold ${titleColor}`}>Full Feature Access</h3>
-                <p className="text-xs text-slate-400">Complete access to all generator features with lifetime commercial rights.</p>
-                <ul className="space-y-2 text-xs border-t border-slate-800/50 pt-3">
-                  <li className="flex items-center gap-2"><span className="text-emerald-400 font-bold">✓</span> All 18+ Barcode Symbologies (Code 128, EAN-13, UPC, etc.)</li>
-                  <li className="flex items-center gap-2"><span className="text-emerald-400 font-bold">✓</span> High-Density Vector SVG &amp; PNG Exports (300+ DPI Compatible)</li>
-                  <li className="flex items-center gap-2"><span className="text-emerald-400 font-bold">✓</span> Bulk Batch Generator (1 to 500+ Items with ZIP Download)</li>
-                  <li className="flex items-center gap-2"><span className="text-emerald-400 font-bold">✓</span> A4 Sheet Label Wizard for Standard Office Printers</li>
-                  <li className="flex items-center gap-2"><span className="text-emerald-400 font-bold">✓</span> 100% Client-Side Private (Zero Database Storage)</li>
-                  <li className="flex items-center gap-2"><span className="text-emerald-400 font-bold">✓</span> Amazon FBA, eBay, and Retail POS Compliant</li>
-                </ul>
+            <div className={`p-6 rounded-2xl border ${bgSubCard} space-y-4`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-extrabold text-xs uppercase tracking-wider text-emerald-400">
+                  100% Free Commercial Access
+                </span>
+                <span className={`text-2xl font-black tabular-nums ${titleColor}`}>
+                  {formatInrPrice(0)}
+                  <span className="text-xs font-semibold text-slate-400"> • Forever</span>
+                </span>
               </div>
+              <h3 className={`text-lg font-bold ${titleColor}`}>All Studio &amp; Batch Tools Included</h3>
+              <p className="text-xs text-slate-400">
+                Supported strictly by privacy-respecting display ads so retail merchants, warehouses, and D2C sellers never pay subscription fees.
+              </p>
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs border-t border-slate-800/50 pt-3">
+                {[
+                  "18+ 1D & 2D barcode symbologies (Code 128, EAN-13, UPC-A, QR, DataMatrix)",
+                  "Instant PNG, Vector SVG, and printable A4 PDF sheets",
+                  "Smart QR builders (Logo, Wi-Fi, India UPI, WhatsApp, vCard)",
+                  "Bulk CSV / Excel (.xlsx) batch generator & ZIP archive export",
+                  "Live browser camera & image barcode scanner",
+                  "Zebra ZPL II / TSC TSPL thermal label commands",
+                  "Saved Projects Vault stored locally in your browser",
+                  "Zero watermarks, zero sign-up walls, zero paid plans"
+                ].map((feat, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <span className="text-emerald-400 font-bold shrink-0">✓</span>
+                    <span>{feat}</span>
+                  </li>
+                ))}
+              </ul>
+              <a
+                href="/"
+                onClick={(e) => handleSpaNav(e, "/")}
+                className="w-full min-h-[44px] py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl cursor-pointer transition-colors flex items-center justify-center no-underline"
+              >
+                Open Free Barcode Generator →
+              </a>
+            </div>
 
-              <div className={`p-6 rounded-2xl border ${bgSubCard} space-y-4 flex flex-col justify-between`}>
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-blue-400 font-extrabold text-xs uppercase">
-                      Enterprise &amp; Custom
-                    </span>
-                    <span className="text-lg font-bold text-blue-400">Consulting</span>
-                  </div>
-                  <h3 className={`text-lg font-bold mt-3 ${titleColor}`}>Custom Logistics Integrations</h3>
-                  <p className="text-xs text-slate-400 mt-1">
-                    For organizations requiring on-premises self-hosted barcode servers, custom SAP/ERP label automations, or dedicated support.
-                  </p>
-                  <ul className="space-y-2 text-xs border-t border-slate-800/50 pt-3 mt-3">
-                    <li className="flex items-center gap-2"><span className="text-blue-400 font-bold">•</span> Tailored WMS &amp; ERP Print Integrations</li>
-                    <li className="flex items-center gap-2"><span className="text-blue-400 font-bold">•</span> High-Speed Headless Barcode Generation Libraries</li>
-                    <li className="flex items-center gap-2"><span className="text-blue-400 font-bold">•</span> Direct Architectural Guidance from Sukanta Singha</li>
-                  </ul>
-                </div>
-                <a
-                  href="/contact-us"
-                  onClick={(e) => handleSpaNav(e, "/contact-us")}
-                  className="w-full min-h-[44px] py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl cursor-pointer transition-colors mt-4 flex items-center justify-center no-underline"
-                >
-                  Contact Technical Team →
-                </a>
-              </div>
+            <div className={`p-4 rounded-xl border ${bgSubCard} text-xs text-slate-400`}>
+              No paid subscriptions or payments exist on this platform. For licensing or support documentation, visit{" "}
+              <a
+                href="/terms-of-service"
+                onClick={(e) => handleSpaNav(e, "/terms-of-service")}
+                className="text-blue-400 hover:underline font-semibold"
+              >
+                Terms of Service
+              </a>{" "}
+              or{" "}
+              <a
+                href="/faq"
+                onClick={(e) => handleSpaNav(e, "/faq")}
+                className="text-blue-400 hover:underline font-semibold"
+              >
+                Technical FAQ
+              </a>
+              .
             </div>
           </div>
         );
@@ -961,7 +1111,9 @@ export const StaticPages: React.FC<StaticPagesProps> = ({
       case "/disclaimer":
         return { title: "Print Verification Disclaimer", subtitle: "Essential sample test scanning before commercial print runs.", icon: "⚠️" };
       case "/cookies-policy":
-        return { title: "Cookies & Ad Preferences", subtitle: "Complete transparency regarding browser storage and Google AdSense.", icon: "🍪" };
+        return { title: "Cookies & Ad Preferences", subtitle: "Browser localStorage, camera permission, Google AdSense & Adsterra disclosures.", icon: "🍪" };
+      case "/refund-policy":
+        return { title: "Refund Policy", subtitle: "Ads-only model: Free Forever (₹0), no paid plans or payments collected.", icon: "🧾" };
       case "/author":
         return { title: "Author & Lead Developer Profile", subtitle: "Sukanta Singha • Full-Stack Software Architect & Barcode Specialist.", icon: "👨‍💻" };
       case "/sitemap":
@@ -972,12 +1124,12 @@ export const StaticPages: React.FC<StaticPagesProps> = ({
         return { title: "Help Center & Technical FAQ", subtitle: "Commercial retail, Amazon FBA, GS1 GTIN, and thermal printing answers.", icon: "❓" };
       case "/contact-us":
       case "/contact":
-        return { title: "Contact Support & Developer", subtitle: "Direct response from sukanta.singha786@gmail.com within 24 hours.", icon: "📩" };
+        return { title: "Contact & Support Status", subtitle: "Support form is not active yet — quick links to FAQ, Pricing & Refund Policy.", icon: "📩" };
       case "/feedback":
       case "/reviews":
         return { title: "Community Feedback & Testimonials", subtitle: "Reviews from merchants and logistics teams worldwide.", icon: "⭐" };
       case "/pricing":
-        return { title: "Commercial Pricing & Licensing", subtitle: "100% Free Forever for Commercial & Personal Use • Zero Hidden Fees.", icon: "💳" };
+        return { title: "Commercial Pricing & Licensing", subtitle: `Free Forever, Supported by Ads (${formatInrPrice(0)}) • No Paid Subscriptions.`, icon: "💳" };
       default:
         return { title: "404 — Page Not Found", subtitle: "The requested barcode endpoint or guide does not exist.", icon: "🔎" };
     }

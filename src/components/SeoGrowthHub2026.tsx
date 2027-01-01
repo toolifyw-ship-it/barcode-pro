@@ -12,7 +12,7 @@
 // ============================================================================
 
 import React, { useState, useEffect } from "react";
-import { SITE_CONFIG } from "../lib/siteConfig";
+import { SITE_CONFIG, formatInrPrice } from "../lib/siteConfig";
 import { getDynamicUrl, getSiteDomain } from "../lib/urlHelper";
 import { getActiveGaMeasurementId } from "../lib/analytics";
 import { isOwnerSessionActive, subscribeOwnerSession } from "../lib/ownerAuth";
@@ -986,7 +986,7 @@ export const SeoGrowthHub2026: React.FC<SeoGrowthHub2026Props> = ({
                     ▶
                   </button>
                   <p className="text-xs text-white mt-3 font-bold drop-shadow">
-                    How Retail Stores Make 500 Barcodes in 10 Secs ($0)
+                    How Retail Stores Make 500 Barcodes in 10 Secs (Free Core {formatInrPrice(SITE_CONFIG.pricing.tiers[0].priceMonthly)})
                   </p>
                   {isVideoPlaying && (
                     <span className="inline-block mt-2 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-mono">
@@ -1026,7 +1026,7 @@ export const SeoGrowthHub2026: React.FC<SeoGrowthHub2026Props> = ({
                     <button
                       onClick={() =>
                         handleCopyHookScript(
-                          `Stop paying for barcode software! Go to ${liveHost}, choose Code 128, paste your product IDs, and click Bulk PDF. You get 500 print-ready barcodes in 10 seconds for $0. Link in bio! #SEO #Retail`
+                          `Stop paying for barcode software! Go to ${liveHost}, choose Code 128, paste your product IDs, and click Bulk PDF. You get 500 print-ready barcodes in 10 seconds with Free Core (${formatInrPrice(SITE_CONFIG.pricing.tiers[0].priceMonthly)}). Link in bio! #SEO #Retail`
                         )
                       }
                       className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-all cursor-pointer min-h-[44px]"
@@ -1035,7 +1035,7 @@ export const SeoGrowthHub2026: React.FC<SeoGrowthHub2026Props> = ({
                     </button>
                   </div>
                   <p className={`text-xs italic leading-relaxed ${isDarkMode ? "text-slate-300" : "text-slate-700"}`}>
-                    &quot;Stop paying for barcode software! Go to {liveHost}, choose Code 128, paste your product IDs, and click Bulk PDF. You get 500 print-ready barcodes in 10 seconds for $0. Link in bio!&quot;
+                    &quot;Stop paying for barcode software! Go to {liveHost}, choose Code 128, paste your product IDs, and click Bulk PDF. You get 500 print-ready barcodes in 10 seconds with Free Core ({formatInrPrice(SITE_CONFIG.pricing.tiers[0].priceMonthly)}). Link in bio!&quot;
                   </p>
                 </div>
 
@@ -1278,7 +1278,7 @@ export const SeoGrowthHub2026: React.FC<SeoGrowthHub2026Props> = ({
                   </h4>
                 </div>
                 <span className="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                  Owner: sukanta.singha786@gmail.com
+                  Owner: Verified Session
                 </span>
               </div>
 

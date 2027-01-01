@@ -378,7 +378,7 @@ export const AdsterraRectangle300x250: React.FC<AdProps> = ({
     >
       {isFilled && (
         <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1 select-none">
-          Sponsored
+          Advertisement
         </span>
       )}
       <div
@@ -392,7 +392,7 @@ export const AdsterraRectangle300x250: React.FC<AdProps> = ({
           adKey="5dcf231b67f4d5d4326eb80afbaf7f80"
           width={300}
           height={250}
-          title="Sponsored advertisement"
+          title="Advertisement"
           fallbackVariant="rectangle"
           onNavigateInternal={onNavigateInternal}
           onStateChange={setSlotState}
@@ -443,7 +443,7 @@ export const AdsterraResponsiveBanner: React.FC<AdProps> = ({
     >
       {isFilled && (
         <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1 select-none">
-          Sponsored
+          Advertisement
         </span>
       )}
 
@@ -467,7 +467,7 @@ export const AdsterraResponsiveBanner: React.FC<AdProps> = ({
               adKey="c123a9382995bc40acd2e0aeb9965d63"
               width={728}
               height={90}
-              title="Sponsored advertisement"
+              title="Advertisement"
               fallbackVariant="leaderboard"
               onNavigateInternal={onNavigateInternal}
               onStateChange={setSlotState}
@@ -486,7 +486,7 @@ export const AdsterraResponsiveBanner: React.FC<AdProps> = ({
               adKey="348725a6605e3b48ff87a73a267311e2"
               width={320}
               height={50}
-              title="Sponsored advertisement"
+              title="Advertisement"
               fallbackVariant="mobile"
               onNavigateInternal={onNavigateInternal}
               onStateChange={setSlotState}
@@ -558,18 +558,22 @@ export const AdsterraNativeBanner: React.FC<AdProps> = ({
 
     pollTimer = window.setInterval(inspectNative, 250);
 
-    const existingScript = host.querySelector("script");
-    if (existingScript) {
-      existingScript.remove();
-    }
-
-    const script = document.createElement("script");
-    script.async = true;
-    script.setAttribute("data-cfasync", "false");
-    script.src =
+    const nativeSrc =
       "https://pl31448935.profitableratecpmnetwork.com/7e837b037212e65acf251eda0a3a4f79/invoke.js";
-    script.onerror = markEmpty;
-    host.appendChild(script);
+    const alreadyInjected = document.querySelector<HTMLScriptElement>(
+      `script[src="${nativeSrc}"]`
+    );
+    let injectedScript: HTMLScriptElement | null = null;
+
+    if (!alreadyInjected) {
+      injectedScript = document.createElement("script");
+      injectedScript.async = true;
+      injectedScript.setAttribute("data-cfasync", "false");
+      injectedScript.setAttribute("data-adsterra-native", "true");
+      injectedScript.src = nativeSrc;
+      injectedScript.onerror = markEmpty;
+      host.appendChild(injectedScript);
+    }
 
     timeoutTimer = window.setTimeout(() => {
       if (hasRealNativeCreative(nativeTarget)) {
@@ -583,7 +587,7 @@ export const AdsterraNativeBanner: React.FC<AdProps> = ({
       observer?.disconnect();
       if (pollTimer !== null) window.clearInterval(pollTimer);
       if (timeoutTimer !== null) window.clearTimeout(timeoutTimer);
-      script.remove();
+      injectedScript?.remove();
     };
   }, [extraEnabled, isNear, slotState]);
 
@@ -603,7 +607,7 @@ export const AdsterraNativeBanner: React.FC<AdProps> = ({
     >
       {isFilled && (
         <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1.5 select-none">
-          Recommended
+          Advertisement
         </span>
       )}
       <div
@@ -621,5 +625,234 @@ export const AdsterraNativeBanner: React.FC<AdProps> = ({
         />
       </div>
     </div>
+  );
+};
+
+/**
+ * Unclipped Desktop Side Rail Slot (Audited Math: Center content max-w-6xl = 1152px).
+ * - At 1440px: Margin is (1440 - 1152) / 2 = 144px per side. 120x600 rail fits without squeeze.
+ * - At 1280px: Margin is (1280 - 1152) / 2 = 64px per side. 120px does not fit without squeeze (rail stays OFF).
+ * - At 768px / 1024px: Side rail stays OFF (only in-content ads).
+ * - At >= 1800px (dual) / >= 1500px (single): Reuses existing 300x250 key when genuine margin space allows.
+ * - Dynamic config key support: If VITE_ADSTERRA_VERTICAL_120X600_KEY or VITE_ADSTERRA_VERTICAL_160X600_KEY is provided,
+ *   120x600 / 160x600 rail mounts at 1440px+ with zero code changes.
+ * - Zero fake ads & zero blank side gap: If no valid key is configured for the slot, returns null completely.
+ */
+export const AdsterraSideRail: React.FC<{
+  side: "left" | "right";
+  onNavigateInternal?: (path: string) => void;
+}> = ({ side, onNavigateInternal }) => {
+  const extraEnabled = useExtraBannersEnabled();
+  const [slotState, setSlotState] = useState<AdSlotState>("loading");
+  const [activeUnit, setActiveUnit] = useState<{
+    key: string;
+    width: number;
+    height: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const envMeta = (import.meta as unknown as { env?: Record<string, string | undefined> }).env || {};
+    const key120 = envMeta.VITE_ADSTERRA_VERTICAL_120X600_KEY?.trim() || "";
+    const key160 = envMeta.VITE_ADSTERRA_VERTICAL_160X600_KEY?.trim() || "";
+    const existing300Key = "5dcf231b67f4d5d4326eb80afbaf7f80";
+
+    const updateRail = () => {
+      const width = window.innerWidth;
+      // Center content max-w-6xl is 1152px. Available margin per side = (width - 1152) / 2
+      const sideMargin = (width - 1152) / 2;
+
+      // 1. Ultra-wide viewports (margin >= 324px for dual at 1800px, or >= 174px for single at 1500px):
+      if (side === "left" ? width >= 1800 : width >= 1500) {
+        if (existing300Key) {
+          setActiveUnit({ key: existing300Key, width: 300, height: 250 });
+          return;
+        }
+      }
+
+      // 2. 1440px+ viewport with 160x600 key (requires sideMargin >= 164px -> width >= 1480px)
+      if (key160 && width >= 1480 && sideMargin >= 164) {
+        setActiveUnit({ key: key160, width: 160, height: 600 });
+        return;
+      }
+
+      // 3. 1440px viewport with 120x600 key (sideMargin >= 120px -> width >= 1432px)
+      if (key120 && width >= 1432 && sideMargin >= 120) {
+        setActiveUnit({ key: key120, width: 120, height: 600 });
+        return;
+      }
+
+      // 4. At 1280px (sideMargin is only 64px) or tab/laptop (768/1024), or when no vertical key exists:
+      // Side rails do not mount (zero content squeeze, zero fake ads, zero blank side gap)
+      setActiveUnit(null);
+    };
+
+    updateRail();
+    window.addEventListener("resize", updateRail);
+    return () => window.removeEventListener("resize", updateRail);
+  }, [side]);
+
+  if (!extraEnabled || !activeUnit || slotState === "empty") return null;
+
+  const isFilled = slotState === "filled";
+
+  return (
+    <aside
+      data-ad-side-rail={side}
+      aria-label="Advertisement"
+      aria-hidden={!isFilled}
+      className={
+        isFilled
+          ? `fixed top-28 ${side === "left" ? "left-2 sm:left-3" : "right-2 sm:right-3"} z-[20] flex flex-col items-center pointer-events-auto`
+          : "fixed top-28 w-px h-px overflow-hidden opacity-0 pointer-events-none"
+      }
+      style={isFilled ? { width: `${activeUnit.width}px` } : undefined}
+    >
+      {isFilled && (
+        <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1 select-none">
+          Advertisement
+        </span>
+      )}
+      <div
+        className={
+          isFilled
+            ? "bg-slate-900/40 border border-slate-800/60 rounded-xl overflow-hidden shadow-sm flex items-center justify-center"
+            : "w-px h-px overflow-hidden"
+        }
+        style={isFilled ? { width: `${activeUnit.width}px`, height: `${activeUnit.height}px` } : undefined}
+      >
+        <AdsterraAdSlot
+          key={`${activeUnit.key}-${activeUnit.width}`}
+          adKey={activeUnit.key}
+          width={activeUnit.width}
+          height={activeUnit.height}
+          title="Advertisement"
+          fallbackVariant="rectangle"
+          onNavigateInternal={onNavigateInternal}
+          onStateChange={setSlotState}
+        />
+      </div>
+    </aside>
+  );
+};
+
+function isCookieBannerResolved(): boolean {
+  try {
+    return (
+      localStorage.getItem("cookie_consent_accepted") === "true" ||
+      sessionStorage.getItem("cookie_banner_dismissed_session") === "1"
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Sequenced Mobile Sticky 320x50 Banner (< 768px only).
+ * Waits strictly until BOTH Cookie prompt is resolved AND PWA Install banner is dismissed/hidden.
+ * Stays below modals, dropdowns, toasts, and Cookie dock (z-[30]).
+ */
+export const AdsterraMobileStickyBar: React.FC<AdProps> = ({
+  onNavigateInternal,
+}) => {
+  const extraEnabled = useExtraBannersEnabled();
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.matchMedia("(max-width: 767px)").matches : false
+  );
+  const [cookieResolved, setCookieResolved] = useState<boolean>(() => isCookieBannerResolved());
+  const [pwaVisible, setPwaVisible] = useState<boolean>(false);
+  const [dismissed, setDismissed] = useState<boolean>(false);
+  const [slotState, setSlotState] = useState<AdSlotState>("loading");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 767px)");
+    const onMq = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    mq.addEventListener("change", onMq);
+
+    const onCookieState = (event: Event) => {
+      const detail = (event as CustomEvent<{ resolved?: boolean }>).detail;
+      setCookieResolved(
+        typeof detail?.resolved === "boolean" ? detail.resolved : isCookieBannerResolved()
+      );
+    };
+    const onConsentUpdated = () => setCookieResolved(true);
+    const onPwaState = (event: Event) => {
+      const detail = (event as CustomEvent<{ visible?: boolean }>).detail;
+      setPwaVisible(Boolean(detail?.visible));
+    };
+
+    window.addEventListener("barcoder:cookie-state", onCookieState);
+    window.addEventListener("barcoder:consent-updated", onConsentUpdated);
+    window.addEventListener("barcoder:pwa-state", onPwaState);
+
+    return () => {
+      mq.removeEventListener("change", onMq);
+      window.removeEventListener("barcoder:cookie-state", onCookieState);
+      window.removeEventListener("barcoder:consent-updated", onConsentUpdated);
+      window.removeEventListener("barcoder:pwa-state", onPwaState);
+    };
+  }, []);
+
+  const canMount = extraEnabled && isMobile && cookieResolved && !pwaVisible && !dismissed && slotState !== "empty";
+  const isFilled = canMount && slotState === "filled";
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (isFilled) {
+      document.body.style.paddingBottom = "calc(78px + env(safe-area-inset-bottom, 0px))";
+    } else if (!document.querySelector('[data-cookie-dock="true"]')) {
+      document.body.style.paddingBottom = "";
+    }
+    return () => {
+      if (!document.querySelector('[data-cookie-dock="true"]')) {
+        document.body.style.paddingBottom = "";
+      }
+    };
+  }, [isFilled]);
+
+  if (!canMount) return null;
+
+  return (
+    <aside
+      data-mobile-sticky-ad="true"
+      aria-label="Advertisement"
+      aria-hidden={!isFilled}
+      className={
+        isFilled
+          ? "fixed bottom-0 left-0 right-0 z-[30] bg-slate-950/95 border-t border-slate-800 backdrop-blur-md px-2 pt-1 pb-[calc(0.375rem+env(safe-area-inset-bottom,0px))] flex flex-col items-center justify-center shadow-2xl"
+          : "fixed bottom-0 left-0 w-px h-px overflow-hidden opacity-0 pointer-events-none"
+      }
+    >
+      {isFilled && (
+        <div className="w-full max-w-[360px] flex items-center justify-between mb-0.5 px-1">
+          <span className="text-[9px] uppercase font-bold text-slate-400 tracking-wider select-none">
+            Advertisement
+          </span>
+          <button
+            type="button"
+            onClick={() => setDismissed(true)}
+            aria-label="Close advertisement"
+            className="relative after:content-[''] after:absolute after:-inset-2 w-6 h-6 min-w-[24px] min-h-[24px] rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center text-xs font-bold cursor-pointer border border-slate-700"
+          >
+            ×
+          </button>
+        </div>
+      )}
+      <div className={isFilled ? "w-[320px] h-[50px] flex items-center justify-center overflow-hidden" : "w-px h-px overflow-hidden"}>
+        <AdsterraAdSlot
+          key="sticky-mobile-320x50"
+          adKey="348725a6605e3b48ff87a73a267311e2"
+          width={320}
+          height={50}
+          title="Advertisement"
+          fallbackVariant="mobile"
+          onNavigateInternal={onNavigateInternal}
+          onStateChange={setSlotState}
+        />
+      </div>
+    </aside>
   );
 };

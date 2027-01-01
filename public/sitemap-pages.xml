@@ -74,13 +74,72 @@
   </url>
   <url>
     <loc>__SITE_ORIGIN__/feedback</loc>
-    <lastmod>2026-11-22</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
   <url>
-    <loc>__SITE_ORIGIN__/sitemap</loc>
-    <lastmod>2026-11-22</lastmod>
+    <loc>__SITE_ORIGIN__/refund-policy</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/bn</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/hi</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/ta</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/te</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/mr</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/gu</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/kn</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/ml</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/pa</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/or</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/as</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>__SITE_ORIGIN__/ur</loc>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>

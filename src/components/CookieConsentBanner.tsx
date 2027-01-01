@@ -55,16 +55,39 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
   const [showStatusModal, setShowStatusModal] = useState<boolean>(false);
   const [prefs, setPrefs] = useState<CookiePreferences>(() => loadStoredPreferences());
 
+  const isCookieResolved = (): boolean => {
+    try {
+      return (
+        localStorage.getItem(CONSENT_STORAGE_KEY) === "true" ||
+        sessionStorage.getItem(CONSENT_SESSION_DISMISS_KEY) === "1"
+      );
+    } catch {
+      return false;
+    }
+  };
+
+  const emitCookieState = (visible: boolean, resolved: boolean) => {
+    try {
+      window.dispatchEvent(
+        new CustomEvent("barcoder:cookie-state", { detail: { visible, resolved } })
+      );
+    } catch {}
+  };
+
   useEffect(() => {
     try {
-      const consent = localStorage.getItem(CONSENT_STORAGE_KEY);
-      const dismissedThisSession = sessionStorage.getItem(CONSENT_SESSION_DISMISS_KEY) === "1";
-      if (consent !== "true" && !dismissedThisSession) {
-        const timer = setTimeout(() => setIsVisible(true), 1800);
+      if (!isCookieResolved()) {
+        emitCookieState(false, false);
+        const timer = setTimeout(() => {
+          setIsVisible(true);
+          emitCookieState(true, false);
+        }, 1800);
         return () => clearTimeout(timer);
       }
+      emitCookieState(false, true);
     } catch {
       setIsVisible(true);
+      emitCookieState(true, false);
     }
   }, []);
 
@@ -77,6 +100,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
           try {
             sessionStorage.setItem(CONSENT_SESSION_DISMISS_KEY, "1");
           } catch {}
+          emitCookieState(false, true);
         }
         setIsVisible(false);
         setIsExpanded(false);
@@ -85,6 +109,31 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isVisible, showStatusModal]);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (isVisible) {
+      document.body.style.paddingBottom = isExpanded ? "140px" : "70px";
+    } else if (!document.querySelector('[data-mobile-sticky-ad="true"][aria-hidden="false"]')) {
+      document.body.style.paddingBottom = "";
+    }
+    return () => {
+      if (!document.querySelector('[data-mobile-sticky-ad="true"][aria-hidden="false"]')) {
+        document.body.style.paddingBottom = "";
+      }
+    };
+  }, [isVisible, isExpanded]);
+
+  useEffect(() => {
+    const handleOpenRequest = () => {
+      setPrefs(loadStoredPreferences());
+      setIsExpanded(false);
+      setIsVisible(true);
+      emitCookieState(true, false);
+    };
+    window.addEventListener("barcoder:open-cookie-banner", handleOpenRequest);
+    return () => window.removeEventListener("barcoder:open-cookie-banner", handleOpenRequest);
+  }, []);
 
   const persistConsent = (nextAnalytics: boolean, nextMarketing: boolean) => {
     const updated: CookiePreferences = {
@@ -104,24 +153,23 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
     }
     setIsExpanded(false);
     setIsVisible(false);
+    emitCookieState(false, true);
   };
 
   const handleAcceptAll = () => persistConsent(true, true);
   const handleRejectOptional = () => persistConsent(false, false);
   const handleSavePreferences = () => persistConsent(prefs.analytics, prefs.marketing);
 
+  // 'X' close strictly saves Essential Only (never Accept All)
   const handleClose = () => {
-    try {
-      sessionStorage.setItem(CONSENT_SESSION_DISMISS_KEY, "1");
-    } catch {}
-    setIsExpanded(false);
-    setIsVisible(false);
+    persistConsent(false, false);
   };
 
   const handleReopen = () => {
     setPrefs(loadStoredPreferences());
     setIsExpanded(false);
     setIsVisible(true);
+    emitCookieState(true, false);
   };
 
   const surfaceClass = isDarkMode
@@ -145,14 +193,14 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
       {isVisible && (
         <aside
           data-cookie-dock="true"
-          className="fixed bottom-1.5 left-1.5 right-1.5 sm:bottom-4 sm:left-auto sm:right-4 sm:w-[390px] md:w-[410px] z-[9990] animate-fade max-w-[calc(100vw-12px)] sm:max-w-[calc(100vw-32px)] box-border transition-all duration-200"
+          className="fixed bottom-1 left-1 right-1 sm:bottom-4 sm:left-auto sm:right-4 sm:w-[380px] md:w-[400px] z-[9990] animate-fade max-w-[calc(100vw-8px)] sm:max-w-[calc(100vw-32px)] box-border transition-all duration-200 pb-[calc(0.125rem+env(safe-area-inset-bottom,0px))]"
           role="dialog"
           aria-labelledby="cookie-consent-title"
           aria-describedby="cookie-consent-desc"
         >
-          <div className={`border rounded-2xl p-2 sm:p-3 backdrop-blur-xl relative max-h-[60vh] overflow-y-auto ${surfaceClass}`}>
+          <div className={`border rounded-xl sm:rounded-2xl p-2 sm:p-2.5 backdrop-blur-xl relative max-h-[55vh] overflow-y-auto ${surfaceClass}`}>
             {/* Compact Header with 1-Click Flush Inside-Card X Close Button */}
-            <div className="flex items-center justify-between gap-2 mb-0.5 sm:mb-1">
+            <div className="flex items-center justify-between gap-1.5 mb-0.5 sm:mb-1">
               <div className="flex items-center gap-1.5 min-w-0">
                 <span
                   className={`flex items-center justify-center w-5 h-5 rounded-full shrink-0 ${
@@ -172,11 +220,11 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
                 <span
                   className={`hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold shrink-0 ${
                     isDarkMode
-                      ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-                      : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                      ? "bg-blue-500/15 text-blue-400 border border-blue-500/30"
+                      : "bg-blue-50 text-blue-700 border border-blue-200"
                   }`}
                 >
-                  Local
+                  Consent
                 </span>
               </div>
 
@@ -197,7 +245,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
                 isDarkMode ? "text-slate-300" : "text-slate-600"
               }`}
             >
-              100% local processing (GDPR &amp; DPDP 2023).{" "}
+              We use essential storage for your preferences and optional cookies for traffic analytics and ads. See our{" "}
               <button
                 type="button"
                 onClick={onOpenPrivacy}

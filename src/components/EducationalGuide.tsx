@@ -1,14 +1,12 @@
 import React, { useState, useMemo } from "react";
 
-import { InteractiveTutorialVideo } from "./InteractiveTutorialVideo";
-
 interface EducationalGuideProps {
   isDarkMode: boolean;
   navigate: (path: string) => void;
 }
 
 export const EducationalGuide: React.FC<EducationalGuideProps> = ({ isDarkMode, navigate }) => {
-  const [isExpanded, setIsExpanded] = useState<boolean>(true);
+  const [isExpanded, setIsExpanded] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<string>("all");
   const [checkInput, setCheckInput] = useState<string>("890123456789");
 
@@ -73,59 +71,58 @@ export const EducationalGuide: React.FC<EducationalGuideProps> = ({ isDarkMode, 
   }, [checkInput]);
 
   return (
-    <div className="mt-12 space-y-10 min-w-0 max-w-full" id="educational-guide-hub">
-      {/* Fast 60-Second Interactive Visual Walkthrough (Lazy-Loaded, 0 KB Video Bloat, 0 CLS) */}
-      <React.Suspense
-        fallback={
-          <div className={`p-6 rounded-2xl border text-xs text-slate-400 text-center ${bgCard}`}>
-            Loading 60-second interactive barcode workflow tutorial...
-          </div>
-        }
-      >
-        <InteractiveTutorialVideo onNavigate={navigate} />
-      </React.Suspense>
+    <div className="mt-12 space-y-6 min-w-0 max-w-full" id="educational-guide-hub">
+      {/* Collapsed 3-Line Quick Guide (replaces simulated 60s video player) */}
+      <details className={`p-4 sm:p-5 rounded-2xl border transition-all ${bgCard}`}>
+        <summary className="text-xs sm:text-sm font-bold cursor-pointer select-none flex items-center justify-between gap-2">
+          <span>Quick Start Guide (3 Steps)</span>
+          <span className="text-[10px] font-semibold text-blue-400">Expand ▼</span>
+        </summary>
+        <ol className="mt-3 space-y-1.5 text-xs text-slate-400 list-decimal list-inside leading-relaxed">
+          <li>Select your barcode format (e.g., Code 128, EAN-13, or QR Code) and enter your product data.</li>
+          <li>Check the contrast indicator above the button to keep dark bars on a light background.</li>
+          <li>Click the green <strong>Download PNG</strong> button right below the preview for instant export.</li>
+        </ol>
+      </details>
 
       {/* Banner / Header */}
       <section className={`p-6 sm:p-8 rounded-2rem border transition-all ${bgCard}`}>
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-dashed border-slate-700/50 pb-6 mb-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-blue-500 mb-2">
               <span aria-hidden="true">📘</span> Barcoder Pro Technical Library • 2026 Edition
             </div>
-            <h2 className={`text-2xl sm:text-3xl font-black ${titleColor}`}>
-              Comprehensive Master Guide to Barcode &amp; 2D Symbology Technology
+            <h2 className={`text-xl sm:text-2xl font-black ${titleColor}`}>
+              Barcode &amp; 2D Symbology Technical Documentation
             </h2>
-            <p className="text-xs sm:text-sm text-slate-400 mt-2 max-w-3xl leading-relaxed">
-              An authoritative engineering manual covering barcode physics, symbology algorithms, live Modulo-10 check-digit math, GS1 standards, Amazon FBA &amp; retail checkout specs, warehouse logistics, thermal printing DPI calibration, and ISO/IEC 15416 quality verification.
+            <p className="text-xs sm:text-sm text-slate-400 mt-1.5 max-w-3xl leading-relaxed">
+              Reference manual covering barcode physics, symbology specs, live Modulo-10 check-digit math, and thermal printing DPI calibration.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}
+            aria-expanded={isExpanded}
             className="self-start md:self-center min-h-[44px] px-4 py-2.5 rounded-xl border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 font-bold text-xs flex items-center gap-2 cursor-pointer transition-all shrink-0"
           >
-            <span>{isExpanded ? "📖 Collapse Documentation" : "📖 Expand Full Manual"}</span>
+            <span>{isExpanded ? "📖 Collapse Documentation" : "📖 Expand Documentation"}</span>
             <span className="text-xs">{isExpanded ? "▲" : "▼"}</span>
           </button>
         </div>
 
-        {/* Category Navigation Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none text-xs font-bold">
+        {/* Category Navigation Tabs (visible when expanded) */}
+        {isExpanded && (
+        <div className="flex items-center gap-2 overflow-x-auto pt-5 mt-5 border-t border-dashed border-slate-700/50 pb-1 scrollbar-none text-xs font-bold">
           {[
             { id: "all", label: "📚 Full Guide" },
             { id: "fundamentals", label: "⚙️ Fundamentals & Physics" },
             { id: "standards", label: "📊 Symbologies & Checksum Calc" },
-            { id: "industries", label: "🏭 Industry Use Cases" },
             { id: "printing", label: "🖨️ Thermal DPI & Hardware" },
-            { id: "faq", label: "❓ Technical FAQ" },
           ].map((tab) => (
             <button
               key={tab.id}
               type="button"
-              onClick={() => {
-                setActiveTab(tab.id);
-                if (!isExpanded) setIsExpanded(true);
-              }}
+              onClick={() => setActiveTab(tab.id)}
               className={`min-h-[40px] px-3.5 py-2 rounded-lg whitespace-nowrap transition-all cursor-pointer ${
                 activeTab === tab.id
                   ? "bg-blue-600 text-white shadow-md shadow-blue-500/20"
@@ -138,10 +135,10 @@ export const EducationalGuide: React.FC<EducationalGuideProps> = ({ isDarkMode, 
             </button>
           ))}
         </div>
+        )}
       </section>
 
-      {isExpanded && (
-        <div className="space-y-10 animate-fade">
+      <div className={isExpanded ? "space-y-10 animate-fade" : "hidden"}>
           {/* SECTION 1 & 2: Fundamentals & History */}
           {(activeTab === "all" || activeTab === "fundamentals") && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -167,36 +164,6 @@ export const EducationalGuide: React.FC<EducationalGuideProps> = ({ isDarkMode, 
                       <li><strong>1D Linear Barcodes (Code 128, EAN-13, UPC-A):</strong> Store up to 20–80 alphanumeric characters horizontally. Require line-of-sight laser or CCD imager alignment. Ideal for retail POS checkout and outer carton shipping.</li>
                       <li><strong>2D Matrix Barcodes (QR Code, DataMatrix, PDF417):</strong> Store up to 4,296 characters both horizontally and vertically. Feature built-in Reed-Solomon error correction to remain scannable even if up to 30% damaged. Ideal for URLs, mobile boarding passes, FDA UDI medical labels, and high-density micro components.</li>
                     </ul>
-                  </div>
-                </div>
-              </article>
-
-              {/* History & Evolution */}
-              <article className={`p-6 sm:p-8 rounded-2rem border transition-all ${bgCard}`}>
-                <div className="flex items-center gap-3 mb-4">
-                  <span className="p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-xl" aria-hidden="true">🏛️</span>
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-400">Section 2</span>
-                    <h3 className={`text-xl font-bold ${titleColor}`}>Barcode History &amp; Milestones</h3>
-                  </div>
-                </div>
-                <div className="text-xs sm:text-sm leading-relaxed space-y-3">
-                  <p>
-                    The conceptual foundation of the barcode was invented in 1948 by <strong>Norman Joseph Woodland</strong> and <strong>Bernard Silver</strong> at Drexel Institute of Technology in Philadelphia. Inspired by Morse code, Woodland drew lines in the sand at the beach, extending the dots and dashes vertically to create narrow and wide bars.
-                  </p>
-                  <p>
-                    They received U.S. Patent 2,612,994 in 1952 for a circular &quot;bullseye&quot; target barcode pattern. However, commercial application was stalled for two decades due to the unavailability of affordable laser illumination and high-speed digital minicomputers.
-                  </p>
-                  <div className={`p-4 rounded-xl border ${bgSubCard} mt-4 space-y-2`}>
-                    <h4 className="font-bold text-xs uppercase text-indigo-400">Historical Timeline Milestones</h4>
-                    <div className="space-y-1.5 text-xs">
-                      <p><strong>1948:</strong> Woodland &amp; Silver invent the Morse code-based bar pattern concept.</p>
-                      <p><strong>1973:</strong> George Laurer at IBM designs the rectangular Universal Product Code (UPC), selected as the North American grocery industry standard.</p>
-                      <p><strong>June 26, 1974 (8:01 AM):</strong> The first commercial barcode is scanned at Marsh Supermarket in Troy, Ohio. A 10-pack of Wrigley&apos;s Juicy Fruit chewing gum is scanned using a Spectra-Physics helium-neon laser scanner (now preserved at the Smithsonian Institution).</p>
-                      <p><strong>1981:</strong> Computer Identics introduces Code 128, enabling full ASCII character set encoding for industrial logistics.</p>
-                      <p><strong>1994:</strong> Masahiro Hara at Denso Wave invents the QR Code to track automotive parts during manufacturing in Japan.</p>
-                      <p><strong>2026–2027:</strong> Global retail transition toward GS1 Sunrise 2027 Digital Link 2D barcodes at retail checkout worldwide.</p>
-                    </div>
                   </div>
                 </div>
               </article>
@@ -408,46 +375,6 @@ export const EducationalGuide: React.FC<EducationalGuideProps> = ({ isDarkMode, 
             </article>
           )}
 
-          {/* SECTION 9-15: Industries */}
-          {(activeTab === "all" || activeTab === "industries") && (
-            <article className={`p-6 sm:p-8 rounded-2rem border transition-all ${bgCard}`}>
-              <div className="flex items-center gap-3 mb-6">
-                <span className="p-3 bg-pink-500/10 border border-pink-500/20 rounded-xl text-xl" aria-hidden="true">🏭</span>
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-pink-400">Sections 9 to 15</span>
-                  <h3 className={`text-xl sm:text-2xl font-bold ${titleColor}`}>Industry Applications &amp; Global Supply Chains</h3>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 text-xs">
-                <div className={`p-4 rounded-xl border ${bgSubCard}`}>
-                  <h4 className="font-bold text-blue-400 mb-1 flex items-center gap-1.5">🛒 Retail &amp; E-Commerce</h4>
-                  <p>Accelerates checkout scanning to 0.1 seconds per item. Essential for Amazon FBA listing, Walmart inventory feeds, and Shopify POS setups.</p>
-                </div>
-                <div className={`p-4 rounded-xl border ${bgSubCard}`}>
-                  <h4 className="font-bold text-emerald-400 mb-1 flex items-center gap-1.5">📦 Warehousing &amp; Logistics</h4>
-                  <p>Facilitates real-time pallet cross-docking, automated conveyor sorter routing, and SSCC-18 global container dispatch tracking.</p>
-                </div>
-                <div className={`p-4 rounded-xl border ${bgSubCard}`}>
-                  <h4 className="font-bold text-amber-400 mb-1 flex items-center gap-1.5">⚙️ Manufacturing WIP</h4>
-                  <p>Tracks work-in-progress (WIP) assembly lines, motor vehicle VIN tracking, serial number provenance, and automated quality control.</p>
-                </div>
-                <div className={`p-4 rounded-xl border ${bgSubCard}`}>
-                  <h4 className="font-bold text-purple-400 mb-1 flex items-center gap-1.5">🏥 Healthcare &amp; FDA UDI</h4>
-                  <p>Complies with FDA Unique Device Identification (UDI) regulations using GS1 DataMatrix on blister packs and patient ID wristbands.</p>
-                </div>
-                <div className={`p-4 rounded-xl border ${bgSubCard}`}>
-                  <h4 className="font-bold text-cyan-400 mb-1 flex items-center gap-1.5">🚚 Express Delivery</h4>
-                  <p>Powers FedEx, UPS, DHL, and USPS routing labels with high-speed PDF417 and Code 128 sorting barcodes.</p>
-                </div>
-                <div className={`p-4 rounded-xl border ${bgSubCard}`}>
-                  <h4 className="font-bold text-rose-400 mb-1 flex items-center gap-1.5">📋 Inventory Audit</h4>
-                  <p>Reduces cycle counting time by 90% and eliminates human manual data entry transcription errors in ERP systems.</p>
-                </div>
-              </div>
-            </article>
-          )}
-
           {/* SECTION 16-19: Printing, Calibration & Best Practices */}
           {(activeTab === "all" || activeTab === "printing") && (
             <article className={`p-6 sm:p-8 rounded-2rem border transition-all ${bgCard}`}>
@@ -543,62 +470,7 @@ export const EducationalGuide: React.FC<EducationalGuideProps> = ({ isDarkMode, 
             </article>
           )}
 
-          {/* SECTION 20: Comprehensive Technical FAQ */}
-          {(activeTab === "all" || activeTab === "faq") && (
-            <article className={`p-6 sm:p-8 rounded-2rem border transition-all ${bgCard}`}>
-              <div className="flex items-center gap-3 mb-6">
-                <span className="p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-xl text-xl" aria-hidden="true">❓</span>
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-yellow-400">Section 20</span>
-                  <h3 className={`text-xl sm:text-2xl font-bold ${titleColor}`}>Frequently Asked Questions (FAQ)</h3>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs leading-relaxed">
-                {[
-                  {
-                    q: "Are barcodes generated on Barcoder Pro free for commercial retail sales?",
-                    a: "Yes, 100%. All barcodes generated on Barcoder Pro are completely free for commercial retail, e-commerce, Amazon FBA, Walmart feeds, and international shipping. We charge zero royalty fees and require no backlink attribution."
-                  },
-                  {
-                    q: "Do I need to register with GS1 to get a barcode for my product?",
-                    a: "If you plan to sell products in major retail supermarkets or marketplaces like Amazon, you must obtain authentic GS1 GTIN numbers registered under your official business entity. For internal store inventory, local POS systems, or private fulfillment, you can generate barcodes using custom internal numbers."
-                  },
-                  {
-                    q: "Is my barcode data sent to your servers?",
-                    a: "No. Barcoder Pro is built on client-side sandboxing. Every line, space, parity bit, and QR matrix dot is computed locally inside your browser memory context using pure JavaScript. Zero data leaves your computer or mobile device."
-                  },
-                  {
-                    q: "What image format should I download for high-quality printing?",
-                    a: "For physical package printing, flexography, or high-volume commercial printing, select vector SVG or high-resolution PNG (3x to 5x scale multiplier). Vector graphics scale infinitely without pixelation or scan degradation."
-                  },
-                  {
-                    q: "How do I ensure my barcode scans reliably at retail checkout?",
-                    a: "1. Always perform a sample test scan on printed paper using a hardware laser scanner or phone app before printing thousands of package labels. 2. Ensure high contrast (black bars on white paper). 3. Maintain unprinted Quiet Zones on both sides."
-                  },
-                  {
-                    q: "What is the difference between EAN-13 and UPC-A?",
-                    a: "UPC-A is a 12-digit format widely used in North America (USA & Canada). EAN-13 is a 13-digit global standard used in Europe, Asia, Australia, and worldwide. Adding a leading zero '0' to a 12-digit UPC-A code turns it into an equivalent EAN-13 code."
-                  },
-                  {
-                    q: "Can I add my business logo to a QR code?",
-                    a: "Yes! Select the 'QR Code' format on Barcoder Pro, click 'Upload Center Logo', and upload your PNG or SVG logo. Our canvas engine embeds your logo at the exact center with high Reed-Solomon error correction (Level H) so the QR code remains 100% scannable."
-                  },
-                  {
-                    q: "What is Code 128 Subset C double-density packing?",
-                    a: "Code 128 Subset C encodes numeric pairs (00 through 99) into single bar pattern modules. For example, encoding '123456' requires only 3 symbol characters in Subset C instead of 6 in Subset B, reducing label width by 50%."
-                  }
-                ].map((item, idx) => (
-                  <div key={idx} className={`p-4 rounded-xl border ${bgSubCard} space-y-1.5`}>
-                    <h4 className="font-bold text-xs text-blue-400">Q: {item.q}</h4>
-                    <p className={isDarkMode ? "text-slate-300" : "text-slate-600"}>A: {item.a}</p>
-                  </div>
-                ))}
-              </div>
-            </article>
-          )}
-        </div>
-      )}
+      </div>
     </div>
   );
 };

@@ -49,7 +49,7 @@
 
 ## Official Canonical Provenance & E-E-A-T
 - Canonical Origin: __SITE_ORIGIN__/
-- Author & Technical Lead: Sukanta Singha (sukanta.singha786@gmail.com)
+- Author & Technical Lead: Sukanta Singha
 - Author Verification Profile: __SITE_ORIGIN__/author
-- Location: Berhampore, Murshidabad, West Bengal, India (PIN: 742101)
+- Location: Berhampore, West Bengal, India
 

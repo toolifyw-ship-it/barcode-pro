@@ -571,13 +571,13 @@ const STATIC_ROUTE_SPECS: Record<string, StaticRouteSpec> = {
     ],
   },
   "/pricing": {
-    heading: "100% Free Forever Commercial Licensing & Plans",
+    heading: "Free Forever, Supported by Ads",
     tldr:
-      "Barcoder Pro is completely free forever for individual sellers, MSMEs, and enterprise warehouses with zero watermarks, zero scan expiration limits, and full ownership of all generated vector SVG, PNG, ZPL, TSPL, and PDF outputs.",
+      "Barcoder Pro is Free Forever, supported by ads — no paid plans, subscriptions, GST billing, watermarks, or sign-up walls while keeping full ownership of your PNG, SVG, ZPL, TSPL, and PDF outputs.",
     bullets: [
-      "Unlimited 1D & 2D barcode generation across 18+ ISO/GS1 formats with zero account sign-up.",
-      "Includes Bulk ZIP (PNG & Vector SVG), Multi-Page A4 PDF Sticker Booklets, Camera Scanner, and Saved Vault.",
-      "Supported transparently via non-intrusive ad delivery under strict GDPR/DPDP privacy.",
+      "Free Forever (₹0) across 18+ ISO/GS1 barcode and QR formats with zero account sign-up.",
+      "Includes Bulk ZIP (PNG & Vector SVG), Multi-Page A4 PDF Sticker Sheets, Camera Scanner, and Saved Vault.",
+      "Supported transparently via ads with zero payment collection.",
     ],
     links: [
       { label: "Start Generating Barcodes", href: "/" },
@@ -604,7 +604,7 @@ const STATIC_ROUTE_SPECS: Record<string, StaticRouteSpec> = {
     tldr:
       "Engineered by Sukanta Singha in Berhampore, West Bengal, India, Barcoder Pro eliminates paywalls, forced subscriptions, and privacy-invasive SKU servers by executing industrial-grade barcode, QR, ZPL/TSPL, and camera decoding natively inside modern web browsers.",
     bullets: [
-      "Founded and maintained by lead software engineer Sukanta Singha (sukanta.singha786@gmail.com).",
+      "Founded and maintained by lead software engineer Sukanta Singha.",
       "Zero external database storage for customer SKUs, Wi-Fi passwords, UPI handles, or scanned camera frames.",
       "Offline-installable PWA compliant with GDPR, CCPA, and India DPDP Act 2023.",
     ],
@@ -616,10 +616,10 @@ const STATIC_ROUTE_SPECS: Record<string, StaticRouteSpec> = {
   "/author": {
     heading: "Sukanta Singha — Lead Software Engineer & Creator of Barcoder Pro",
     tldr:
-      "Sukanta Singha is a software engineer based in Berhampore, Murshidabad, West Bengal, India (PIN 742101), specializing in client-side optical barcode rendering, ISO/GS1 specification validation, thermal printhead calibration, and privacy-first PWAs.",
+      "Sukanta Singha is a software engineer based in Berhampore, West Bengal, India, specializing in client-side optical barcode rendering, ISO/GS1 specification validation, thermal printhead calibration, and privacy-first PWAs.",
     bullets: [
       "Architect of Barcoder Pro's 18+ symbology rendering pipeline, Modulo-10/103 validators, and AES-256 local vault.",
-      "Direct contact for technical corrections, enterprise feedback, and grievance inquiries: sukanta.singha786@gmail.com.",
+      "Oversees technical corrections, symbology documentation updates, and GS1 compliance references.",
       "Maintains editorial verification standards across all technical documentation and GS1 tutorials.",
     ],
     links: [
@@ -630,11 +630,11 @@ const STATIC_ROUTE_SPECS: Record<string, StaticRouteSpec> = {
   "/contact-us": {
     heading: "Contact Support & Technical Engineering Desk",
     tldr:
-      "Reach lead architect Sukanta Singha for barcode specification questions, bug reports, accessibility feedback, or partnership inquiries at sukanta.singha786@gmail.com.",
+      "Browse Barcoder Pro technical documentation, FAQ guides, and local workspace assistance resources for barcode specification and thermal printing workflows.",
     bullets: [
-      "Primary Support & Grievance Officer: Sukanta Singha (sukanta.singha786@gmail.com).",
-      "Headquarters: Berhampore Town, Murshidabad, West Bengal, India (PIN: 742101).",
-      "Responses prioritize broken symbology rendering reports, GS1 validation queries, and compliance requests.",
+      "Maintained by Barcoder Pro Engineering (Sukanta Singha).",
+      "Headquarters: Berhampore, West Bengal, India.",
+      "Technical FAQ and Engineering Blog guides cover symbology rendering, GS1 validation, and thermal DPI troubleshooting.",
     ],
     links: [
       { label: "About Barcoder Pro", href: "/about-us" },
@@ -648,7 +648,7 @@ const STATIC_ROUTE_SPECS: Record<string, StaticRouteSpec> = {
     bullets: [
       "Zero server persistence: input text, CSV files, and vault backups remain strictly on your local device.",
       "Consent-controlled analytics: Google Consent Mode v2 respects your Essential, Analytics, and Marketing choices.",
-      "Grievance contact under India DPDP Act 2023: sukanta.singha786@gmail.com.",
+      "Privacy compliance aligned with GDPR, CCPA, and India DPDP Act 2023 local-only execution standards.",
     ],
     links: [
       { label: "Cookies Policy", href: "/cookies-policy" },
@@ -700,15 +700,30 @@ const STATIC_ROUTE_SPECS: Record<string, StaticRouteSpec> = {
   "/cookies-policy": {
     heading: "Cookies, Local Storage & Consent Preferences Policy",
     tldr:
-      "Barcoder Pro stores essential workspace preferences, theme state, and Saved Projects locally in browser storage while gating optional Analytics and Marketing signals behind granular Cookie Consent controls.",
+      "Barcoder Pro stores essential workspace preferences, theme state, cookie consent choice, and Saved Projects locally in browser storage while Google AdSense and Adsterra ad scripts may use cookies for ad delivery.",
     bullets: [
-      "Essential storage keeps dark/light mode, recent barcode history, and offline PWA functionality operational.",
-      "Optional Analytics and Marketing signals stay denied until you explicitly choose to enable them.",
-      "Update or withdraw cookie consent anytime via the bottom Privacy & Cookie dock.",
+      "Essential localStorage keeps dark/light mode, Saved Projects, recent barcode history, and cookie consent choice on your device.",
+      "Google AdSense and Adsterra ad networks may use cookies or device signals to deliver and measure ads.",
+      "Camera scanning uses navigator.mediaDevices.getUserMedia only after you grant browser permission.",
     ],
     links: [
       { label: "Privacy Policy", href: "/privacy-policy" },
-      { label: "Contact Support", href: "/contact-us" },
+      { label: "Refund Policy", href: "/refund-policy" },
+    ],
+  },
+  "/refund-policy": {
+    heading: "Refund Policy — Ads-Only Free Forever Model",
+    tldr:
+      "Barcoder Pro is Free Forever, supported by ads. There are no paid plans, no subscriptions, no GST billing, and no payments collected on this website.",
+    bullets: [
+      "All barcode and QR code tools run Free Forever (₹0) with zero charge or billing.",
+      "No paid plans or subscriptions are active, so no payment collection or refund applies.",
+      "Supported transparently via privacy-conscious ad delivery.",
+    ],
+    links: [
+      { label: "View Free Model", href: "/pricing" },
+      { label: "Technical FAQ", href: "/faq" },
+      { label: "Terms of Service", href: "/terms-of-service" },
     ],
   },
   "/reviews": {
@@ -730,7 +745,7 @@ const STATIC_ROUTE_SPECS: Record<string, StaticRouteSpec> = {
       "Share feature suggestions, printer model compatibility feedback, or symbology requests directly with the Barcoder Pro engineering team.",
     bullets: [
       "Helps prioritize thermal label stock sizes, symbology presets, and bulk workflow improvements.",
-      "Direct engineering contact also available at sukanta.singha786@gmail.com.",
+      "Submitted feedback and ratings remain stored strictly inside your local browser.",
     ],
     links: [
       { label: "Contact Support", href: "/contact-us" },
@@ -764,15 +779,16 @@ function escapeHtml(value: string): string {
 }
 
 function buildFooterHtml(): string {
+  const formatLinks = Object.values(SYMBOLOGY_SEO_SPECS)
+    .filter((spec) => spec.routePath !== "/" && spec.routePath !== "/bulk-barcode-generator")
+    .map((spec) => `<a href="${escapeHtml(spec.routePath)}" style="color: #93c5fd; margin: 0 6px;">${escapeHtml(spec.shortName)}</a>`)
+    .join(" ");
   const langLinks = INDIAN_LANG_LIST.map(
     (item) => `<a href="${escapeHtml(item.path)}" hreflang="${escapeHtml(item.hreflang)}" style="color: #cbd5e1; margin: 0 6px;">${escapeHtml(item.nativeName)}</a>`
   ).join(" ");
   return `<footer style="background: #0f172a; color: #94a3b8; text-align: center; padding: 24px 16px; font-size: 14px;">
     <nav aria-label="Primary Footer Links" style="margin-bottom: 10px;">
       <a href="/" style="color: #93c5fd; margin: 0 8px;">Studio</a>
-      <a href="/code128-generator" style="color: #93c5fd; margin: 0 8px;">Code 128</a>
-      <a href="/ean13-generator" style="color: #93c5fd; margin: 0 8px;">EAN-13</a>
-      <a href="/qr-code-generator" style="color: #93c5fd; margin: 0 8px;">QR Code</a>
       <a href="/bulk-barcode-generator" style="color: #93c5fd; margin: 0 8px;">Bulk Creator</a>
       <a href="/barcode-scanner" style="color: #93c5fd; margin: 0 8px;">Scanner</a>
       <a href="/pricing" style="color: #93c5fd; margin: 0 8px;">Pricing</a>
@@ -784,10 +800,13 @@ function buildFooterHtml(): string {
       <a href="/contact-us" style="color: #93c5fd; margin: 0 8px;">Contact</a>
       <a href="/search" style="color: #93c5fd; margin: 0 8px;">Directory</a>
     </nav>
+    <nav aria-label="All 18 Barcode Symbology Generators" style="margin-bottom: 10px; font-size: 12px;">
+      <span style="color: #cbd5e1;">Formats:</span> ${formatLinks}
+    </nav>
     <nav aria-label="Indian Language Editions" style="margin-bottom: 10px; font-size: 12px;">
       <span style="color: #94a3b8;">India Languages:</span> ${langLinks}
     </nav>
-    <p>&copy; 2026 Barcoder Pro. All Rights Reserved. Created by Sukanta Singha, Berhampore, Murshidabad, West Bengal, India (PIN: 742101).</p>
+    <p>&copy; 2026 Barcoder Pro. All Rights Reserved. Created by Sukanta Singha, Berhampore, West Bengal, India.</p>
   </footer>`;
 }
 
@@ -1126,13 +1145,10 @@ export function buildPrerenderedRouteLdJson(
       image: socialImageUrl,
       description:
         "Free, privacy-first online barcode and QR code generator suite for retail POS, Amazon FBA, logistics, and inventory management.",
-      email: "sukanta.singha786@gmail.com",
       address: {
         "@type": "PostalAddress",
-        streetAddress: "Berhampore Town",
         addressLocality: "Berhampore",
         addressRegion: "West Bengal",
-        postalCode: "742101",
         addressCountry: "IN",
       },
       founder: {
@@ -1141,7 +1157,6 @@ export function buildPrerenderedRouteLdJson(
         name: "Sukanta Singha",
         jobTitle: "Lead Software Engineer & Creator",
         url: `${baseOrigin}/author`,
-        email: "sukanta.singha786@gmail.com",
       },
       foundingDate: "2024",
       areaServed: "Worldwide",
@@ -1191,29 +1206,19 @@ export function buildPrerenderedRouteLdJson(
       meta.category === "ContactPage" ||
       meta.category === "ProfilePage" ||
       meta.category === "WebPage";
-    graphNodes.push({
-      "@type": isInfoPage ? meta.category : ["WebApplication", "SoftwareApplication"],
-      "@id": `${canonicalUrl}#webapp`,
-      name: meta.title.split(" - ")[0],
-      alternateName: "Barcoder Pro",
-      url: canonicalUrl,
-      description: meta.description,
-      ...(!isInfoPage
-        ? {
-            applicationCategory: meta.category || "BusinessApplication",
-            operatingSystem: "All",
-            isAccessibleForFree: true,
-            offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-          }
-        : {}),
-      author: { "@id": `${baseOrigin}/author#sukanta-singha` },
-      publisher: { "@id": `${homeUrl}#organization` },
-      inLanguage: meta.lang || "en-US",
-      speakable: {
-        "@type": "SpeakableSpecification",
-        cssSelector: ["h1", "h2", ".aeo-tldr-box"],
-      },
-    });
+    if (isInfoPage) {
+      graphNodes.push({
+        "@type": meta.category,
+        "@id": `${canonicalUrl}#webapp`,
+        name: meta.title.split(" - ")[0],
+        alternateName: "Barcoder Pro",
+        url: canonicalUrl,
+        description: meta.description,
+        author: { "@id": `${baseOrigin}/author#sukanta-singha` },
+        publisher: { "@id": `${homeUrl}#organization` },
+        inLanguage: meta.lang || "en-US",
+      });
+    }
   }
 
   const faqs = symSpec?.faqs || indianLangPage?.faqs || useCaseSpec?.faqs || staticSpec?.faqs;

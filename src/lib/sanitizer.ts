@@ -128,7 +128,6 @@ export function sanitizeBarcodeInput(input: string, format: string = "CODE128"):
   let errorMessage: string | undefined;
 
   switch (fmt) {
-    // Strictly numeric 0-9
     case "EAN13":
     case "EAN8":
     case "UPC":
@@ -141,7 +140,22 @@ export function sanitizeBarcodeInput(input: string, format: string = "CODE128"):
       const numericOnly = cleaned.replace(/[^0-9]/g, "");
       if (numericOnly !== cleaned) {
         isValidForFormat = false;
-        errorMessage = "Only digits (0-9) are allowed for this numeric format.";
+        errorMessage = "Only digits (0-9) are allowed for numeric barcode formats.";
+      }
+      if (fmt === "EAN13") {
+        if (numericOnly.length > 0 && numericOnly.length !== 12 && numericOnly.length !== 13) {
+          isValidForFormat = false;
+          errorMessage = `EAN-13 requires exactly 12 or 13 digits (currently ${numericOnly.length}).`;
+        } else if (numericOnly.length === 12) {
+          // Calculate EAN-13 checksum for 12 digits
+          let sum = 0;
+          for (let i = 0; i < 12; i++) {
+            const digit = parseInt(numericOnly[i], 10);
+            sum += i % 2 === 0 ? digit : digit * 3;
+          }
+          const checkDigit = (10 - (sum % 10)) % 10;
+          errorMessage = `12 digits entered. Check digit calculated as ${checkDigit} (Total 13 digits).`;
+        }
       }
       cleaned = numericOnly;
       break;

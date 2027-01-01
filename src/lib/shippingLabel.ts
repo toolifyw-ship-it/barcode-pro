@@ -36,14 +36,14 @@ export const DEFAULT_SHIPPING_LABEL_CONFIG: ShippingLabelConfig = {
   packageCount: "1 of 1",
   contentsNote: "Packaged Retail Goods",
   fragile: false,
-  toName: "Customer Name",
-  toPhone: "+91 98765 43210",
-  toAddress: "42 Park Street, Apt 3B",
-  toCityState: "Kolkata, WB",
-  toPostalCode: "700016",
+  toName: "Sample Receiver",
+  toPhone: "+91 00000 00000",
+  toAddress: "Sample Address, Block A",
+  toCityState: "Sample City, State",
+  toPostalCode: "000000",
   fromName: "Your Store / Warehouse",
-  fromPhone: "+91 90000 00000",
-  fromAddress: "12 Market Road, Berhampore, WB 742101",
+  fromPhone: "+91 00000 00000",
+  fromAddress: "Sample Warehouse Address, Sample City",
 };
 
 function sanitizeFileSlug(val: string): string {

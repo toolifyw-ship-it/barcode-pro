@@ -369,6 +369,10 @@ function customDomainSeoPlugin(env: Record<string, string | undefined>): Plugin 
             () => `<meta property="og:type" content="${ogType}" />`
           )
           .replace(
+            /<meta\s+property="og:locale"\s+content="[^"]*"\s*\/?>/i,
+            () => `<meta property="og:locale" content="${escapeHtmlAttr((meta.lang || 'en-US').replace('-', '_'))}" />`
+          )
+          .replace(
             /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
             () => `<meta name="twitter:title" content="${safeTitle}" />`
           )
@@ -416,7 +420,7 @@ export default defineConfig(({ mode }) => {
 
   const securityHeaders = {
     'Content-Security-Policy':
-      "default-src 'self' https: data: blob: 'unsafe-inline' 'unsafe-eval'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://pagead2.googlesyndication.com https://www.googletagmanager.com https://adservice.google.com https://googleads.g.doubleclick.net https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://*.profitableratecpmnetwork.com https://*.highrevenueformat.com https://*.alwingulla.com https://*.profitablecpmrate.com https://*.tsyndicate.com blob:; worker-src 'self' blob:; manifest-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https:; font-src 'self' https://fonts.gstatic.com data: https:; img-src 'self' data: blob: https:; connect-src 'self' https: wss: ws://localhost:* ws://127.0.0.1:* blob: data:; frame-src 'self' https: data: blob:; object-src 'none'; base-uri 'self';",
+      "default-src 'self' https: data: blob: 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://pagead2.googlesyndication.com https://www.googletagmanager.com https://adservice.google.com https://googleads.g.doubleclick.net https://*.adtrafficquality.google https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://*.profitableratecpmnetwork.com https://*.highrevenueformat.com https://*.alwingulla.com https://*.profitablecpmrate.com https://*.tsyndicate.com blob:; worker-src 'self' blob:; manifest-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https:; font-src 'self' https://fonts.gstatic.com data: https:; img-src 'self' data: blob: https:; media-src 'self' https: data: blob:; connect-src 'self' https: wss: ws://localhost:* ws://127.0.0.1:* data: blob:; frame-src 'self' https: data: blob:; frame-ancestors 'self' https://aistudio.google.com https://ai.studio; object-src 'none'; base-uri 'self'; form-action 'self' https:;",
     'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -574,9 +578,6 @@ export default defineConfig(({ mode }) => {
             if (id.includes('node_modules')) {
               if (id.includes('bwip-js')) {
                 return 'vendor-bwip';
-              }
-              if (id.includes('jspdf') || id.includes('jszip')) {
-                return 'vendor-pdf';
               }
               if (id.includes('lucide-react')) {
                 return 'vendor-icons';

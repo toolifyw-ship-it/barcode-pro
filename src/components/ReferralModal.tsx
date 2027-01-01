@@ -1,5 +1,17 @@
 import React, { useState, useEffect } from "react";
 import { getBaseUrl } from "../lib/urlHelper";
+import { trackAppEvent } from "../lib/analytics";
+
+function isAnalyticsConsented(): boolean {
+  try {
+    const raw = window.localStorage.getItem("cookie_consent_preferences");
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as { analytics?: boolean };
+    return Boolean(parsed.analytics);
+  } catch {
+    return false;
+  }
+}
 
 export interface ReferralState {
   referralCode: string;
@@ -37,61 +49,76 @@ export function ReferralModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isOpen, onClose]);
 
-  // Derive the full shareable URL dynamically (Zero hardcoded domains)
-  const origin = getBaseUrl();
-  const shareUrl = `${origin}/?ref=${referralState.referralCode}`;
+  // Fail-closed guard: localStorage referral state must never unlock bulk limits or premium tiers without backend verification
+  useEffect(() => {
+    if (
+      referralState.referralCount > 0 ||
+      referralState.unlockedTiers.length > 0 ||
+      referralState.claimedRewards.length > 0
+    ) {
+      onUpdateReferralState({
+        referralCode: referralState.referralCode,
+        referralCount: 0,
+        unlockedTiers: [],
+        claimedRewards: [],
+        ...(referralState.referredBy ? { referredBy: referralState.referredBy } : {}),
+      });
+    }
+  }, [referralState, onUpdateReferralState]);
 
-  const shareText = `🚀 Generate industrial-grade Barcodes & QR Codes for free on BarcoderPro! Use my exclusive invite link to unlock +500 Bulk Batch Quotas & VIP Vector Exports: ${shareUrl}`;
+  // Derive the full canonical shareable URL dynamically (Zero hardcoded domains, zero personal data)
+  const origin = getBaseUrl();
+  const safeCode = (referralState.referralCode || "BP-SHARE").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24);
+  const shareUrl = `${origin}/?ref=${encodeURIComponent(safeCode)}&utm_source=referral`;
+
+  const shareText = `Generate barcodes & QR codes free on BarcoderPro! Open now: ${shareUrl}`;
+
+  const recordShareIfConsented = (method: string) => {
+    if (isAnalyticsConsented()) {
+      trackAppEvent("referral_shared", { method });
+    }
+  };
 
   const handleCopyLink = () => {
     try {
       navigator.clipboard.writeText(shareUrl);
       setCopied(true);
-      showToast("📋 Referral Link copied to clipboard!");
+      recordShareIfConsented("copy");
+      showToast("📋 Referral link copied to clipboard!");
       setTimeout(() => setCopied(false), 3000);
     } catch {
       showToast("⚠️ Please copy link manually: " + shareUrl);
     }
   };
 
+  const handleNativeShare = async () => {
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: "Barcoder Pro — Free Barcode & QR Generator",
+          text: "Create free retail & warehouse barcodes and QR codes in your browser.",
+          url: shareUrl,
+        });
+        recordShareIfConsented("native_share");
+        return;
+      } catch (err) {
+        // User cancelled native share sheet or unsupported in iframe — fall back silently or copy
+        if (err instanceof Error && err.name === "AbortError") return;
+      }
+    }
+    handleCopyLink();
+  };
+
   const whatsappHref = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
   const telegramHref = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
   const twitterHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`;
   const linkedInHref = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`;
-  const emailHref = `mailto:?subject=${encodeURIComponent("Gift: Unlock Free VIP Barcode Quotas on BarcoderPro")}&body=${encodeURIComponent(shareText)}`;
-
-  // Simulation handler for instant testing
-  const handleSimulateInvite = () => {
-    const newCount = referralState.referralCount + 1;
-    const newTiers = [...referralState.unlockedTiers];
-    if (newCount >= 1 && !newTiers.includes(1)) newTiers.push(1);
-    if (newCount >= 3 && !newTiers.includes(2)) newTiers.push(2);
-    if (newCount >= 5 && !newTiers.includes(3)) newTiers.push(3);
-
-    const updated: ReferralState = {
-      ...referralState,
-      referralCount: newCount,
-      unlockedTiers: newTiers,
-    };
-    onUpdateReferralState(updated);
-    showToast(`🎉 Referral simulated! Total invites: ${newCount}. Reward tiers updated!`);
-  };
-
-  const handleResetSim = () => {
-    const updated: ReferralState = {
-      ...referralState,
-      referralCount: 0,
-      unlockedTiers: [],
-      claimedRewards: [],
-    };
-    onUpdateReferralState(updated);
-    showToast("🔄 Referral counter reset to 0 for fresh testing.");
-  };
+  const emailHref = `mailto:?subject=${encodeURIComponent("Free Barcode & QR Code Generator - BarcoderPro")}&body=${encodeURIComponent(shareText)}`;
 
   if (!isOpen) return null;
 
-  const currentCount = referralState.referralCount;
-  const progressPercent = Math.min(100, Math.round((currentCount / 5) * 100));
+  const currentCount = 0;
+  const progressPercent = 0;
 
   return (
     <div
@@ -120,14 +147,14 @@ export function ReferralModal({
             <div>
               <div className="flex items-center gap-2">
                 <h2 id="referral-modal-title" className="text-base sm:text-lg font-black tracking-tight">
-                  Refer & Unlock VIP Perks
+                  Share &amp; Refer
                 </h2>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-400 border border-amber-500/30">
-                  Double-Sided Rewards
+                  Rewards Coming Soon
                 </span>
               </div>
               <p className={`text-[11px] ${isDarkMode ? "text-slate-400" : "text-slate-500"}`}>
-                Invite coworkers & friends. Both you and your friend unlock instant VIP perks!
+                All tools are Free Forever, supported by ads. Server-verified referral rewards are Coming Soon.
               </p>
             </div>
           </div>
@@ -135,11 +162,11 @@ export function ReferralModal({
           <button
             type="button"
             onClick={onClose}
-            className={`relative after:content-[''] after:absolute after:-inset-2 w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center font-bold text-xs transition-colors cursor-pointer shrink-0 ${
-              isDarkMode ? "text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-700" : "text-slate-500 hover:text-slate-900 bg-slate-200 hover:bg-slate-300"
+            className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center font-bold text-sm transition-colors cursor-pointer shrink-0 ${
+              isDarkMode ? "text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-700" : "text-slate-600 hover:text-slate-900 bg-slate-200 hover:bg-slate-300"
             }`}
-            title="Close Referral Hub"
-            aria-label="Close Referral Hub"
+            title="Close Share & Refer"
+            aria-label="Close Share & Refer"
           >
             ✕
           </button>
@@ -158,19 +185,19 @@ export function ReferralModal({
             <div className="flex justify-between items-center mb-2">
               <div>
                 <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-500">
-                  Your Referral Status
+                  Referral Program Status
                 </span>
                 <div className="flex items-baseline gap-2">
                   <span className="text-2xl font-black">{currentCount}</span>
                   <span className={`text-xs font-bold ${isDarkMode ? "text-slate-400" : "text-slate-500"}`}>
-                    / 5 Friends Joined
+                    / Verified Invites (Coming Soon)
                   </span>
                 </div>
               </div>
               <div className="text-right">
-                <span className="text-[10px] font-bold text-slate-400 block">Current Rank</span>
+                <span className="text-[10px] font-bold text-slate-400 block">Current Plan</span>
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-black bg-amber-500 text-slate-950">
-                  {currentCount >= 5 ? "👑 Enterprise VIP" : currentCount >= 3 ? "💎 Vector Pro" : currentCount >= 1 ? "⚡ Batch Pro" : "🌱 Starter"}
+                  🌱 Free Tier (250 Batch)
                 </span>
               </div>
             </div>
@@ -183,19 +210,17 @@ export function ReferralModal({
               ></div>
             </div>
             <div className="flex justify-between text-[10px] font-bold text-slate-400">
-              <span>0 (Starter)</span>
-              <span>1 (1K Bulk)</span>
-              <span>3 (Vector HD)</span>
-              <span>5 (Lifetime VIP)</span>
+              <span>Free (250 Batch)</span>
+              <span>Verified Tiers: Coming Soon</span>
             </div>
           </div>
 
           {/* SHAREABLE LINK SECTION */}
           <div className="space-y-2">
             <label className={`block text-xs font-bold uppercase tracking-wider ${isDarkMode ? "text-slate-300" : "text-slate-700"}`}>
-              Your Unique Referral Link
+              Share Canonical Referral Link
             </label>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               <div
                 className={`flex-1 px-3.5 py-2.5 rounded-xl border font-mono text-xs truncate select-all ${
                   isDarkMode ? "bg-slate-950 border-slate-750 text-amber-300" : "bg-slate-50 border-slate-300 text-amber-800"
@@ -204,16 +229,25 @@ export function ReferralModal({
               >
                 {shareUrl}
               </div>
-              <button
-                type="button"
-                onClick={handleCopyLink}
-                className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-extrabold text-xs uppercase tracking-wider transition-all cursor-pointer shadow-md shadow-blue-600/20 shrink-0 flex items-center gap-1.5"
-              >
-                {copied ? "✓ Copied!" : "📋 Copy"}
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleNativeShare}
+                  className="min-h-[44px] flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-extrabold text-xs uppercase tracking-wider transition-all cursor-pointer shadow-md shrink-0 flex items-center justify-center gap-1.5"
+                >
+                  📲 Share
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyLink}
+                  className="min-h-[44px] flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-extrabold text-xs uppercase tracking-wider transition-all cursor-pointer shadow-md shadow-blue-600/20 shrink-0 flex items-center justify-center gap-1.5"
+                >
+                  {copied ? "✓ Copied" : "📋 Copy"}
+                </button>
+              </div>
             </div>
             <p className={`text-[10px] ${isDarkMode ? "text-slate-400" : "text-slate-500"}`}>
-              💡 Anyone who clicks this link automatically receives <strong>+500 Free Bulk Quota</strong>!
+              Rewards are Coming Soon — backend verification is required before any referral reward activates. Clicks, duplicates, and self-referrals do not grant rewards.
             </p>
           </div>
 
@@ -271,40 +305,32 @@ export function ReferralModal({
             </div>
           </div>
 
-          {/* REWARDS & TIERS BREAKDOWN (Like Dropbox / Canva) */}
+          {/* REWARDS & TIERS BREAKDOWN */}
           <div className="space-y-3">
             <h3 className={`text-xs font-bold uppercase tracking-wider ${isDarkMode ? "text-slate-300" : "text-slate-700"}`}>
-              What You & Your Friends Unlock
+              Planned Referral Tiers (Coming Soon)
             </h3>
 
             <div className="space-y-2.5">
               {/* TIER 1 */}
               <div
                 className={`p-3.5 rounded-2xl border flex items-start justify-between gap-3 transition-all ${
-                  currentCount >= 1
-                    ? "border-emerald-500/40 bg-emerald-500/10"
-                    : isDarkMode ? "border-slate-800 bg-slate-900/40" : "border-slate-200 bg-slate-50"
+                  isDarkMode ? "border-slate-800 bg-slate-900/40" : "border-slate-200 bg-slate-50"
                 }`}
               >
                 <div className="flex items-start gap-3">
-                  <div
-                    className={`w-8 h-8 rounded-xl flex items-center justify-center text-sm shrink-0 font-bold ${
-                      currentCount >= 1 ? "bg-emerald-500 text-white" : "bg-slate-700/50 text-slate-400"
-                    }`}
-                  >
+                  <div className="w-8 h-8 rounded-xl flex items-center justify-center text-sm shrink-0 font-bold bg-slate-700/50 text-slate-400">
                     1
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-extrabold text-xs">Tier 1: 1 Friend Invited</span>
-                      {currentCount >= 1 && (
-                        <span className="px-2 py-0.2 rounded-full text-[9px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 uppercase">
-                          ✓ Unlocked
-                        </span>
-                      )}
+                      <span className="font-extrabold text-xs">Tier 1: Batch Quota Expansion</span>
+                      <span className="px-2 py-0.2 rounded-full text-[9px] font-black bg-slate-500/20 text-slate-400 border border-slate-500/30 uppercase">
+                        Coming Soon
+                      </span>
                     </div>
                     <p className={`text-[11px] mt-0.5 ${isDarkMode ? "text-slate-300" : "text-slate-600"}`}>
-                      <strong>1,000 Bulk Batch Export Limit</strong> (Expanded from regular 250 codes) + Golden VIP Profile Badge.
+                      Coming Soon — requires server-verified referrals. Current free limit is 250 barcodes per batch.
                     </p>
                   </div>
                 </div>
@@ -313,30 +339,22 @@ export function ReferralModal({
               {/* TIER 2 */}
               <div
                 className={`p-3.5 rounded-2xl border flex items-start justify-between gap-3 transition-all ${
-                  currentCount >= 3
-                    ? "border-purple-500/40 bg-purple-500/10"
-                    : isDarkMode ? "border-slate-800 bg-slate-900/40" : "border-slate-200 bg-slate-50"
+                  isDarkMode ? "border-slate-800 bg-slate-900/40" : "border-slate-200 bg-slate-50"
                 }`}
               >
                 <div className="flex items-start gap-3">
-                  <div
-                    className={`w-8 h-8 rounded-xl flex items-center justify-center text-sm shrink-0 font-bold ${
-                      currentCount >= 3 ? "bg-purple-500 text-white" : "bg-slate-700/50 text-slate-400"
-                    }`}
-                  >
+                  <div className="w-8 h-8 rounded-xl flex items-center justify-center text-sm shrink-0 font-bold bg-slate-700/50 text-slate-400">
                     3
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-extrabold text-xs">Tier 2: 3 Friends Invited</span>
-                      {currentCount >= 3 && (
-                        <span className="px-2 py-0.2 rounded-full text-[9px] font-black bg-purple-500/20 text-purple-400 border border-purple-500/30 uppercase">
-                          ✓ Unlocked
-                        </span>
-                      )}
+                      <span className="font-extrabold text-xs">Tier 2: Team Vector &amp; Template Pack</span>
+                      <span className="px-2 py-0.2 rounded-full text-[9px] font-black bg-slate-500/20 text-slate-400 border border-slate-500/30 uppercase">
+                        Coming Soon
+                      </span>
                     </div>
                     <p className={`text-[11px] mt-0.5 ${isDarkMode ? "text-slate-300" : "text-slate-600"}`}>
-                      <strong>Ultra-HD 600 DPI Vector PDF & SVG Pack</strong> + Custom Logo Embed on QR Codes with zero watermarks.
+                      Coming Soon — QR custom logo embed and SVG/PNG exports are already free in the main studio.
                     </p>
                   </div>
                 </div>
@@ -345,66 +363,26 @@ export function ReferralModal({
               {/* TIER 3 */}
               <div
                 className={`p-3.5 rounded-2xl border flex items-start justify-between gap-3 transition-all ${
-                  currentCount >= 5
-                    ? "border-amber-500/40 bg-amber-500/10"
-                    : isDarkMode ? "border-slate-800 bg-slate-900/40" : "border-slate-200 bg-slate-50"
+                  isDarkMode ? "border-slate-800 bg-slate-900/40" : "border-slate-200 bg-slate-50"
                 }`}
               >
                 <div className="flex items-start gap-3">
-                  <div
-                    className={`w-8 h-8 rounded-xl flex items-center justify-center text-sm shrink-0 font-bold ${
-                      currentCount >= 5 ? "bg-amber-500 text-slate-950" : "bg-slate-700/50 text-slate-400"
-                    }`}
-                  >
+                  <div className="w-8 h-8 rounded-xl flex items-center justify-center text-sm shrink-0 font-bold bg-slate-700/50 text-slate-400">
                     5
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-extrabold text-xs">Tier 3: 5 Friends Invited</span>
-                      {currentCount >= 5 && (
-                        <span className="px-2 py-0.2 rounded-full text-[9px] font-black bg-amber-500/20 text-amber-400 border border-amber-500/30 uppercase">
-                          ✓ Lifetime Unlocked
-                        </span>
-                      )}
+                      <span className="font-extrabold text-xs">Tier 3: High-Volume Batch Quota</span>
+                      <span className="px-2 py-0.2 rounded-full text-[9px] font-black bg-slate-500/20 text-slate-400 border border-slate-500/30 uppercase">
+                        Coming Soon
+                      </span>
                     </div>
                     <p className={`text-[11px] mt-0.5 ${isDarkMode ? "text-slate-300" : "text-slate-600"}`}>
-                      <strong>10,000 Bulk Batch Limit</strong> + All 50+ A4 Sheet Sticker presets + 100% Ad-Free forever.
+                      Coming Soon — server-side verified signup &amp; anti-abuse verification required before referral rewards launch.
                     </p>
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
-
-          {/* TESTING / SIMULATION CONTROLS */}
-          <div className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 ${
-            isDarkMode ? "bg-slate-900/30 border-slate-850" : "bg-slate-100/70 border-slate-200"
-          }`}>
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                🧪 Developer & Preview Test Sandbox
-              </span>
-              <span className={`text-[11px] ${isDarkMode ? "text-slate-400" : "text-slate-500"}`}>
-                Test your referral progression immediately
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={handleSimulateInvite}
-                className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[10px] uppercase tracking-wider transition-all cursor-pointer shadow-xs active:scale-95"
-              >
-                +1 Invite
-              </button>
-              <button
-                type="button"
-                onClick={handleResetSim}
-                className={`px-2.5 py-1.5 rounded-lg border font-bold text-[10px] uppercase tracking-wider transition-all cursor-pointer ${
-                  isDarkMode ? "bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700" : "bg-white border-slate-300 text-slate-700 hover:bg-slate-200"
-                }`}
-              >
-                Reset
-              </button>
             </div>
           </div>
         </div>

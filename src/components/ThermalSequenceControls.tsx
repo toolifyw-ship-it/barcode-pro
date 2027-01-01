@@ -45,6 +45,10 @@ export const ThermalSequenceControls: React.FC<ThermalSequenceControlsProps> = (
   onSendSequenceToBulk,
   showToast,
 }) => {
+  // Collapsible defaults (keeps homepage compact; HTML remains accessible)
+  const [isThermalOpen, setIsThermalOpen] = useState<boolean>(false);
+  const [isSequenceOpen, setIsSequenceOpen] = useState<boolean>(false);
+
   // Thermal Printer Settings
   const [dpi, setDpi] = useState<ThermalDpi>(300);
   const [rotation, setRotation] = useState<RotationDeg>(0);
@@ -188,17 +192,23 @@ export const ThermalSequenceControls: React.FC<ThermalSequenceControlsProps> = (
       }`}
     >
       {/* Thermal Printer Precision Section */}
-      <div className="space-y-3 border-b pb-4 border-slate-200 dark:border-slate-800">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-blue-500">
+      <div className="space-y-3 border-b pb-3 border-slate-200 dark:border-slate-800">
+        <button
+          type="button"
+          onClick={() => setIsThermalOpen((prev) => !prev)}
+          aria-expanded={isThermalOpen}
+          className="w-full min-h-[44px] flex flex-wrap items-center justify-between gap-2 text-left cursor-pointer"
+        >
+          <span className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-blue-500">
             <Printer className="w-3.5 h-3.5 shrink-0" />
             <span>Thermal Label Calibration</span>
-          </div>
-          <span className="text-[10px] font-mono font-bold text-emerald-500">
-            {dpi} DPI ({dotsPerMm} dots/mm) • X-Dim: {xDimensionMm.mm}mm ({xDimensionMm.mil} mil)
           </span>
-        </div>
+          <span className="text-[10px] font-mono font-bold text-emerald-500">
+            {dpi} DPI • {isThermalOpen ? "Hide ▲" : "Expand ▼"}
+          </span>
+        </button>
 
+        <div className={isThermalOpen ? "space-y-3" : "hidden"}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* DPI Picker */}
           <div className="space-y-1.5 min-w-0">
@@ -256,10 +266,11 @@ export const ThermalSequenceControls: React.FC<ThermalSequenceControlsProps> = (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           <div className="space-y-1 min-w-0">
             <div className="flex justify-between text-[10px] font-bold uppercase text-slate-400">
-              <span className="flex items-center gap-1"><Sliders className="w-3 h-3" /> X-Dimension Density</span>
+              <label htmlFor="thermalXDimSlider" className="flex items-center gap-1"><Sliders className="w-3 h-3" /> X-Dimension Density</label>
               <span className="font-mono text-blue-500">{scaleFactor.toFixed(1)}x</span>
             </div>
             <input
+              id="thermalXDimSlider"
               type="range"
               min="1"
               max="5"
@@ -273,10 +284,11 @@ export const ThermalSequenceControls: React.FC<ThermalSequenceControlsProps> = (
 
           <div className="space-y-1 min-w-0">
             <div className="flex justify-between text-[10px] font-bold uppercase text-slate-400">
-              <span>Quiet Zone Margin</span>
+              <label htmlFor="thermalQuietZoneSlider">Quiet Zone Margin</label>
               <span className="font-mono text-emerald-500">{quietZonePx} px</span>
             </div>
             <input
+              id="thermalQuietZoneSlider"
               type="range"
               min="0"
               max="40"
@@ -343,7 +355,9 @@ export const ThermalSequenceControls: React.FC<ThermalSequenceControlsProps> = (
                 ))}
               </div>
 
+              <label htmlFor="thermalStockSelect" className="sr-only">Thermal label stock dimensions</label>
               <select
+                id="thermalStockSelect"
                 value={labelStockPreset}
                 onChange={(e) => setLabelStockPreset(e.target.value as ThermalLabelPresetId)}
                 aria-label="Thermal label stock dimensions"
@@ -383,20 +397,27 @@ export const ThermalSequenceControls: React.FC<ThermalSequenceControlsProps> = (
             </div>
           </div>
         )}
+        </div>
       </div>
 
       {/* Smart Serial Sequence Generator */}
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-500">
+        <button
+          type="button"
+          onClick={() => setIsSequenceOpen((prev) => !prev)}
+          aria-expanded={isSequenceOpen}
+          className="w-full min-h-[44px] flex flex-wrap items-center justify-between gap-2 text-left cursor-pointer"
+        >
+          <span className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-500">
             <ListOrdered className="w-3.5 h-3.5 shrink-0" />
             <span>Smart Start-to-End Sequence Generator</span>
-          </div>
-          <span className="text-[10px] font-mono font-bold text-slate-400">
-            {generatedSequence.length} item(s) • Preview: {generatedSequence[0] || "—"} → {generatedSequence[generatedSequence.length - 1] || "—"}
           </span>
-        </div>
+          <span className="text-[10px] font-mono font-bold text-slate-400">
+            {generatedSequence.length} item(s) • {isSequenceOpen ? "Hide ▲" : "Expand ▼"}
+          </span>
+        </button>
 
+        <div className={isSequenceOpen ? "space-y-3" : "hidden"}>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <div className="min-w-0">
             <label htmlFor="seq-prefix" className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Prefix</label>
@@ -446,6 +467,7 @@ export const ThermalSequenceControls: React.FC<ThermalSequenceControlsProps> = (
             <Copy className="w-3.5 h-3.5 shrink-0" />
             <span>Copy List</span>
           </button>
+        </div>
         </div>
       </div>
     </section>

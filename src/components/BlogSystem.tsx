@@ -1,7 +1,6 @@
 import React from "react";
 import { renderQRCode, renderJsBarcode } from "../lib/dynamicEngines";
 import { getDynamicUrl } from "../lib/urlHelper";
-import { AdsterraDirectLinkWrapper } from "../lib/adsterraMonetization";
 import { sanitizeStaticHtml } from "../lib/sanitizer";
 import { lazyWithRetry } from "../lib/lazyWithRetry";
 
@@ -683,20 +682,18 @@ export const BlogSystem: React.FC<BlogSystemProps> = ({ path, isDarkMode, naviga
                     : "bg-slate-50 border-slate-200 text-slate-800"
                 }`}
               />
-              <AdsterraDirectLinkWrapper>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const val =
-                      (document.getElementById("widgetInputVal") as HTMLInputElement)?.value ||
-                      widgetPlaceholder;
-                    handleWidgetDownload(val);
-                  }}
-                  className="w-full min-h-[44px] py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl cursor-pointer transition-colors"
-                >
-                  Download Test Barcode PNG
-                </button>
-              </AdsterraDirectLinkWrapper>
+              <button
+                type="button"
+                onClick={() => {
+                  const val =
+                    (document.getElementById("widgetInputVal") as HTMLInputElement)?.value ||
+                    widgetPlaceholder;
+                  handleWidgetDownload(val);
+                }}
+                className="w-full min-h-[44px] py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl cursor-pointer transition-colors"
+              >
+                Download Test Barcode PNG
+              </button>
             </div>
           </div>
 

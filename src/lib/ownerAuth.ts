@@ -9,8 +9,6 @@
 //    Never writes owner auth flags or credentials to localStorage/sessionStorage.
 // ============================================================================
 
-import { SITE_CONFIG } from "./siteConfig";
-
 type SessionListener = (active: boolean) => void;
 
 const LEGACY_LOCAL_KEYS = ["owner_access_sukanta"];
@@ -202,6 +200,16 @@ export function getExpectedOwnerHash(): string {
 
 const PBKDF2_HASH_PATTERN = /^pbkdf2\$sha256\$(\d+)\$([a-f0-9]{16,64})\$([a-f0-9]{64})$/;
 const LEGACY_SHA256_PATTERN = /^[a-f0-9]{64}$/;
+const MIGRATED_OWNER_EMAIL_HASH = "44107b10e452ad890908100db8155b62c424312b40dc2551c5b0156cb349dd26";
+
+export function getExpectedOwnerEmailHash(): string {
+  const envMeta = (import.meta as unknown as { env?: Record<string, string | undefined> }).env || {};
+  const envEmailHash = (envMeta.VITE_OWNER_EMAIL_HASH || "").trim().toLowerCase();
+  if (LEGACY_SHA256_PATTERN.test(envEmailHash)) {
+    return envEmailHash;
+  }
+  return MIGRATED_OWNER_EMAIL_HASH;
+}
 
 export function isOwnerVerificationConfigured(): boolean {
   const expected = getExpectedOwnerHash();
@@ -295,14 +303,16 @@ export async function verifyOwnerCredentials(
   }
 
   const normalizedEmail = emailInput.trim().toLowerCase();
-  const normalizedOwnerEmail = SITE_CONFIG.ownerEmail.trim().toLowerCase();
   const trimmedPasscode = passcodeInput.trim();
 
-  if (!normalizedEmail || !trimmedPasscode || normalizedEmail !== normalizedOwnerEmail) {
+  if (!normalizedEmail || !trimmedPasscode) {
     return { ok: false, error: "Invalid owner credentials." };
   }
 
   try {
+    const inputEmailHash = await sha256Hex(normalizedEmail);
+    const emailValid = timingSafeHexEqual(inputEmailHash, getExpectedOwnerEmailHash());
+
     let valid = false;
     if (pbkdf2Match) {
       const iterations = Math.min(Math.max(parseInt(pbkdf2Match[1], 10) || 100000, 50000), 1000000);
@@ -315,7 +325,7 @@ export async function verifyOwnerCredentials(
       valid = timingSafeHexEqual(inputHash, expectedHash);
     }
 
-    if (!valid) {
+    if (!emailValid || !valid) {
       return { ok: false, error: "Invalid owner credentials." };
     }
     clearOwnerFailAttempts();

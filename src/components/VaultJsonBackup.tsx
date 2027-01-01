@@ -12,6 +12,7 @@ import { Download, Upload, ShieldCheck, Database, AlertTriangle, CheckCircle2, F
 import type { SavedBarcodeProject, ProjectCategory, VaultLockStatus } from "./ProjectsDashboard";
 import { exportEncryptedVaultRawJson, VAULT_STORAGE_KEY } from "../lib/vaultCrypto";
 import { sanitizeBarcodeInput, stripDangerousCharacters } from "../lib/sanitizer";
+import { sanitizeRetailStickerConfig } from "../lib/retailSticker";
 import { createSafetyBackup, getISTTimestamp } from "../lib/safetyBackup";
 
 interface VaultJsonBackupProps {
@@ -197,6 +198,8 @@ export const VaultJsonBackup: React.FC<VaultJsonBackupProps> = ({
             qrErrorCorrectionLevel: ecc,
             qrFrameStyle: typeof rec.qrFrameStyle === "string" ? stripDangerousCharacters(rec.qrFrameStyle).slice(0, 32) : "none",
             qrFrameText: typeof rec.qrFrameText === "string" ? stripDangerousCharacters(rec.qrFrameText).slice(0, 40) : "SCAN ME",
+            customLabelTag: typeof rec.customLabelTag === "string" ? stripDangerousCharacters(rec.customLabelTag).slice(0, 64) : "",
+            retailSticker: rec.retailSticker ? sanitizeRetailStickerConfig(rec.retailSticker) : undefined,
             isFavorite: Boolean(rec.isFavorite),
             createdAt: typeof rec.createdAt === "number" ? rec.createdAt : Date.now(),
             updatedAt: typeof rec.updatedAt === "number" ? rec.updatedAt : Date.now(),

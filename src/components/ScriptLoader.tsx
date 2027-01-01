@@ -127,6 +127,8 @@ export const ScriptLoader: React.FC<ScriptLoaderProps> = ({ currentPath }) => {
   const [consentFlags, setConsentFlags] = useState<StoredConsentFlags>(() => readConsentFlags());
   const lastTrackedPathRef = useRef<string | null>(null);
 
+  const gaConfiguredRef = useRef<boolean>(consentFlags.analytics);
+
   useEffect(() => {
     const syncConsent = () => {
       const next = readConsentFlags();
@@ -141,6 +143,18 @@ export const ScriptLoader: React.FC<ScriptLoaderProps> = ({ currentPath }) => {
           ad_personalization: adState,
         });
         if (next.analytics) {
+          if (!gaConfiguredRef.current && gaMeasurementId) {
+            gaConfiguredRef.current = true;
+            window.gtag("js", new Date());
+            window.gtag("config", gaMeasurementId, {
+              send_page_view: false,
+              anonymize_ip: true,
+            });
+            window.gtag("event", "app_session_start", {
+              launch_mode: detectLaunchMode(),
+              device_platform: detectPlatform(),
+            });
+          }
           window.gtag("event", "page_view", {
             page_path: currentPath || window.location.pathname || "/",
             page_location: window.location.href,
@@ -156,9 +170,9 @@ export const ScriptLoader: React.FC<ScriptLoaderProps> = ({ currentPath }) => {
       window.removeEventListener("barcoder:consent-updated", syncConsent);
       window.removeEventListener("storage", syncConsent);
     };
-  }, [currentPath]);
+  }, [currentPath, gaMeasurementId]);
 
-  // Track subsequent SPA route navigations (initial mount is sent by gtag('config', ..., { send_page_view: true }))
+  // Track subsequent SPA route navigations strictly when analytics consent is granted
   useEffect(() => {
     if (!gaMeasurementId || !currentPath) return;
     if (lastTrackedPathRef.current === null) {
@@ -168,16 +182,17 @@ export const ScriptLoader: React.FC<ScriptLoaderProps> = ({ currentPath }) => {
     if (lastTrackedPathRef.current === currentPath) return;
     lastTrackedPathRef.current = currentPath;
 
-    if (typeof window !== "undefined" && typeof window.gtag === "function") {
+    if (consentFlags.analytics && typeof window !== "undefined" && typeof window.gtag === "function") {
       window.gtag("event", "page_view", {
         page_path: currentPath,
         page_location: window.location.href,
         page_title: typeof document !== "undefined" ? document.title : undefined,
       });
     }
-  }, [gaMeasurementId, currentPath]);
+  }, [gaMeasurementId, currentPath, consentFlags.analytics]);
 
   const gaEnabled = Boolean(gaMeasurementId);
+  const analyticsAllowed = gaEnabled && consentFlags.analytics;
   const launchMode = detectLaunchMode();
   const devicePlatform = detectPlatform();
   const safeGaId = gaMeasurementId.replace(/'/g, "");
@@ -186,7 +201,7 @@ export const ScriptLoader: React.FC<ScriptLoaderProps> = ({ currentPath }) => {
 
   return (
     <>
-      {/* 1. Google Analytics 4 with Google Consent Mode v2 (Privacy-First Cookieless Pings + Full Consent Upgrade) */}
+      {/* 1. Google Analytics 4 with Google Consent Mode v2 (Zero GA network/events when analytics consent is off) */}
       <AfterInteractiveScript
         id="gtag-init"
         inlineCode={`
@@ -204,12 +219,16 @@ export const ScriptLoader: React.FC<ScriptLoaderProps> = ({ currentPath }) => {
           });
           gtag('set', 'ads_data_redaction', true);
           gtag('set', 'url_passthrough', true);
-          gtag('js', new Date());
+          ${
+            consentFlags.analytics
+              ? `gtag('js', new Date());
           gtag('config', '${safeGaId}', {
             send_page_view: true,
             anonymize_ip: true
           });
-          gtag('event', 'app_session_start', { launch_mode: '${launchMode}', device_platform: '${devicePlatform}' });
+          gtag('event', 'app_session_start', { launch_mode: '${launchMode}', device_platform: '${devicePlatform}' });`
+              : ""
+          }
         `}
         target="head"
         enabled={gaEnabled}
@@ -218,7 +237,7 @@ export const ScriptLoader: React.FC<ScriptLoaderProps> = ({ currentPath }) => {
         id="gtag-script"
         src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaMeasurementId)}`}
         target="head"
-        enabled={gaEnabled}
+        enabled={analyticsAllowed}
       />
 
       {/* 2. Google AdSense (coexists with Adsterra when VITE_ENABLE_ADSENSE="true") */}

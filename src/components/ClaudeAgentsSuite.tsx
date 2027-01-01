@@ -202,7 +202,7 @@ export const ClaudeAgentsSuite: React.FC<ClaudeAgentsSuiteProps> = ({
 
     // LOCAL & MEASUREMENT (47-50)
     { id: 47, category: "local_measurement", name: "Google Business Profile (Berhampore) Geo-Local Anchor", desc: "Anchors geographic coordinates for West Bengal MSME technical services." },
-    { id: 48, category: "local_measurement", name: "NAP Consistency Guard", desc: "Verifies Name, Address (Berhampore 742101), and Contact Phone/Email." },
+    { id: 48, category: "local_measurement", name: "NAP Consistency Guard", desc: "Verifies Name, Location (Berhampore, West Bengal, India), and Brand Consistency." },
     { id: 49, category: "local_measurement", name: "Search Console Anomaly & Drop Detector", desc: "Alerts on sudden impression shifts or 4xx crawl anomalies." },
     { id: 50, category: "local_measurement", name: "Client Reporting & Real Search Count Engine", desc: "Tracks real localStorage searches (zero fake metrics) for true auditability." }
   ];

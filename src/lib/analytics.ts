@@ -130,11 +130,23 @@ function updateLocalStats(updater: (current: LocalUsageStats) => LocalUsageStats
   } catch {}
 }
 
+export function isAnalyticsConsented(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const raw = window.localStorage.getItem("cookie_consent_preferences");
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as { analytics?: boolean };
+    return parsed.analytics === true;
+  } catch {
+    return false;
+  }
+}
+
 export function trackAppEvent(
   eventName: string,
   params: Record<string, string | number | boolean> = {}
 ): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !isAnalyticsConsented()) return;
   try {
     if (typeof window.gtag === "function") {
       window.gtag("event", eventName, {

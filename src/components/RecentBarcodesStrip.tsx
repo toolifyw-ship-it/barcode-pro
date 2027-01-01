@@ -55,7 +55,7 @@ export const RecentBarcodesStrip: React.FC<RecentBarcodesStripProps> = ({
               type="button"
               onClick={() => onRestore(item)}
               title={`Restore ${item.type}: ${item.data}`}
-              className={`min-h-[30px] px-2 py-0.5 rounded-lg border text-[10.5px] font-mono flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              className={`min-h-[44px] px-2.5 py-1 rounded-lg border text-[10.5px] font-mono flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 isCurrent
                   ? "bg-blue-600 border-blue-600 text-white"
                   : isDarkMode
@@ -86,7 +86,7 @@ export const RecentBarcodesStrip: React.FC<RecentBarcodesStripProps> = ({
         onClick={onClearAll}
         title="Clear unpinned recent barcodes"
         aria-label="Clear recent barcodes"
-        className={`min-h-[28px] min-w-[28px] p-1 rounded-lg border flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+        className={`min-h-[44px] min-w-[44px] p-1.5 rounded-lg border flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
           isDarkMode
             ? "bg-slate-900 border-slate-800 text-slate-400 hover:text-rose-400 hover:border-slate-700"
             : "bg-white border-slate-200 text-slate-500 hover:text-rose-600 hover:border-slate-300"

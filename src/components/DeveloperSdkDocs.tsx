@@ -40,7 +40,7 @@ export const DeveloperSdkDocs: React.FC<DeveloperSdkDocsProps> = ({
   const [samplePayload, setSamplePayload] = useState<string>("ERP-INV-2026-001");
   const [labelWidthPx, setLabelWidthPx] = useState<number>(360);
 
-  const origin = useMemo(() => getBaseUrl() || "https://localhost:3000", []);
+  const origin = useMemo(() => getBaseUrl(), []);
   const encodedPayload = encodeURIComponent(samplePayload.trim() || "SKU-1001");
   const deepLinkUrl = `${origin}/?type=${encodeURIComponent(sampleFormat)}&data=${encodedPayload}`;
 
@@ -58,7 +58,7 @@ export const DeveloperSdkDocs: React.FC<DeveloperSdkDocsProps> = ({
         `    loading="lazy"`,
         `  ></iframe>`,
         `  <div style="padding:8px 12px;font-family:sans-serif;font-size:12px;background:#f8fafc;">`,
-        `    Powered by <a href="${origin}" target="_blank" rel="noopener noreferrer">${SITE_CONFIG.siteName}</a>`,
+        `    Powered by <a href="${origin || "/"}" target="_blank" rel="noopener noreferrer">${SITE_CONFIG.siteName}</a>`,
         `  </div>`,
         `</div>`,
       ].join("\n");

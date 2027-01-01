@@ -260,9 +260,9 @@ export async function restoreFromLatestBackup(key: string): Promise<any> {
 // ============================================================================
 // OWNER PERMISSION LOCK - CRITICAL FOR SAFETY
 // ============================================================================
-// NEVER auto-upgrade from free_7 / free_15 to monthly ₹999 / yearly ₹9999
-// without owner YES via WhatsApp OTP + Email.
-// Default is ALWAYS free. First time vul jeno na hoy.
+// NEVER auto-upgrade Free Core to any paid tier defined in SITE_CONFIG.pricing
+// without explicit server-verified owner approval.
+// Default is ALWAYS Free Core.
 // ============================================================================
 
 export interface OwnerPermissionRequest {
@@ -298,7 +298,7 @@ export function requestOwnerPermission(
       `Cost / Pricing Upgrade: ₹${cost}\n` +
       `Time: ${istTime} IST\n\n` +
       `Security Protocol: Automatic plan upgrades are BLOCKED.\n` +
-      `Authorization alert is scoped to ${whatsappChannel}Email (${SITE_CONFIG.ownerEmail}).\n\n` +
+      `Authorization alert is scoped to ${whatsappChannel}Verified Owner Session.\n\n` +
       `Do you (Owner Sukanta Singha) authorize this change? Type "YES" to approve:`;
 
     const ownerResponse = window.prompt(promptMsg, "NO");

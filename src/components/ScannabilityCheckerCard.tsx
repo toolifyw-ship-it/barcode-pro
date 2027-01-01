@@ -67,7 +67,7 @@ export const ScannabilityCheckerCard: React.FC<ScannabilityCheckerCardProps> = (
         <div className="flex items-center gap-2 min-w-0">
           <StatusIcon className={`w-4 h-4 shrink-0 ${iconTone}`} />
           <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider shrink-0 ${badgeTone}`}>
-            Grade {report.grade}
+            {isFail ? "Check Input" : isPass ? "High Contrast" : "Low Contrast"}
           </span>
           <span
             className={`text-xs font-extrabold truncate ${
@@ -90,7 +90,7 @@ export const ScannabilityCheckerCard: React.FC<ScannabilityCheckerCardProps> = (
                   : "bg-white border-rose-300 text-rose-700"
             }`}
           >
-            Laser: {report.laserCompatible ? `${report.laserContrastPct}% OK` : "Risk"}
+            {report.laserCompatible ? "Dark/light contrast" : "Red-light risk"}
           </span>
           <span
             className={`px-2 py-0.5 rounded-md border ${
@@ -103,7 +103,7 @@ export const ScannabilityCheckerCard: React.FC<ScannabilityCheckerCardProps> = (
                   : "bg-white border-rose-300 text-rose-700"
             }`}
           >
-            Camera: {report.cameraCompatible ? "OK" : "Risk"}
+            {report.cameraCompatible ? "Readable contrast" : "Camera risk"}
           </span>
         </div>
       </div>

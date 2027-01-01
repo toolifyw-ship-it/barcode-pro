@@ -33,6 +33,12 @@ function setLinkTag(rel: string, href: string) {
   link.href = href;
 }
 
+function removeLinkTag(rel: string) {
+  document
+    .querySelectorAll(`link[rel="${rel}"]`)
+    .forEach((node) => node.parentNode?.removeChild(node));
+}
+
 function setHreflangTag(hreflang: string, href: string) {
   let link = document.querySelector(`link[rel="alternate"][hreflang="${hreflang}"]`) as HTMLLinkElement | null;
   if (!link) {
@@ -126,49 +132,76 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ currentPath }) => {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const normalizedPath =
-      currentPath.length > 1 && currentPath.endsWith("/")
-        ? currentPath.slice(0, -1)
-        : currentPath || "/";
+    const applySeoMeta = () => {
+      const searchParams = new URLSearchParams(window.location.search);
+      const isAdminQuery = searchParams.has("admin") || searchParams.has("manage");
 
-    const matchedMeta = ROUTE_SEO_MAP[normalizedPath];
-    const isIndexRouteAlias = normalizedPath === "/index.html";
-    const is404Route = !matchedMeta && !isIndexRouteAlias;
+      if (isAdminQuery) {
+        document.title = "Admin Console - Barcoder Pro";
+        setMetaTag(
+          'meta[name="description"]',
+          "name",
+          "description",
+          "Protected administrative access console."
+        );
+        setMetaTag('meta[name="robots"]', "name", "robots", "noindex, nofollow");
+        removeLinkTag("canonical");
+        removeHreflangTags();
+        const existingLdJson = document.getElementById("barcoder-dynamic-ldjson");
+        if (existingLdJson?.parentNode) {
+          existingLdJson.parentNode.removeChild(existingLdJson);
+        }
+        return;
+      }
 
-    const meta: RouteMetadata = matchedMeta || (isIndexRouteAlias
-      ? ROUTE_SEO_MAP["/"]
-      : {
-          title: "404 Page Not Found - Barcoder Pro",
-          description:
-            "The requested page could not be found on Barcoder Pro. Search our 18+ barcode generators, bulk CSV/ZIP tools, and GS1 guides.",
-          type: "website",
-          category: "WebPage",
-          breadcrumbLabel: "404 Not Found",
-          noindex: true
-        });
+      const normalizedPath =
+        currentPath.length > 1 && currentPath.endsWith("/")
+          ? currentPath.slice(0, -1)
+          : currentPath || "/";
 
-    const effectiveCanonicalPath = meta.canonicalPath || (isIndexRouteAlias ? "/" : normalizedPath);
-    const origin = getBaseUrl();
-    const canonicalUrl = `${origin}${effectiveCanonicalPath === "/" ? "/" : effectiveCanonicalPath}`;
-    const socialImageUrl = `${origin}/og-image.png`;
-    const twitterImageUrl = `${origin}/twitter-card.png`;
-    const homeUrl = `${origin}/`;
-    const shouldNoindex = Boolean(meta.noindex || is404Route || isPreviewOrStagingHost());
+      const matchedMeta = ROUTE_SEO_MAP[normalizedPath];
+      const isIndexRouteAlias = normalizedPath === "/index.html";
+      const is404Route = !matchedMeta && !isIndexRouteAlias;
 
-    document.title = meta.title;
-    document.documentElement.lang = meta.lang || "en";
-    setMetaTag('meta[name="description"]', "name", "description", meta.description);
-    setMetaTag(
-      'meta[name="robots"]',
-      "name",
-      "robots",
-      shouldNoindex
-        ? "noindex, nofollow"
-        : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
-    );
-    setLinkTag("canonical", canonicalUrl);
+      const meta: RouteMetadata = matchedMeta || (isIndexRouteAlias
+        ? ROUTE_SEO_MAP["/"]
+        : {
+            title: "404 Page Not Found - Barcoder Pro",
+            description:
+              "The requested page could not be found on Barcoder Pro. Search our 18+ barcode generators, bulk CSV/ZIP tools, and GS1 guides.",
+            type: "website",
+            category: "WebPage",
+            breadcrumbLabel: "404 Not Found",
+            noindex: true
+          });
 
-    removeHreflangTags();
+      const effectiveCanonicalPath = meta.canonicalPath || (isIndexRouteAlias ? "/" : normalizedPath);
+      const origin = getBaseUrl();
+      const canonicalUrl = `${origin}${effectiveCanonicalPath === "/" ? "/" : effectiveCanonicalPath}`;
+      const socialImageUrl = `${origin}/og-image.png`;
+      const twitterImageUrl = `${origin}/twitter-card.png`;
+      const homeUrl = `${origin}/`;
+      const isNoindexMeta = Boolean(meta.noindex || is404Route);
+      const shouldNoindex = Boolean(isNoindexMeta || isPreviewOrStagingHost());
+
+      document.title = meta.title;
+      document.documentElement.lang = meta.lang || "en";
+      setMetaTag('meta[name="description"]', "name", "description", meta.description);
+      setMetaTag(
+        'meta[name="robots"]',
+        "name",
+        "robots",
+        shouldNoindex
+          ? "noindex, nofollow"
+          : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+      );
+      if (isNoindexMeta) {
+        removeLinkTag("canonical");
+      } else {
+        setLinkTag("canonical", canonicalUrl);
+      }
+
+      removeHreflangTags();
     if (!shouldNoindex) {
       if (effectiveCanonicalPath === "/" || INDIAN_LANG_PATHS.has(effectiveCanonicalPath)) {
         setHreflangTag("en", homeUrl);
@@ -189,6 +222,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ currentPath }) => {
     setMetaTag('meta[property="og:url"]', "property", "og:url", canonicalUrl);
     setMetaTag('meta[property="og:type"]', "property", "og:type", meta.type || "website");
     setMetaTag('meta[property="og:site_name"]', "property", "og:site_name", "Barcoder Pro");
+    setMetaTag('meta[property="og:locale"]', "property", "og:locale", (meta.lang || "en-US").replace("-", "_"));
     setMetaTag('meta[property="og:image"]', "property", "og:image", socialImageUrl);
 
     setMetaTag('meta[name="twitter:card"]', "name", "twitter:card", "summary_large_image");
@@ -253,13 +287,10 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ currentPath }) => {
         image: socialImageUrl,
         description:
           "Free, privacy-first online barcode and QR code generator suite for retail POS, Amazon FBA, logistics, and warehouse inventory management.",
-        email: "sukanta.singha786@gmail.com",
         address: {
           "@type": "PostalAddress",
-          streetAddress: "Berhampore Town",
           addressLocality: "Berhampore",
           addressRegion: "West Bengal",
-          postalCode: "742101",
           addressCountry: "IN"
         },
         founder: {
@@ -267,8 +298,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ currentPath }) => {
           "@id": `${origin}/author#sukanta-singha`,
           name: "Sukanta Singha",
           jobTitle: "Lead Software Engineer & Creator",
-          url: `${origin}/author`,
-          email: "sukanta.singha786@gmail.com"
+          url: `${origin}/author`
         },
         foundingDate: "2024",
         areaServed: "Worldwide"
@@ -279,7 +309,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ currentPath }) => {
         name: "Barcoder Pro",
         url: homeUrl,
         publisher: { "@id": `${homeUrl}#organization` },
-        inLanguage: "en-US",
+        inLanguage: meta.lang || "en-US",
         potentialAction: {
           "@type": "SearchAction",
           target: `${origin}/search?q={search_term_string}`,
@@ -318,41 +348,19 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ currentPath }) => {
         meta.category === "ContactPage" ||
         meta.category === "ProfilePage" ||
         meta.category === "WebPage";
-      graphNodes.push({
-        "@type": isInfoPage ? meta.category : ["WebApplication", "SoftwareApplication"],
-        "@id": `${canonicalUrl}#webapp`,
-        name: meta.title.split(" - ")[0],
-        alternateName: "Barcoder Pro",
-        url: canonicalUrl,
-        description: meta.description,
-        ...(!isInfoPage
-          ? {
-              applicationCategory: meta.category || "BusinessApplication",
-              operatingSystem: "All",
-              browserRequirements: "Requires JavaScript and HTML5 Canvas.",
-              isAccessibleForFree: true,
-              offers: {
-                "@type": "Offer",
-                price: "0",
-                priceCurrency: "USD"
-              },
-              featureList:
-                "18+ Barcode Symbologies (Code 128, EAN-13, UPC-A, GS1-128, QR Code with Logo, DataMatrix, PDF417, Aztec), Bulk CSV/ZIP Generator, Saved Projects Vault, Camera Barcode Scanner, A4 Sticker Print Layout, 100% Client-Side Offline Privacy",
-              potentialAction: {
-                "@type": "ViewAction",
-                name: "Generate Barcode via Direct Deep-Link",
-                target: `${homeUrl}?type={barcode_type}&data={barcode_data}`
-              }
-            }
-          : {}),
-        inLanguage: meta.lang || "en-US",
-        author: { "@id": `${origin}/author#sukanta-singha` },
-        publisher: { "@id": `${homeUrl}#organization` },
-        speakable: {
-          "@type": "SpeakableSpecification",
-          cssSelector: symbologySpec ? ["h1", "h2", ".aeo-tldr-box"] : ["h1", "h2"]
-        }
-      });
+      if (isInfoPage) {
+        graphNodes.push({
+          "@type": meta.category,
+          "@id": `${canonicalUrl}#webapp`,
+          name: meta.title.split(" - ")[0],
+          alternateName: "Barcoder Pro",
+          url: canonicalUrl,
+          description: meta.description,
+          inLanguage: meta.lang || "en-US",
+          author: { "@id": `${origin}/author#sukanta-singha` },
+          publisher: { "@id": `${homeUrl}#organization` }
+        });
+      }
     }
 
     // Symbology-specific or FAQPage structured data (1:1 synchronized with visible on-page Q&A)
@@ -386,20 +394,6 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ currentPath }) => {
       });
     } else if (PROGRAMMATIC_USE_CASES[effectiveCanonicalPath]) {
       const seoSource = PROGRAMMATIC_USE_CASES[effectiveCanonicalPath];
-      graphNodes.push({
-        "@type": "SoftwareApplication",
-        "@id": `${canonicalUrl}#software`,
-        name: meta.title.split(" - ")[0],
-        applicationCategory: "BusinessApplication",
-        operatingSystem: "All",
-        url: canonicalUrl,
-        offers: {
-          "@type": "Offer",
-          price: "0",
-          priceCurrency: "USD"
-        },
-        author: { "@id": `${origin}/author#sukanta-singha` }
-      });
       graphNodes.push({
         "@type": "FAQPage",
         "@id": `${canonicalUrl}#faq`,
@@ -484,10 +478,17 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ currentPath }) => {
       });
     }
 
-    dynamicLdJsonScript.textContent = JSON.stringify({
-      "@context": "https://schema.org",
-      "@graph": graphNodes
-    });
+      dynamicLdJsonScript.textContent = JSON.stringify({
+        "@context": "https://schema.org",
+        "@graph": graphNodes
+      });
+    };
+
+    applySeoMeta();
+    window.addEventListener("popstate", applySeoMeta);
+    return () => {
+      window.removeEventListener("popstate", applySeoMeta);
+    };
   }, [currentPath]);
 
   return null;

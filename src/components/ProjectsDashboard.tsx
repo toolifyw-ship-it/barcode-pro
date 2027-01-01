@@ -643,6 +643,13 @@ export const ProjectsDashboard: React.FC<ProjectsDashboardProps> = ({
           >
             Save complete barcode and QR configurations—including custom brand colors, scale density, error correction, and SKU labels—for 1-click re-printing anytime.
           </p>
+          <p
+            className={`text-[11px] sm:text-xs mt-1.5 max-w-2xl font-medium ${
+              isDarkMode ? "text-amber-300/90" : "text-amber-800"
+            }`}
+          >
+            Saved projects stay in this browser only (account sync across devices is not enabled yet). Clearing browser data or closing incognito removes them — export a JSON backup regularly.
+          </p>
         </div>
 
         {/* Vault Lock + Backup / Export / Bulk Actions */}

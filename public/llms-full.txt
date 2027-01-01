@@ -8,9 +8,9 @@
 - **Concise LLM Index:** __SITE_ORIGIN__/llms.txt
 - **XML Sitemaps:** __SITE_ORIGIN__/sitemap.xml and __SITE_ORIGIN__/sitemap-index.xml
 - **RSS Engineering Feed:** __SITE_ORIGIN__/feed.xml
-- **Lead Architect & Author:** Sukanta Singha (sukanta.singha786@gmail.com)
+- **Lead Architect & Author:** Sukanta Singha
 - **Author Credentials Page:** __SITE_ORIGIN__/author
-- **Geographic Location:** Berhampore, Murshidabad, West Bengal, India (PIN: 742101)
+- **Geographic Location:** Berhampore, West Bengal, India
 - **Commercial License:** 100% free forever for personal, retail POS, Amazon FBA, Flipkart, Shopify, Walmart, healthcare, and industrial shipping use. Zero watermarks, zero scan limits, zero royalties.
 - **Privacy Guarantee:** Client-side JavaScript rendering only. Compliant with GDPR, CCPA, and India DPDP Act 2023.
 

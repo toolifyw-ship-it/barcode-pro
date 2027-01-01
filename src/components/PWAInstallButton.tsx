@@ -81,31 +81,55 @@ const MobileInstallGuideModal: React.FC<MobileInstallGuideModalProps> = ({
   );
 };
 
+function readCookieResolved(): boolean {
+  try {
+    return (
+      localStorage.getItem("cookie_consent_accepted") === "true" ||
+      sessionStorage.getItem("cookie_banner_dismissed_session") === "1"
+    );
+  } catch {
+    return false;
+  }
+}
+
 export const PWADownloadBanner: React.FC<{ onShowToast?: (msg: string) => void }> = ({ onShowToast }) => {
   const { isInstallable, isInstalled, isIOS, isMobile, install } = usePWAInstall();
   const [showGuideModal, setShowGuideModal] = useState<boolean>(false);
   const [dismissed, setDismissed] = useState<boolean>(() => {
     try {
-      return localStorage.getItem("barcoder_pwa_banner_dismissed") === "true";
+      return localStorage.getItem("barcoder_pwa_dismissed_v2") === "true";
     } catch {
       return false;
     }
   });
 
-  if (isInstalled || dismissed || (!isInstallable && !isMobile)) {
+  const shouldShow = !isInstalled && !dismissed;
+
+  useEffect(() => {
+    try {
+      window.dispatchEvent(
+        new CustomEvent("barcoder:pwa-state", { detail: { visible: shouldShow } })
+      );
+    } catch {}
+  }, [shouldShow]);
+
+  if (!shouldShow) {
     return null;
   }
 
   return (
     <>
-      <div className="w-full max-w-full overflow-x-clip bg-gradient-to-r from-blue-900/95 via-indigo-900/95 to-slate-900/95 border-b border-blue-500/30 px-3 sm:px-4 py-2 text-white flex items-center justify-between gap-2.5 text-xs z-40 relative shadow-md">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center shrink-0 shadow-sm text-xs font-black">
+      <div
+        data-pwa-install-banner="true"
+        className="w-full max-w-full overflow-x-clip bg-gradient-to-r from-blue-900/95 via-indigo-900/95 to-slate-900/95 border-b border-blue-500/30 px-2.5 sm:px-4 py-1.5 sm:py-2 text-white flex items-center justify-between gap-2 text-xs z-40 relative shadow-md"
+      >
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+          <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-blue-600 flex items-center justify-center shrink-0 shadow-sm text-xs font-black">
             📱
           </div>
-          <div className="min-w-0">
-            <p className="font-extrabold truncate text-white text-[11px] sm:text-xs">Install Barcoder Pro App</p>
-            <p className="text-[10px] text-blue-200 truncate hidden sm:block">1-Click install for offline POS &amp; lightning-fast batch labeling</p>
+          <div className="min-w-0 flex-1">
+            <p className="font-extrabold truncate text-white text-[11px] sm:text-xs leading-tight">Install Barcoder Pro App</p>
+            <p className="text-[9px] sm:text-[10px] text-blue-200 truncate block leading-tight">Install for fast POS and batch labeling</p>
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
@@ -122,20 +146,20 @@ export const PWADownloadBanner: React.FC<{ onShowToast?: (msg: string) => void }
                 setShowGuideModal(true);
               }
             }}
-            className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] transition-colors shadow-sm cursor-pointer whitespace-nowrap min-h-[30px]"
+            className="px-2 sm:px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[10px] sm:text-[11px] transition-colors shadow-sm cursor-pointer whitespace-nowrap min-h-[30px]"
           >
-            Download App
+            Install App
           </button>
           <button
             type="button"
             onClick={() => {
               setDismissed(true);
               try {
-                localStorage.setItem("barcoder_pwa_banner_dismissed", "true");
+                localStorage.setItem("barcoder_pwa_dismissed_v2", "true");
               } catch {}
             }}
             aria-label="Close install banner"
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center text-sm font-bold transition-colors cursor-pointer shrink-0"
+            className="w-9 h-9 sm:w-11 sm:h-11 min-w-[36px] sm:min-w-[44px] min-h-[36px] sm:min-h-[44px] rounded-lg sm:rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center text-xs sm:text-sm font-bold transition-colors cursor-pointer shrink-0"
             title="Close"
           >
             ✕
@@ -176,13 +200,13 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ onShowToast 
           }
         }}
         className="flex items-center gap-1 px-1.5 sm:px-2.5 py-1 rounded-full border transition-all text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider select-none cursor-pointer whitespace-nowrap shrink-0 min-w-0 max-w-[100vw] min-h-[30px] sm:min-h-[32px] shadow-sm bg-blue-600 hover:bg-blue-500 text-white border-blue-400/40 active:scale-95"
-        title="Download and install Barcoder Pro as a standalone mobile / desktop app"
-        aria-label="Download App"
+        title="Install Barcoder Pro as a standalone mobile / desktop app"
+        aria-label="Install App"
       >
         <svg className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
         </svg>
-        <span className="truncate">Download App</span>
+        <span className="truncate">Install App</span>
       </button>
 
       <MobileInstallGuideModal

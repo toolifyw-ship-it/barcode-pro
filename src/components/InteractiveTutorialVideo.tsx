@@ -252,7 +252,8 @@ export const InteractiveTutorialVideo: React.FC<InteractiveTutorialVideoProps> =
                 : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
             }`}
           >
-            {voiceEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+            <span className="sr-only">{voiceEnabled ? "Mute voice narration" : "Enable English voice narration"}</span>
+            {voiceEnabled ? <Volume2 className="w-4 h-4" aria-hidden="true" /> : <VolumeX className="w-4 h-4" aria-hidden="true" />}
           </button>
 
           <button
@@ -262,7 +263,8 @@ export const InteractiveTutorialVideo: React.FC<InteractiveTutorialVideoProps> =
             title="Restart from 0:00"
             className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
           >
-            <RotateCcw className="w-4 h-4" />
+            <span className="sr-only">Restart tutorial from Step 1</span>
+            <RotateCcw className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       </div>

@@ -94,9 +94,9 @@ export const SmartPayloadTemplates: React.FC<SmartPayloadTemplatesProps> = ({
 
   return (
     <div className="smart-payload-templates w-full max-w-full min-w-0 mb-2.5 space-y-2">
-      {/* Segmented Smart Template Selector - Single compact row on mobile, wrapped on tablet/desktop */}
+      {/* Segmented Smart Template Selector - Clean wrap across mobile, tablet, and desktop */}
       <div
-        className={`flex flex-nowrap sm:flex-wrap items-center gap-1 p-1 rounded-xl border max-w-full overflow-x-auto scrollbar-none ${
+        className={`flex flex-wrap items-center gap-1 p-1 rounded-xl border max-w-full min-w-0 ${
           isDarkMode ? 'bg-slate-900/70 border-slate-800' : 'bg-slate-100 border-slate-200'
         }`}
         role="tablist"
@@ -137,10 +137,11 @@ export const SmartPayloadTemplates: React.FC<SmartPayloadTemplatesProps> = ({
             isDarkMode ? 'bg-slate-900/50 border-slate-800' : 'bg-slate-50 border-slate-200'
           }`}
         >
-          <label className="block text-[10px] font-bold text-blue-500">
+          <label htmlFor="smartWebUrlInput" className="block text-[10px] font-bold text-blue-500">
             Instant Website / Landing Page QR Builder
           </label>
           <input
+            id="smartWebUrlInput"
             type="url"
             value={webUrl}
             onChange={(e) => {
@@ -148,6 +149,7 @@ export const SmartPayloadTemplates: React.FC<SmartPayloadTemplatesProps> = ({
               if (e.target.value.trim()) onApplyPayload(e.target.value.trim(), 'QR');
             }}
             placeholder="https://yourstore.com"
+            aria-label="Website URL for QR code"
             className={inputClass}
           />
         </div>
@@ -177,7 +179,9 @@ export const SmartPayloadTemplates: React.FC<SmartPayloadTemplatesProps> = ({
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <label htmlFor="smartWifiSsidInput" className="sr-only">Wi-Fi Network Name (SSID)</label>
             <input
+              id="smartWifiSsidInput"
               type="text"
               value={wifiSsid}
               onChange={(e) => {
@@ -185,9 +189,12 @@ export const SmartPayloadTemplates: React.FC<SmartPayloadTemplatesProps> = ({
                 updateWifi(e.target.value, wifiPass, wifiEnc);
               }}
               placeholder="Wi-Fi Network Name (SSID)"
+              aria-label="Wi-Fi Network Name (SSID)"
               className={inputClass}
             />
+            <label htmlFor="smartWifiPassInput" className="sr-only">Wi-Fi Password</label>
             <input
+              id="smartWifiPassInput"
               type="text"
               value={wifiPass}
               disabled={wifiEnc === 'nopass'}
@@ -196,9 +203,12 @@ export const SmartPayloadTemplates: React.FC<SmartPayloadTemplatesProps> = ({
                 updateWifi(wifiSsid, e.target.value, wifiEnc);
               }}
               placeholder={wifiEnc === 'nopass' ? 'Open Network' : 'Wi-Fi Password'}
+              aria-label="Wi-Fi Password"
               className={inputClass}
             />
+            <label htmlFor="smartWifiEncSelect" className="sr-only">Wi-Fi Security Type</label>
             <select
+              id="smartWifiEncSelect"
               value={wifiEnc}
               onChange={(e) => {
                 const nextEnc = e.target.value as 'WPA' | 'WEP' | 'nopass';
@@ -226,7 +236,9 @@ export const SmartPayloadTemplates: React.FC<SmartPayloadTemplatesProps> = ({
             Instant UPI Merchant Payment QR (GPay • PhonePe • Paytm • BHIM)
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <label htmlFor="smartUpiIdInput" className="sr-only">UPI ID</label>
             <input
+              id="smartUpiIdInput"
               type="text"
               value={upiId}
               onChange={(e) => {
@@ -234,9 +246,12 @@ export const SmartPayloadTemplates: React.FC<SmartPayloadTemplatesProps> = ({
                 updateUpi(e.target.value, upiName, upiAmount);
               }}
               placeholder="UPI ID (e.g. shop@okaxis)"
+              aria-label="UPI ID"
               className={inputClass}
             />
+            <label htmlFor="smartUpiNameInput" className="sr-only">Merchant or Payee Name</label>
             <input
+              id="smartUpiNameInput"
               type="text"
               value={upiName}
               onChange={(e) => {
@@ -244,9 +259,12 @@ export const SmartPayloadTemplates: React.FC<SmartPayloadTemplatesProps> = ({
                 updateUpi(upiId, e.target.value, upiAmount);
               }}
               placeholder="Merchant / Payee Name"
+              aria-label="Merchant or Payee Name"
               className={inputClass}
             />
+            <label htmlFor="smartUpiAmountInput" className="sr-only">UPI Amount in INR</label>
             <input
+              id="smartUpiAmountInput"
               type="number"
               min="0"
               step="0.01"
@@ -256,6 +274,7 @@ export const SmartPayloadTemplates: React.FC<SmartPayloadTemplatesProps> = ({
                 updateUpi(upiId, upiName, e.target.value);
               }}
               placeholder="Amount ₹ (Optional)"
+              aria-label="UPI Amount in INR"
               className={inputClass}
             />
           </div>
@@ -272,7 +291,9 @@ export const SmartPayloadTemplates: React.FC<SmartPayloadTemplatesProps> = ({
             WhatsApp Direct Customer Chat QR
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label htmlFor="smartWaPhoneInput" className="sr-only">WhatsApp Phone Number with Country Code</label>
             <input
+              id="smartWaPhoneInput"
               type="tel"
               value={waPhone}
               onChange={(e) => {
@@ -280,9 +301,12 @@ export const SmartPayloadTemplates: React.FC<SmartPayloadTemplatesProps> = ({
                 updateWhatsapp(e.target.value, waMessage);
               }}
               placeholder="Phone w/ Country Code (e.g. 919876543210)"
+              aria-label="WhatsApp Phone Number with Country Code"
               className={inputClass}
             />
+            <label htmlFor="smartWaMessageInput" className="sr-only">WhatsApp Greeting Message</label>
             <input
+              id="smartWaMessageInput"
               type="text"
               value={waMessage}
               onChange={(e) => {
@@ -290,6 +314,7 @@ export const SmartPayloadTemplates: React.FC<SmartPayloadTemplatesProps> = ({
                 updateWhatsapp(waPhone, e.target.value);
               }}
               placeholder="Pre-filled Greeting Message (Optional)"
+              aria-label="WhatsApp Greeting Message"
               className={inputClass}
             />
           </div>
@@ -306,7 +331,9 @@ export const SmartPayloadTemplates: React.FC<SmartPayloadTemplatesProps> = ({
             Digital Business Card (vCard 3.0 Save-to-Contacts QR)
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label htmlFor="smartVcNameInput" className="sr-only">Contact Full Name</label>
             <input
+              id="smartVcNameInput"
               type="text"
               value={vcName}
               onChange={(e) => {
@@ -314,9 +341,12 @@ export const SmartPayloadTemplates: React.FC<SmartPayloadTemplatesProps> = ({
                 updateVcard(e.target.value, vcPhone, vcEmail, vcOrg);
               }}
               placeholder="Full Name"
+              aria-label="Contact Full Name"
               className={inputClass}
             />
+            <label htmlFor="smartVcPhoneInput" className="sr-only">Mobile or Office Phone</label>
             <input
+              id="smartVcPhoneInput"
               type="tel"
               value={vcPhone}
               onChange={(e) => {
@@ -324,9 +354,12 @@ export const SmartPayloadTemplates: React.FC<SmartPayloadTemplatesProps> = ({
                 updateVcard(vcName, e.target.value, vcEmail, vcOrg);
               }}
               placeholder="Mobile / Office Phone"
+              aria-label="Mobile or Office Phone"
               className={inputClass}
             />
+            <label htmlFor="smartVcEmailInput" className="sr-only">Email Address</label>
             <input
+              id="smartVcEmailInput"
               type="email"
               value={vcEmail}
               onChange={(e) => {
@@ -334,9 +367,12 @@ export const SmartPayloadTemplates: React.FC<SmartPayloadTemplatesProps> = ({
                 updateVcard(vcName, vcPhone, e.target.value, vcOrg);
               }}
               placeholder="Email Address"
+              aria-label="Email Address"
               className={inputClass}
             />
+            <label htmlFor="smartVcOrgInput" className="sr-only">Company or Store Name</label>
             <input
+              id="smartVcOrgInput"
               type="text"
               value={vcOrg}
               onChange={(e) => {
@@ -344,6 +380,7 @@ export const SmartPayloadTemplates: React.FC<SmartPayloadTemplatesProps> = ({
                 updateVcard(vcName, vcPhone, vcEmail, e.target.value);
               }}
               placeholder="Company / Store Name"
+              aria-label="Company or Store Name"
               className={inputClass}
             />
           </div>

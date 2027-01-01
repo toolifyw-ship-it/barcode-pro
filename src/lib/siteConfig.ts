@@ -13,18 +13,22 @@
 
 import { getSiteDomain, getApiBaseUrl } from "./urlHelper";
 
-export interface PlanConfig {
-  limit?: number;
-  days?: number;
-  price?: number;
-  GST?: string;
+export interface PricingTier {
+  id: "free";
+  name: string;
+  badge: string;
+  priceMonthly: number;
+  priceYearly: number;
+  status: "active";
+  description: string;
+  features: string[];
 }
 
 export interface SiteConfig {
   siteName: string;
   domain: string;
-  /** Legacy ad-supported enum; dual Adsterra + AdSense coexistence is toggled via enableAdSense & Adsterra env vars. */
-  incomeModel: "adsense_only" | "subscription_only" | "hybrid";
+  /** Ad-supported revenue mode; dual Adsterra + AdSense coexistence is controlled via enableAdSense & Adsterra env vars. */
+  incomeModel: "adsense_only";
   /** Enables Google AdSense script loading alongside Adsterra when VITE_ENABLE_ADSENSE="true". */
   enableAdSense: boolean;
   adsenseId: string;
@@ -36,18 +40,36 @@ export interface SiteConfig {
   grievanceAddress: string;
   isolationPrefix: string;
   ownerWhatsApp: string;
-  ownerEmail: string;
-  plans: {
-    free_7: { limit: number; days: number };
-    free_15: { limit: number; days: number };
-    monthly: { price: number; GST: string };
-    yearly: { price: number };
+  pricing: {
+    currencySymbol: string;
+    gstNote: string;
+    sacCode: string;
+    tiers: PricingTier[];
   };
   version: string;
 }
 
 const resolvedDomain = getSiteDomain();
 const envMeta = (import.meta as unknown as { env?: Record<string, string | undefined> }).env || {};
+
+const DEFAULT_ADSTERRA_SOCIAL_BAR_SRC =
+  "https://pl31448936.profitableratecpmnetwork.com/85/1f/b8/851fb8794f404a907d4cce667d40fc8b.js";
+
+function sanitizeAdUrl(raw: string | undefined, fallback = ""): string {
+  const value = raw?.trim() || "";
+  if (!value || value.startsWith("VITE_")) return fallback;
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== "https:") return fallback;
+    return parsed.toString();
+  } catch {
+    return fallback;
+  }
+}
+
+export function formatInrPrice(amount: number): string {
+  return `₹${amount.toLocaleString("en-IN")}`;
+}
 
 // Initialized dynamically at runtime — zero hardcoded domains or global window leaks
 export const SITE_CONFIG: SiteConfig = {
@@ -56,22 +78,39 @@ export const SITE_CONFIG: SiteConfig = {
   incomeModel: "adsense_only",
   enableAdSense: envMeta.VITE_ENABLE_ADSENSE !== "false",
   adsenseId: "ca-pub-2742120971645455",
-  adsterraSocialBarSrc:
-    envMeta.VITE_ADSTERRA_SOCIAL_BAR_SRC?.trim() ||
-    "https://pl31448936.profitableratecpmnetwork.com/85/1f/b8/851fb8794f404a907d4cce667d40fc8b.js",
-  adsterraDirectLink: envMeta.VITE_ADSTERRA_DIRECT_LINK?.trim() || "",
+  adsterraSocialBarSrc: sanitizeAdUrl(
+    envMeta.VITE_ADSTERRA_SOCIAL_BAR_SRC,
+    DEFAULT_ADSTERRA_SOCIAL_BAR_SRC
+  ),
+  adsterraDirectLink: sanitizeAdUrl(envMeta.VITE_ADSTERRA_DIRECT_LINK, ""),
   apiEndpoint: getApiBaseUrl(),
-  supportEmail: "sukanta.singha786@gmail.com",
+  supportEmail: envMeta.VITE_SUPPORT_EMAIL?.trim() || "",
   grievanceName: "Sukanta Singha",
-  grievanceAddress: "Berhampore Town, WB 742101, IN",
+  grievanceAddress: "Berhampore, West Bengal, India",
   isolationPrefix: "barcoderpro_v1_",
   ownerWhatsApp: envMeta.VITE_OWNER_WHATSAPP?.trim() || "",
-  ownerEmail: "sukanta.singha786@gmail.com",
-  plans: {
-    free_7: { limit: 5, days: 7 },
-    free_15: { limit: 10, days: 15 },
-    monthly: { price: 999, GST: "CGST 9%+SGST 9% SAC 998313" },
-    yearly: { price: 9999 }
+  pricing: {
+    currencySymbol: "₹",
+    gstNote: "Free Forever, Supported by Ads (No paid plans or billing)",
+    sacCode: "Ads-Only Free Forever",
+    tiers: [
+      {
+        id: "free",
+        name: "Free Forever (Supported by Ads)",
+        badge: "Free Forever",
+        priceMonthly: 0,
+        priceYearly: 0,
+        status: "active",
+        description: "All barcode, QR, bulk, and A4 print tools are Free Forever, supported by ads.",
+        features: [
+          "All 18+ Barcode Symbologies (Code 128, EAN-13, UPC-A, QR)",
+          "High-Resolution PNG & Vector SVG Export",
+          "Bulk CSV / Excel Batch Generator (Free Browser Session)",
+          "A4 Sheet Label Wizard & Live Camera Scanner",
+          "Zero paid plans, subscriptions, or watermarks"
+        ]
+      }
+    ]
   },
   version: "2026.billion.final.v2"
 };

@@ -248,11 +248,11 @@ export const ProStudioTabs: React.FC<ProStudioTabsProps> = ({
         />
       </div>
 
-      {/* Compact single-row scrollable tab strip on mobile, clean wrap on larger viewports */}
+      {/* Clean wrapping tab strip across mobile, tablet, and desktop */}
       <div
         role="tablist"
         aria-label="Choose a print builder tool"
-        className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5"
+        className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full pb-0.5"
       >
         {TAB_ITEMS.map((item) => {
           const Icon = item.icon;

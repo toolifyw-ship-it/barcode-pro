@@ -311,12 +311,12 @@ export const ROUTE_SEO_MAP: Record<string, RouteMetadata> = {
     breadcrumbLabel: "Camera Scanning Guide"
   },
   "/pricing": {
-    title: "Free Commercial Licensing & Plans - Barcoder Pro",
+    title: "Free Forever, Supported by Ads - Barcoder Pro",
     description:
-      "Barcoder Pro is 100% free forever for commercial retail packaging, Amazon FBA sellers, and warehouse logistics with zero watermarks, sign-ups, or royalties.",
+      "Barcoder Pro is Free Forever, supported by ads. Create 1D & 2D barcodes, QR codes, bulk batches, and A4 sheets with zero paid plans or sign-up.",
     type: "website",
     category: "BusinessApplication",
-    breadcrumbLabel: "Commercial Licensing"
+    breadcrumbLabel: "Free Forever (Ads-Supported)"
   },
   "/reviews": {
     title: "Verified Merchant Reviews & Ratings - Barcoder Pro",
@@ -408,6 +408,14 @@ export const ROUTE_SEO_MAP: Record<string, RouteMetadata> = {
     type: "website",
     category: "WebPage",
     breadcrumbLabel: "Cookies Policy"
+  },
+  "/refund-policy": {
+    title: "Refund Policy (Ads-Only Free Forever) - Barcoder Pro",
+    description:
+      "Barcoder Pro is Free Forever, supported by ads. There are no paid plans, subscriptions, or payments collected, so no billing or refunds apply.",
+    type: "website",
+    category: "WebPage",
+    breadcrumbLabel: "Refund Policy"
   },
   "/author": {
     title: "Sukanta Singha - Lead Software Engineer | Barcoder Pro",

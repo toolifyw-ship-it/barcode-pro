@@ -13,7 +13,7 @@
       <link>__SITE_ORIGIN__/blog/what-is-code128</link>
       <guid isPermaLink="true">__SITE_ORIGIN__/blog/what-is-code128</guid>
       <description>Symbology specifications, Character Subsets A/B/C packing algorithms, and modern e-commerce warehousing.</description>
-      <author>sukanta.singha786@gmail.com (Sukanta Singha)</author>
+      <author>Barcoder Pro</author>
       <category>Logistics &amp; Shipping</category>
       <pubDate>Sun, 22 Nov 2026 00:00:00 GMT</pubDate>
     </item>
@@ -23,7 +23,7 @@
       <link>__SITE_ORIGIN__/blog/what-is-ean13</link>
       <guid isPermaLink="true">__SITE_ORIGIN__/blog/what-is-ean13</guid>
       <description>A complete technical specification of retail GTIN-13 standards, GS1 country prefixes, and Modulo-10 checksums.</description>
-      <author>sukanta.singha786@gmail.com (Sukanta Singha)</author>
+      <author>Barcoder Pro</author>
       <category>Retail POS</category>
       <pubDate>Sun, 22 Nov 2026 00:00:00 GMT</pubDate>
     </item>
@@ -33,7 +33,7 @@
       <link>__SITE_ORIGIN__/blog/what-is-upc</link>
       <guid isPermaLink="true">__SITE_ORIGIN__/blog/what-is-upc</guid>
       <description>How 12-digit UPC systems work, zero-suppression packing for small products, and Amazon FBA compliance.</description>
-      <author>sukanta.singha786@gmail.com (Sukanta Singha)</author>
+      <author>Barcoder Pro</author>
       <category>E-Commerce</category>
       <pubDate>Sun, 22 Nov 2026 00:00:00 GMT</pubDate>
     </item>
@@ -43,7 +43,7 @@
       <link>__SITE_ORIGIN__/blog/barcode-vs-qr-code</link>
       <guid isPermaLink="true">__SITE_ORIGIN__/blog/barcode-vs-qr-code</guid>
       <description>Data density benchmarks, optical scanner mechanics, and Reed-Solomon error correction breakdown.</description>
-      <author>sukanta.singha786@gmail.com (Sukanta Singha)</author>
+      <author>Barcoder Pro</author>
       <category>Technical Analysis</category>
       <pubDate>Sun, 22 Nov 2026 00:00:00 GMT</pubDate>
     </item>
@@ -53,7 +53,7 @@
       <link>__SITE_ORIGIN__/blog/gs1-guide</link>
       <guid isPermaLink="true">__SITE_ORIGIN__/blog/gs1-guide</guid>
       <description>Step-by-step guide to assigning company prefixes, allocating GTIN numbers, and configuring printing setups.</description>
-      <author>sukanta.singha786@gmail.com (Sukanta Singha)</author>
+      <author>Barcoder Pro</author>
       <category>GS1 Compliance</category>
       <pubDate>Sun, 22 Nov 2026 00:00:00 GMT</pubDate>
     </item>
@@ -63,7 +63,7 @@
       <link>__SITE_ORIGIN__/blog/ean13-vs-code128</link>
       <guid isPermaLink="true">__SITE_ORIGIN__/blog/ean13-vs-code128</guid>
       <description>Key differences in character capacity, scanner compatibility, and point-of-sale checkout requirements.</description>
-      <author>sukanta.singha786@gmail.com (Sukanta Singha)</author>
+      <author>Barcoder Pro</author>
       <category>Symbology Comparison</category>
       <pubDate>Sun, 22 Nov 2026 00:00:00 GMT</pubDate>
     </item>
@@ -73,7 +73,7 @@
       <link>__SITE_ORIGIN__/blog/print-quality-dpi-guide</link>
       <guid isPermaLink="true">__SITE_ORIGIN__/blog/print-quality-dpi-guide</guid>
       <description>Essential DPI requirements (203 vs 300 vs 600 DPI), bar width reduction (BWR), and ISO/IEC 15416 verification.</description>
-      <author>sukanta.singha786@gmail.com (Sukanta Singha)</author>
+      <author>Barcoder Pro</author>
       <category>Thermal Printing</category>
       <pubDate>Sun, 22 Nov 2026 00:00:00 GMT</pubDate>
     </item>
@@ -83,7 +83,7 @@
       <link>__SITE_ORIGIN__/blog/barcode-scanner-app-guide</link>
       <guid isPermaLink="true">__SITE_ORIGIN__/blog/barcode-scanner-app-guide</guid>
       <description>How optical image decoders handle low-light environments, glare, focus distance, and skew angles.</description>
-      <author>sukanta.singha786@gmail.com (Sukanta Singha)</author>
+      <author>Barcoder Pro</author>
       <category>Optical Scanning</category>
       <pubDate>Sun, 22 Nov 2026 00:00:00 GMT</pubDate>
     </item>

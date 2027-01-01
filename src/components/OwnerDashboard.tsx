@@ -6,7 +6,7 @@
 // ============================================================================
 
 import React, { useState, useEffect } from "react";
-import { SITE_CONFIG } from "../lib/siteConfig";
+import { SITE_CONFIG, formatInrPrice } from "../lib/siteConfig";
 import {
   isOwnerSessionActive,
   lockOwnerSession,
@@ -315,7 +315,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-400">
-                Owner: <strong>{SITE_CONFIG.grievanceName}</strong> ({SITE_CONFIG.ownerEmail}) • {SITE_CONFIG.grievanceAddress} • Version {SITE_CONFIG.version}
+                Owner: <strong>{SITE_CONFIG.grievanceName}</strong> • {SITE_CONFIG.grievanceAddress} • Version {SITE_CONFIG.version}
               </p>
             </div>
           </div>
@@ -392,7 +392,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           {/* TAB 1: OVERVIEW */}
           {activeTab === "overview" && (
             <div className="space-y-6">
-              {/* Private Owner Growth Suite (sukanta.singha786@gmail.com only) */}
+              {/* Private Owner Growth Suite (Verified Owner Session Only) */}
               <div className="p-4 sm:p-5 rounded-2xl border border-purple-500/40 bg-gradient-to-r from-purple-950/40 via-indigo-950/40 to-slate-900/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xl">
                 <div>
                   <div className="flex items-center gap-2">
@@ -404,7 +404,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     </h3>
                   </div>
                   <p className="text-xs text-slate-300 mt-1">
-                    Hidden from public view &amp; AdSense safe. Exclusively accessible by Sukanta Singha ({SITE_CONFIG.ownerEmail}).
+                    Hidden from public view &amp; AdSense safe. Exclusively accessible during verified owner session.
                   </p>
                 </div>
 
@@ -539,8 +539,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   </p>
                 </div>
                 <div className="text-xs text-slate-400 sm:text-right">
-                  <div>Owner WhatsApp: <span className="text-slate-200 font-bold">{SITE_CONFIG.ownerWhatsApp}</span></div>
-                  <div>Support Email: <span className="text-slate-200 font-bold">{SITE_CONFIG.supportEmail}</span></div>
+                  <div>Owner WhatsApp: <span className="text-slate-200 font-bold">{SITE_CONFIG.ownerWhatsApp || "Not Configured"}</span></div>
+                  <div>Support Channel: <span className="text-slate-200 font-bold">{SITE_CONFIG.supportEmail || "Self-Service FAQ & Docs"}</span></div>
                 </div>
               </div>
 
@@ -640,7 +640,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   </div>
                   <div className="p-3 rounded-xl border border-slate-800 bg-slate-950/60">
                     <div className="font-bold text-purple-400">DPDP Act 2023 Compliance</div>
-                    <div className="text-slate-400 text-[11px] mt-1">Grievance officer details mapped to Sukanta Singha, Berhampore Town.</div>
+                    <div className="text-slate-400 text-[11px] mt-1">Grievance officer details mapped to Sukanta Singha, Berhampore, West Bengal, India.</div>
                   </div>
                 </div>
               </div>
@@ -660,9 +660,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     className="px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-xs text-white font-medium outline-none min-h-[44px]"
                   >
                     <option value="all">All Models ({sites.length})</option>
-                    <option value="adsense_only">Ad-Supported</option>
-                    <option value="subscription_only">Subscription Only</option>
-                    <option value="hybrid">Hybrid</option>
+                    <option value="adsense_only">Free Forever (Ad-Supported)</option>
                   </select>
                 </div>
 
@@ -808,13 +806,13 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             </div>
           )}
 
-          {/* TAB 4: PRICING INTELLIGENCE */}
+          {/* TAB 4: REVENUE MODEL STATUS */}
           {activeTab === "pricing" && (
             <div className="space-y-6">
               <div className="p-5 rounded-2xl border border-yellow-500/30 bg-yellow-950/20 space-y-3">
                 <div className="flex items-center gap-2 text-yellow-400 font-bold text-sm">
                   <span>📈</span>
-                  <span>Daily Autonomous Pricing Intelligence (/api/cron-daily-analysis)</span>
+                  <span>Ads-Only Revenue Status</span>
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">
                   {pricingSuggestion}
@@ -822,14 +820,14 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 <div className="flex items-center gap-3 pt-2">
                   <button
                     onClick={async () => {
-                      const res = await requestOwnerPermission("Increase Pro Tier Pricing to ₹1,299", 1299);
+                      const res = await requestOwnerPermission("Confirm Ads-Only Free Forever Policy", 0);
                       showToast(res.message);
                     }}
                     className="px-4 py-2 bg-yellow-600 hover:bg-yellow-500 text-black font-extrabold text-xs rounded-xl min-h-[44px] cursor-pointer"
                   >
-                    Request Owner Permission to Increase Pricing
+                    Verify Ads-Only Free Forever Status
                   </button>
-                  <span className="text-xs text-slate-400">Protected by Owner WhatsApp OTP Lock</span>
+                  <span className="text-xs text-slate-400">Protected by Owner Session Lock</span>
                 </div>
               </div>
 
@@ -841,8 +839,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       <th className="p-3">Competitor Platform</th>
                       <th className="p-3">Comparable Tier</th>
                       <th className="p-3">Their Price</th>
-                      <th className="p-3">Our Pricing (Owner Fleet)</th>
-                      <th className="p-3">Strategic Advice</th>
+                      <th className="p-3">Our Model (Barcoder Pro)</th>
+                      <th className="p-3">Strategic Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800 bg-slate-950/60">
@@ -850,22 +848,15 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       <td className="p-3 font-bold text-white">barcodes.pro</td>
                       <td className="p-3">Commercial Batch 500</td>
                       <td className="p-3 text-slate-300">$19 / mo (~₹1,580)</td>
-                      <td className="p-3 text-emerald-400 font-bold">100% Free (AdSense)</td>
-                      <td className="p-3 text-blue-400">High Moat - Keep Free for Million Traffic</td>
+                      <td className="p-3 text-emerald-400 font-bold">Free Forever, Supported by Ads ({formatInrPrice(SITE_CONFIG.pricing.tiers[0].priceMonthly)})</td>
+                      <td className="p-3 text-blue-400">Organic Traffic &amp; Ad-Supported Moat</td>
                     </tr>
                     <tr>
-                      <td className="p-3 font-bold text-white">Stripe Billing</td>
-                      <td className="p-3">Subscription Gateway</td>
-                      <td className="p-3 text-slate-300">2% + ₹3 per txn</td>
-                      <td className="p-3 text-emerald-400 font-bold">Razorpay 2% Flat</td>
-                      <td className="p-3 text-slate-400">Optimal Indian Domestic Integration</td>
-                    </tr>
-                    <tr>
-                      <td className="p-3 font-bold text-white">Linear.app SaaS</td>
-                      <td className="p-3">Standard User Tier</td>
-                      <td className="p-3 text-slate-300">$10/seat (~₹830)</td>
-                      <td className="p-3 text-emerald-400 font-bold">₹999 / Flat Unlimited</td>
-                      <td className="p-3 text-emerald-400">Massive Price Advantage</td>
+                      <td className="p-3 font-bold text-white">Monetization Stack</td>
+                      <td className="p-3">Ads Delivery</td>
+                      <td className="p-3 text-slate-300">Paid Paywalls</td>
+                      <td className="p-3 text-emerald-400 font-bold">AdSense + Adsterra Only</td>
+                      <td className="p-3 text-slate-400">{SITE_CONFIG.pricing.gstNote}</td>
                     </tr>
                   </tbody>
                 </table>

@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { getJsPDF } from "../lib/dynamicEngines";
-import { AdsterraDirectLinkWrapper } from "../lib/adsterraMonetization";
 import {
   drawRetailStickerOnCanvas,
   type RetailStickerConfig,
@@ -580,27 +579,23 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
               </button>
 
               <div className="grid grid-cols-2 gap-2">
-                <AdsterraDirectLinkWrapper>
-                  <button
-                    type="button"
-                    onClick={handleDownloadPdf}
-                    disabled={isExporting}
-                    className="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer min-h-[44px]"
-                  >
-                    <span>📄</span>
-                    <span>Export PDF</span>
-                  </button>
-                </AdsterraDirectLinkWrapper>
-                <AdsterraDirectLinkWrapper>
-                  <button
-                    type="button"
-                    onClick={handleDownloadPng}
-                    className="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer min-h-[44px]"
-                  >
-                    <span>🖼️</span>
-                    <span>Save PNG</span>
-                  </button>
-                </AdsterraDirectLinkWrapper>
+                <button
+                  type="button"
+                  onClick={handleDownloadPdf}
+                  disabled={isExporting}
+                  className="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer min-h-[44px]"
+                >
+                  <span>📄</span>
+                  <span>Export PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadPng}
+                  className="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer min-h-[44px]"
+                >
+                  <span>🖼️</span>
+                  <span>Save PNG</span>
+                </button>
               </div>
             </div>
           </div>
